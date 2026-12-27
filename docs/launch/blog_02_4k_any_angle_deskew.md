@@ -14,10 +14,10 @@ AITutorAir makes the vision model part of the measurement. Alongside the questio
 
 That angle is a good starting point, not the final word. Language models are strong at identifying the semantic block (“this is question 18, including its diagram”) but can be off by a degree or two on pure geometry. So the local pipeline treats the model angle as a prior and refines it with classical computer vision:
 
-1. **Coarse search, ±28°.** `vision_region.estimate_skew_angle()` rotates a downscaled working copy (long side 480 px in round 8) over a coarse angular grid (2° step), scores horizontal projection sharpness of the text mask, then refines at 0.1°.
-2. **Fuse.** `fuse_skew_angles()` combines the model angle with the local projection peak. On a real upside-down 4K frame, the local estimate was 4.4° and the model returned −3.5°; fusion produced 1.51°, then local refinement settled at 4.31°. On synthetic 4K pages rotated by 5°, 15°, 20°, 25° and −12°, the estimated angle error was 0.0°.
-3. **Expand to the whole question.** `expand_region_to_block()` grows the model’s box to the full text block using line masks and vertical constraints, at a 1400 px working copy, then maps coordinates back to the 4K frame. This is what prevents a diagram or final sub-question from being cut off.
-4. **Rotate and crop the 4K original.** `rotate_bound(expand=True)` rotates the 4K frame without loss; the final crop keeps full resolution. On the real r7 test, question 18 came out as a 1070×458 JPEG at quality 93 — sharp enough to read formulae and superscripts.
+1. **Weighted fusion for small angles.** `vision_region.estimate_skew_angle()` rotates a downscaled working copy (long side 480 px) over a coarse angular grid (2° step), scores horizontal projection sharpness of the text mask, then refines at 0.1°. When the model angle and the local peak agree closely, the two are fused by confidence.
+2. **Rotate first, then estimate the residual for large angles or turns.** An earlier fusion rule trusted the local projection whenever the two estimates differed by 25° or more, so 90°/180°/270° pages were left at 0° and stayed sideways or upside down; rounding anything above 45° to 90° also lost arbitrary tilts. The current `estimate_skew_with_model()` first rotates the downscaled image by the model angle, then estimates the residual tilt locally and adds the two, covering the full 0–360° range. Across 45 simulated pages with ±3° noise on the model angle, the error stayed within 0.8°; synthetic 4K pages at 0–135°, 180° and 270° stayed within 0.2°.
+3. **Expand to the whole question.** `expand_region_to_block()` works on a 1400 px copy: it first absorbs every text line overlapping the model box by at least 25%, then merges adjacent continuation lines within `max(original gap threshold, 0.03 × page height)` and maps coordinates back to the 4K frame. This keeps multi-line stems, final sub-questions and diagrams intact.
+4. **Pre-scale, rotate and crop.** `deskew_question_image()` pre-scales the working crop to a maximum height of 1600 px, then rotates with `INTER_CUBIC`. Compared with running LANCZOS4 directly on the 4K original, this is roughly twice as fast with no loss in delivered clarity. On a synthetic 4K page, deskew takes about 531 ms, block expansion about 141 ms and a 15° skew estimate about 241 ms.
 
 The result on screen: the interactive whiteboard fills the left, and the upright, complete question sits in the card at the top of the right-hand rail with a small badge reading “已校正 X.X° · 点击放大”.
 
@@ -32,7 +32,7 @@ Classical skew estimation works well on clean text, but a page with diagrams, mi
 ## Failure modes we watch
 
 - **Page almost blank, or one line of text:** projection peak is weak; the model angle gets more weight.
-- **Multiple columns:** a global angle can flip by 90° if the mask is confused; the model angle bounds the search window.
+- **Multiple columns:** a global angle can flip by 90° if the mask is confused; the model angle bounds and re-orients the search.
 - **Extreme perspective (photographed at a steep side angle):** pure rotation is not enough; a future release will add a four-point perspective warp.
 - **Very dark or glossy paper:** line-mask contrast threshold needs care; round 8’s 480/1400 px working copies keep CPU cost low at the expense of some fine-line detail, which is why the final crop still comes from the 4K frame.
 

@@ -5,7 +5,24 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aitutorair"
 version = "0.1.0"
-description = "AITutorAir (ATA): local-first open-source AI study companion with camera reading and Socratic coaching"
+description = "AITutorAir (ATA): local-first open-source AI tutor for macOS with 4K camera reading, any-angle deskew and Socratic whiteboard coaching"
+keywords = [
+    "ai-tutor", "ai-tutoring", "ai-agent", "study-assistant", "local-first",
+    "camera-homework-helper", "4k-document-capture", "ocr", "document-deskew",
+    "vision-language-model", "multimodal-ocr", "computer-vision", "socratic-tutoring",
+    "interactive-whiteboard", "deepseek", "openai-compatible", "byok", "macos",
+    "python", "stem-learning", "edtech", "open-source-education",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Education",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.11"
@@ -31,6 +48,13 @@ dev = ["pytest>=8.0"]
 [project.scripts]
 skydive-agent = "skydive_agent.cli:main"
 skydive-agent-mcp = "skydive_agent.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/TerraShrine/AITutorAir"
+Repository = "https://github.com/TerraShrine/AITutorAir"
+Releases = "https://github.com/TerraShrine/AITutorAir/releases"
+Changelog = "https://github.com/TerraShrine/AITutorAir/blob/main/CHANGELOG.md"
+Issues = "https://github.com/TerraShrine/AITutorAir/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

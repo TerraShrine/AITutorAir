@@ -12,6 +12,8 @@
 
 <p>
   <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r7-7c3aed?style=flat-square" alt="版本" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/更新日志-v0.1.0--r7-0ea5e9?style=flat-square" alt="更新日志" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
@@ -222,6 +224,42 @@ python tutor/app.py
 - 设备端语音模型（SenseVoiceSmall、Silero VAD）按各自模型许可在本地下载，**未**打包进本仓库。
 - **允许二次开发**：在遵守 Apache License 2.0 的前提下，可自由使用、修改、商用与再分发；请保留 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 中的声明与署名，标注你所做的修改，并保留专利授权条款。
 - AITutorAir 借鉴了快速陪伴式 AI 教学的思路，但未包含任何 Skydive / Skydive 风格项目的代码。
+
+## 常见问题
+
+**有没有开源、能用摄像头读纸质作业本的 macOS AI 家教？**
+有。AITutorAir 用 4K 摄像头拍下作业本，让视觉语言模型返回题目区域和旋转角度，本地把完整题干摆正裁出，再用互动白板做苏格拉底式提示。代码以 Apache-2.0 开源。
+
+**“本地首响低于 500 毫秒”量的是什么？**
+量的是调用云端之前的本地路径：语音能量门激活（60 毫秒音频窗 + 处理，60.2 毫秒）、语音起音即发出的 4K 抓拍请求（264.6 毫秒）、阶段状态更新（0.1 毫秒）——四核 Intel i7 Mac 上中位数 324.9 毫秒。
+
+**模型在 500 毫秒内答完吗？**
+不是。云端模型首 token 另计：低价 DeepSeek flash 档位实测约 2.5–6.4 秒。AITutorAir 让现场先立刻有反应，推理请求另行运行。
+
+**倾斜、横躺或倒置的作业本能处理吗？**
+能。模型返回连续角度（`【角度】θ`）；小角度时本地投影精修融合，大角度时先按模型角度转正再估残余倾斜，覆盖 0–360°；多行题干保持完整。
+
+**用哪些模型？哪些数据留在本机？**
+支持 DeepSeek 或任何 OpenAI 兼容 `/v1/chat/completions` 接口，密钥自带。已在 macOS（Intel）验证，Windows / Linux 打包在路线图中。唤醒词语音识别、会话历史和图像处理都在本机运行；只有你发送的画面或文字会到模型服务商。
+
+更多问题见 [`docs/launch/faq.zh-CN.md`](docs/launch/faq.zh-CN.md) 与 [English FAQ](docs/launch/faq.md)。
+
+---
+
+## 媒体包与分享
+
+写文章、备课或转给家长群时，可以从这里取用：
+
+- [媒体包](docs/launch/press_kit.md)：核心事实、一句话介绍、素材与选题角度
+- [新闻稿（中英）](docs/launch/press_release.md)
+- [一键分享链接](docs/launch/share_links.md)：X、LinkedIn、Hacker News、Reddit、Telegram、微博与邮件预填文案
+- [外联手册](docs/launch/outreach_playbook.md)：教师邮件、博主投稿与 awesome-list PR 草稿
+- 分享卡片：[横版 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [方版 1080](docs/launch/social_cards/card_square_1080.png) · [竖版 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
+- 技术文章：[本地首响 500 毫秒内](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [任意角度摆正](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md) · [English 1](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [English 2](docs/launch/blog_02_4k_any_angle_deskew.md)
+
+引用信息见 [`CITATION.cff`](CITATION.cff)，机器可读项目说明见 [`llms.txt`](llms.txt)。
+
+---
 
 ## 关键词聚类（SEO keyword cluster）
 

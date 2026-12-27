@@ -4,6 +4,9 @@
 Uses Pillow + OpenCV only (no generative image models).
 Outputs:
   docs/launch/social_preview_1280x640.png
+  docs/launch/social_cards/card_wide_1600x900.png
+  docs/launch/social_cards/card_square_1080.png
+  docs/launch/social_cards/card_vertical_1242x1660_zh.png
   docs/launch/demo_aitutorair_r7.gif
   docs/launch/demo_aitutorair_r7.mp4
   docs/launch/evidence/launch_assets_build.json
@@ -267,15 +270,110 @@ def make_demo():
     return mp4, gif, sum(d for _, d in slides)
 
 
+def make_social_cards():
+    """Extra share cards for X/LinkedIn, square posts and vertical Chinese posts."""
+    cards_dir = OUT / "social_cards"
+    cards_dir.mkdir(parents=True, exist_ok=True)
+    icon = Image.open(BRAND / "icon_ar_turtle_512.png").convert("RGBA")
+    wide = Image.open(SS / "aitutorair_r7_wide_2400x1080_20261227.png").convert("RGB")
+    out = []
+
+    # Wide 1600x900 (X / LinkedIn / blog OG)
+    W, H = 1600, 900
+    img = vertical_gradient(W, H).convert("RGBA")
+    d = ImageDraw.Draw(img, "RGBA")
+    for r, a in [(640, 26), (520, 22), (400, 20)]:
+        d.ellipse([20 - r, 170 - r, 20 + r, 170 + r], outline=(147, 197, 253, a), width=2)
+    ic = icon.resize((170, 170), Image.LANCZOS)
+    card = Image.new("RGB", (170, 170), (255, 255, 255))
+    card.paste(ic, (0, 0), ic)
+    rounded_paste(img, card, (64, 64, 234, 234), radius=40, shadow=True)
+    d.text((268, 72), "AITutorAir", font=font(94, True), fill=(255, 255, 255, 255))
+    d.text((272, 180), "AI 巡光伴学 · local-first AI tutor for Mac", font=font(31, zh=True), fill=(196, 181, 253, 255))
+    rounded_paste(img, wide, (64, 288, 1080, 792), radius=22, shadow=True)
+    d.rounded_rectangle([1110, 296, 1536, 786], radius=28, fill=(15, 23, 42, 225), outline=(71, 85, 105, 200), width=2)
+    d.text((1142, 330), "324.9 ms", font=font(72, True), fill=(110, 231, 183, 255))
+    d.text((1144, 425), "local first response", font=font(29, True), fill=(255, 255, 255, 255))
+    d.text((1144, 468), "median, four-core Intel i7", font=font(23), fill=(203, 213, 225, 255))
+    d.line([(1144, 518), (1500, 518)], fill=(51, 65, 85), width=2)
+    for i, line in enumerate(["4K capture · any-angle deskew", "Socratic interactive whiteboard", "On-device wake-word ASR", "BYOK · Apache-2.0"]):
+        d.text((1144, 546 + i * 48), line, font=font(23), fill=(203, 213, 225, 255))
+    d.text((64, 830), "github.com/TerraShrine/AITutorAir", font=font(28, True), fill=(226, 232, 240, 255))
+    d.text((1536, 834), "Founded at Fudan Affiliated High School, Shanghai", font=font(22), fill=(148, 163, 184, 255), anchor="ra")
+    p = cards_dir / "card_wide_1600x900.png"
+    img.convert("RGB").save(p, optimize=True)
+    out.append((p, (W, H)))
+
+    # Square 1080x1080
+    W, H = 1080, 1080
+    img = vertical_gradient(W, H).convert("RGBA")
+    d = ImageDraw.Draw(img, "RGBA")
+    for r, a in [(470, 26), (360, 22)]:
+        d.ellipse([900 - r, 180 - r, 900 + r, 180 + r], outline=(147, 197, 253, a), width=2)
+    ic = icon.resize((124, 124), Image.LANCZOS)
+    card = Image.new("RGB", (124, 124), (255, 255, 255))
+    card.paste(ic, (0, 0), ic)
+    rounded_paste(img, card, (62, 54, 186, 178), radius=30, shadow=True)
+    d.text((210, 58), "AITutorAir", font=font(78, True), fill=(255, 255, 255, 255))
+    d.text((214, 140), "AI 巡光伴学 · local-first AI tutor", font=font(27, zh=True), fill=(196, 181, 253, 255))
+    rounded_paste(img, wide, (62, 214, 1018, 664), radius=20, shadow=True)
+    d.text((64, 700), "324.9 ms", font=font(92, True), fill=(110, 231, 183, 255))
+    d.text((66, 808), "local first response (median, < 500 ms)", font=font(27, True), fill=(255, 255, 255, 255))
+    d.text((66, 848), "Cloud model first token is additional (2.5–6.4 s observed).", font=font(21), fill=(203, 213, 225, 255))
+    w = pill(d, (64, 904), "4K capture · any-angle deskew · Socratic whiteboard", (6, 40, 26), (110, 231, 183), font(23, True))
+    d.text((64, 982), "Open source · Apache-2.0", font=font(23, True), fill=(226, 232, 240, 255))
+    d.text((64, 1020), "github.com/TerraShrine/AITutorAir", font=font(24, True), fill=(196, 181, 253, 255))
+    p = cards_dir / "card_square_1080.png"
+    img.convert("RGB").save(p, optimize=True)
+    out.append((p, (W, H)))
+
+    # Vertical 1242x1660 (Xiaohongshu / WeChat Moments)
+    W, H = 1242, 1660
+    img = vertical_gradient(W, H, (8, 11, 24), (58, 24, 110)).convert("RGBA")
+    d = ImageDraw.Draw(img, "RGBA")
+    for r, a in [(500, 24), (380, 20)]:
+        d.ellipse([1040 - r, 210 - r, 1040 + r, 210 + r], outline=(147, 197, 253, a), width=2)
+    ic = icon.resize((150, 150), Image.LANCZOS)
+    card = Image.new("RGB", (150, 150), (255, 255, 255))
+    card.paste(ic, (0, 0), ic)
+    rounded_paste(img, card, (70, 64, 220, 214), radius=38, shadow=True)
+    d.text((246, 68), "AITutorAir", font=font(72, True), fill=(255, 255, 255, 255))
+    d.text((250, 156), "AI 巡光伴学", font=font(42, zh=True), fill=(196, 181, 253, 255))
+    d.text((70, 258), "把作业本放到 4K 摄像头下", font=font(68, True, zh=True), fill=(255, 255, 255, 255))
+    d.text((70, 348), "只给提示，不直接塞答案", font=font(68, True, zh=True), fill=(110, 231, 183, 255))
+    rounded_paste(img, wide, (70, 462, 1172, 956), radius=24, shadow=True)
+    d.rounded_rectangle([70, 1000, 1172, 1418], radius=30, fill=(15, 23, 42, 230), outline=(71, 85, 105, 210), width=2)
+    d.text((112, 1032), "324.9 ms", font=font(94, True), fill=(110, 231, 183, 255))
+    d.text((114, 1142), "本地首响中位（< 500 ms）· 云端回答另计", font=font(29, True, zh=True), fill=(255, 255, 255, 255))
+    lines = [
+        "任意角度自动摆正，完整题干不切字",
+        "全宽互动白板，苏格拉底式分步引导",
+        "本地唤醒、抓拍、状态显示，先于云端响应",
+    ]
+    for i, line in enumerate(lines):
+        d.text((112, 1202 + i * 54), "· " + line, font=font(29, zh=True), fill=(203, 213, 225, 255))
+    d.text((70, 1468), "开源免费 · Apache-2.0 · 自备模型密钥", font=font(31, True, zh=True), fill=(255, 255, 255, 255))
+    d.text((70, 1522), "github.com/TerraShrine/AITutorAir", font=font(33, True), fill=(196, 181, 253, 255))
+    d.text((70, 1580), "由上海复旦大学附属中学（复旦附中）一位热爱数学的学生发起", font=font(25, zh=True), fill=(148, 163, 184, 255))
+    p = cards_dir / "card_vertical_1242x1660_zh.png"
+    img.convert("RGB").save(p, optimize=True)
+    out.append((p, (W, H)))
+    return out
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "evidence").mkdir(exist_ok=True)
     social, size = make_social_preview()
+    cards = make_social_cards()
     mp4, gif, dur = make_demo()
     info = {
         "generated_by": "tools/build_launch_assets.py (Pillow + OpenCV, no generative models)",
         "social_preview": str(social.relative_to(ROOT)),
         "social_preview_size": list(size),
+        "social_cards": [
+            {"path": str(p.relative_to(ROOT)), "size": list(sz)} for p, sz in cards
+        ],
         "demo_mp4": str(mp4.relative_to(ROOT)),
         "demo_gif": str(gif.relative_to(ROOT)),
         "demo_duration_s": round(dur, 1),

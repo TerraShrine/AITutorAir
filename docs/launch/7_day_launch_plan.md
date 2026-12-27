@@ -10,6 +10,7 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 - [x] r7 release published with 4K capture, any-angle deskew, wide whiteboard.
 - [x] Performance round 8 committed: lighter camera preview/idle ASR, 480/1400 px deskew working copies.
 - [x] Issue templates and CI workflow.
+- [x] Press kit, bilingual press release, FAQ, Chinese technical blogs, share links, outreach playbook and three social cards prepared.
 - [ ] Upload `docs/launch/social_preview_1280x640.png` in GitHub repo Settings → Social preview.
 - [ ] Pin the r7 Release; create six “good first issue” issues from `good_first_issues.md`.
 - [ ] Enable GitHub Discussions (Settings → Features) if you want Q&A in one place.

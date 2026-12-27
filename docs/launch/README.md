@@ -4,14 +4,23 @@ Everything here is derived from the real AITutorAir r7 app and self-written synt
 
 | File | What it is |
 | :--- | :--- |
+| `press_kit.md` | Press kit hub: quick facts, soundbites, assets, story angles |
+| `press_release.md` | Bilingual press release (EN + ZH) |
+| `faq.md` / `faq.zh-CN.md` | Frequently asked questions for readers and search snippets |
+| `share_links.md` | One-click pre-filled share links for X, LinkedIn, HN, Reddit, Telegram, 微博 and email |
+| `outreach_playbook.md` | Teacher emails, blogger pitch, awesome-list PR drafts and syndication plan |
+| `AITutorAir_press_kit.zip` | Downloadable bundle of press kit, bilingual blogs, cards, demo clip and logos |
 | `launch_kit_en.md` | English launch copy: one-liner, pitches, Show HN, Product Hunt, X, Reddit, bios, fact-check |
 | `launch_kit_zh.md` | Chinese launch copy: 小红书 / 知乎 / B 站 / 微博 and fact-check |
 | `awesome_lists_and_pr_targets.md` | Curated targets, PR template, awesome-list entry, outreach order |
 | `7_day_launch_plan.md` | Day-by-day plan with metrics and guardrails |
-| `blog_01_local_first_tutor_under_500ms.md` | Technical write-up: how local first response is measured and kept under 500 ms |
-| `blog_02_4k_any_angle_deskew.md` | Technical write-up: VLM rotation angle + local projection deskew |
+| `blog_01_local_first_tutor_under_500ms.md` / `.zh-CN.md` | Technical write-up (EN / 中文): how local first response is measured and kept under 500 ms |
+| `blog_02_4k_any_angle_deskew.md` / `.zh-CN.md` | Technical write-up (EN / 中文): VLM rotation angle + local projection deskew |
 | `good_first_issues.md` | Six ready-to-create contributor issues |
 | `social_preview_1280x640.png` | GitHub social preview / Open Graph image (Pillow-built, no generative models) |
+| `social_cards/card_wide_1600x900.png` | Wide share card for X / LinkedIn |
+| `social_cards/card_square_1080.png` | Square share card |
+| `social_cards/card_vertical_1242x1660_zh.png` | Vertical Chinese share card for 小红书 / 朋友圈 |
 | `demo_aitutorair_r7.gif` / `.mp4` | 22-second walkthrough built from real r7 screenshots |
 | `local_500ms_benchmark.json` | Raw local latency measurements + reproduce command |
 | `camera_cpu_benchmark.json` | Camera preview/idle-load comparison |

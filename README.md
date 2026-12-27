@@ -11,7 +11,9 @@
 **AI 巡光伴学 · An open-source, local-first AI tutor that reads your notebook and guides you towards the answer — with a local first response in under 500 ms.**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r7-7c3aed?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7"><img src="https://img.shields.io/badge/version-v0.1.0--r7-7c3aed?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r7-0ea5e9?style=flat-square" alt="Changelog" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
@@ -303,6 +305,42 @@ the knowledge base yourself from materials you are licensed to use. See
   and preserve the patent grant.
 - AITutorAir takes inspiration from the idea of fast companion-style AI
   tutoring, but ships no code from any Skydive or Skydive-style project.
+
+## Frequently asked questions
+
+**Is there an open-source AI tutor for macOS that reads printed worksheets with a camera?**
+Yes. AITutorAir uses a 4K webcam to capture a worksheet, asks a vision-language model for the question region and rotation angle, straightens and crops the complete question locally, and coaches the pupil with Socratic hints on an interactive whiteboard. It is Apache-2.0 open source.
+
+**What does “local first response under 500 ms” mean?**
+It is the local path before any cloud call: speech energy-gate activation (60 ms audio window plus processing, 60.2 ms), the 4K capture request issued at speech onset (264.6 ms), and the stage-status update (0.1 ms) — a 324.9 ms median on a four-core Intel i7 Mac.
+
+**Does the model finish answering in 500 ms?**
+No. The cloud model’s first token is additional: roughly 2.5–6.4 s in live tests with a low-cost DeepSeek flash tier. AITutorAir makes the room react immediately while the reasoning request runs separately.
+
+**Can it handle tilted, sideways or upside-down worksheets?**
+Yes. The model returns a continuous angle (`【角度】θ`); local projection refinement fuses it for small tilts, and for large turns the page is rotated by the model angle first and residual tilt is estimated locally, covering 0–360°. Multi-line question blocks stay intact.
+
+**Which models, platforms and data stay local?**
+Use DeepSeek or any OpenAI-compatible `/v1/chat/completions` endpoint with your own key. macOS (Intel) is tested; Windows/Linux packaging is on the roadmap. Wake-word speech recognition, session history and image processing run on the machine; only the frame or text you send reaches your model provider.
+
+More questions: [`docs/launch/faq.md`](docs/launch/faq.md) · [中文 FAQ](docs/launch/faq.zh-CN.md).
+
+---
+
+## Press kit & sharing
+
+Writing about AITutorAir, teaching with it, or sharing it with a parent group? Start here:
+
+- [Press kit](docs/launch/press_kit.md) — quick facts, soundbites, assets and story angles
+- [Press release (EN + ZH)](docs/launch/press_release.md)
+- [One-click share links](docs/launch/share_links.md) — pre-filled posts for X, LinkedIn, Hacker News, Reddit, Telegram, 微博 and email
+- [Outreach playbook](docs/launch/outreach_playbook.md) — teacher emails, blogger pitch and awesome-list PR drafts
+- Social cards: [wide 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
+- Technical write-ups: [local first response under 500 ms](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [any-angle deskew](docs/launch/blog_02_4k_any_angle_deskew.md) · [中文版 1](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [中文版 2](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md)
+
+Citation metadata is in [`CITATION.cff`](CITATION.cff); machine-readable project notes are in [`llms.txt`](llms.txt).
+
+---
 
 ## SEO keyword cluster
 

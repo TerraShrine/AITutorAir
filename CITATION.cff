@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use AITutorAir in teaching, research or a publication, please cite this repository."
+title: "AITutorAir (ATA): an open-source, local-first AI tutor for macOS with 4K worksheet capture, any-angle deskew and a Socratic interactive whiteboard"
+type: software
+authors:
+  - name: "Tu Di Wen"
+    affiliation: "Fudan University High School (Fudan Affiliated High School), Shanghai"
+version: "0.1.0-r7"
+date-released: "2026-12-27"
+license: Apache-2.0
+repository-code: "https://github.com/TerraShrine/AITutorAir"
+url: "https://github.com/TerraShrine/AITutorAir"
+abstract: >-
+  AITutorAir turns a 4K webcam into a notebook reader: a vision-language model returns
+  the question region and a continuous rotation angle, a local projection estimator
+  refines and fuses the angle, and the complete question is cropped upright into the
+  right-hand card. An interactive whiteboard then coaches mathematics, physics and
+  chemistry with Socratic hints. Local wake-gate, 4K capture request and stage-status
+  update measured a 324.9 ms median on a four-core Intel i7 Mac; cloud model
+  generation is additional.
+keywords:
+  - AI tutor
+  - local-first
+  - computer vision
+  - document deskew
+  - OCR
+  - Socratic tutoring
+  - educational technology
+  - macOS
+  - open source

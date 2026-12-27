@@ -5,6 +5,29 @@
     1280,
     640
   ],
+  "social_cards": [
+    {
+      "path": "docs/launch/social_cards/card_wide_1600x900.png",
+      "size": [
+        1600,
+        900
+      ]
+    },
+    {
+      "path": "docs/launch/social_cards/card_square_1080.png",
+      "size": [
+        1080,
+        1080
+      ]
+    },
+    {
+      "path": "docs/launch/social_cards/card_vertical_1242x1660_zh.png",
+      "size": [
+        1242,
+        1660
+      ]
+    }
+  ],
   "demo_mp4": "docs/launch/demo_aitutorair_r7.mp4",
   "demo_gif": "docs/launch/demo_aitutorair_r7.gif",
   "demo_duration_s": 22.0,
