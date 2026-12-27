@@ -40,6 +40,7 @@ import edu_skills
 import kb
 import qtypes
 import socratic
+import vision_upload as vu
 try:
     import local_tts
 except Exception as _exc:  # pragma: no cover - 缺依赖时回退 macOS say
@@ -570,10 +571,14 @@ def region_box_is_reasonable(im, region: tuple[float, float, float, float] | Non
 
 def crop_region_from_b64(jpeg_b64: str, region: tuple[float, float, float, float] | None,
                          rid: Any, stamp: str, *, min_width: int = 560, max_height: int = 900,
-                         quality: int = 82, rotate_angle: int = 0) -> tuple[str, str]:
-    """按模型定位的归一化区域框，从当前纸面裁剪图裁出“小题过程小区域”并放大。
+                         quality: int = 82, rotate_angle: int = 0,
+                         skew_angle: float = 0.0) -> tuple[str, str]:
+    """按模型【区域】+ 任意角度摆正，裁出**完整、清晰、正向横排**的题干原图。
 
-    返回 (data_url, saved_path)；region 无效或解码失败返回 ("", "")，由界面回退整张纸面。
+    - 先用 vision_region.expand_region_to_block 二次校正：文字行块扩展、安全边距、切边检测，
+      解决模型框过紧/左切/下切；再按 rotate_angle+skew_angle 连续角度 expand 旋转并轻裁。
+    - 纯色/无文字测试图走兼容兜底（旧 2.5% 外扩 + 四档旋转），不破坏历史测试。
+    返回 (data_url, saved_path)；失败返回 ("", "") 由界面回退整张纸面。
     """
     if not region or not jpeg_b64:
         return "", ""
@@ -584,43 +589,60 @@ def crop_region_from_b64(jpeg_b64: str, region: tuple[float, float, float, float
             return "", ""
         h, w = im.shape[:2]
         x1, y1, x2, y2 = region
-        # 模型给的原始框本身太小（噪声）时直接拒绝，避免把几像素误当题目区域
         if (x2 - x1) * w < 24 or (y2 - y1) * h < 24:
             return "", ""
-        # 稍微外扩一点，避免把题号或小问括号裁掉
-        padx, pady = 0.025, 0.02
-        px1 = int(max(0.0, x1 - padx) * w)
-        py1 = int(max(0.0, y1 - pady) * h)
-        px2 = int(min(1.0, x2 + padx) * w)
-        py2 = int(min(1.0, y2 + pady) * h)
-        if px2 - px1 < 24 or py2 - py1 < 24:
-            return "", ""
-        crop = im[py1:py2, px1:px2]
-        # 第四轮：模型/融合后的方向校正（0/90/180/270 顺时针），确保横排题以正常横向阅读方向显示
-        if int(rotate_angle) == 90:
-            crop = cv2.rotate(crop, cv2.ROTATE_90_CLOCKWISE)
-        elif int(rotate_angle) == 180:
-            crop = cv2.rotate(crop, cv2.ROTATE_180)
-        elif int(rotate_angle) == 270:
-            crop = cv2.rotate(crop, cv2.ROTATE_90_COUNTERCLOCKWISE)
-        ch, cw = crop.shape[:2]
-        scale = 1.0
-        if cw < min_width:
-            scale = min(3.0, float(min_width) / float(max(1, cw)))
-        if ch * scale > max_height:
-            scale = max(1.0, float(max_height) / float(max(1, ch)))
-        if scale > 1.02:
-            crop = cv2.resize(crop, (int(cw * scale), int(ch * scale)), interpolation=cv2.INTER_CUBIC)
-            blur = cv2.GaussianBlur(crop, (0, 0), 0.8)
-            crop = cv2.addWeighted(crop, 1.35, blur, -0.35, 0)
-        ok, buf = cv2.imencode(".jpg", crop, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
-        if not ok:
-            return "", ""
-        raw = buf.tobytes()
+        total_angle = float(rotate_angle or 0) + float(skew_angle or 0.0)
+        raw: bytes | None = None
+        used_meta: dict[str, Any] = {}
+        if vr is not None and hasattr(vr, "deskew_question_image"):
+            # 无文字（纯色/红条等兼容测试）且只有四档角度时走旧逻辑，保证旋转形状断言稳定
+            try:
+                txt_ink = int(vr._text_mask(im).sum()) if hasattr(vr, "_text_mask") else 9999
+            except Exception:
+                txt_ink = 9999
+            if txt_ink >= 120:
+                raw, used_meta = vr.deskew_question_image(
+                    im, region, total_angle, min_width=min_width, max_height=max_height,
+                    quality=quality, pad_frac=0.03)
+                if used_meta.get("method") == "fallback_pad":
+                    raw = None  # 兜底交给下面的兼容逻辑
+        if raw is None:
+            padx, pady = 0.025, 0.02
+            px1 = int(max(0.0, x1 - padx) * w)
+            py1 = int(max(0.0, y1 - pady) * h)
+            px2 = int(min(1.0, x2 + padx) * w)
+            py2 = int(min(1.0, y2 + pady) * h)
+            if px2 - px1 < 24 or py2 - py1 < 24:
+                return "", ""
+            crop = im[py1:py2, px1:px2]
+            if abs(total_angle) >= 0.05:
+                if vr is not None and hasattr(vr, "rotate_bound"):
+                    crop = vr.rotate_bound(crop, total_angle)
+                else:
+                    ra = int(round(total_angle)) % 360
+                    if ra == 90:
+                        crop = cv2.rotate(crop, cv2.ROTATE_90_CLOCKWISE)
+                    elif ra == 180:
+                        crop = cv2.rotate(crop, cv2.ROTATE_180)
+                    elif ra == 270:
+                        crop = cv2.rotate(crop, cv2.ROTATE_90_COUNTERCLOCKWISE)
+            ch, cw = crop.shape[:2]
+            scale = 1.0
+            if cw < min_width:
+                scale = min(3.0, float(min_width) / float(max(1, cw)))
+            if ch * scale > max_height:
+                scale = max(1.0, float(max_height) / float(max(1, ch)))
+            if scale > 1.02:
+                crop = cv2.resize(crop, (int(cw * scale), int(ch * scale)), interpolation=cv2.INTER_CUBIC)
+                blur = cv2.GaussianBlur(crop, (0, 0), 0.8)
+                crop = cv2.addWeighted(crop, 1.3, blur, -0.3, 0)
+            ok, buf = cv2.imencode(".jpg", crop, [int(cv2.IMWRITE_JPEG_QUALITY), int(quality)])
+            if not ok:
+                return "", ""
+            raw = buf.tobytes()
         CROPS_DIR.mkdir(parents=True, exist_ok=True)
         path = CROPS_DIR / f"region_{stamp}_{rid}.jpg"
         path.write_bytes(raw)
-        # 控制落盘数量：crop_* 与 region_* 合计最多保留 400 张
         try:
             all_crops = sorted(list(CROPS_DIR.glob("crop_*.jpg")) + list(CROPS_DIR.glob("region_*.jpg")),
                                key=lambda p: p.stat().st_mtime)
@@ -628,6 +650,7 @@ def crop_region_from_b64(jpeg_b64: str, region: tuple[float, float, float, float
                 old.unlink()
         except Exception:
             pass
+        log(f"区域裁图 #{rid}：{used_meta or {'legacy': True}} · {len(raw)} bytes")
         return "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii"), str(path)
     except Exception as exc:
         log(f"区域小截图失败（回退整张纸面）：{exc}")
@@ -692,7 +715,7 @@ class BoardEngine:
         if enable_idle and self._voice_reply_enabled() and self._local_tts_wanted():
             threading.Thread(target=self._preload_local_tts, daemon=True, name="local-tts-preload").start()
 
-        self.frames: deque[Frame] = deque(maxlen=40)
+        self.frames: deque[Frame] = deque(maxlen=int(cfg.get("frame_buffer_size", 4)))  # 4K 一帧约 25MB，只留最近 4 帧
         self.frames_lock = threading.Lock()
         self.latest_frame: Frame | None = None
 
@@ -1264,8 +1287,13 @@ class BoardEngine:
             # 不加 -n：LaunchServices 复用同一个 CameraBridge 身份，TCC 相机授权才不会反复询问
             spawn_args = [
                 "/usr/bin/open", "-g", str(CAMERA_APP), "--args",
-                "--out", str(CAMDIR), "--fps", str(int(self.cfg.get("camera_fps", 4))),
-                "--width", "1280", "--quality", "0.85",
+                "--out", str(CAMDIR),
+                "--fps", str(self.cfg.get("camera_full_fps", 1)),
+                "--preview-fps", str(self.cfg.get("camera_preview_fps", 4)),
+                "--preview-width", str(self.cfg.get("camera_preview_width", 1024)),
+                "--preview-quality", str(self.cfg.get("camera_preview_quality", 0.72)),
+                "--width", "auto",
+                "--quality", str(self.cfg.get("camera_quality", 0.92)),
             ]
             dev_id = str(self.cfg.get("camera_device_id", "") or "").strip()
             if dev_id:
@@ -1425,7 +1453,7 @@ class BoardEngine:
             return None
         if now - frames[-1].ts > 3.5:
             return None
-        recent = [f for f in frames if f.ts >= now - 2.5 and f.small.mean() > 12]
+        recent = [f for f in frames if f.ts >= now - 3.5 and f.small.mean() > 12]
         if not recent:
             return None
         return max(recent, key=lambda f: f.sharp)
@@ -1483,12 +1511,16 @@ class BoardEngine:
             h, w = im.shape[:2]
             long_side = max(h, w)
             target = int(self.cfg.get("crop_long_side", 1500))
+            upscaled = False
             if long_side < target:
                 sc = target / float(long_side)
-                im = cv2.resize(im, (int(w * sc), int(h * sc)), interpolation=cv2.INTER_CUBIC)
-            blur = cv2.GaussianBlur(im, (0, 0), 1.2)
-            im = cv2.addWeighted(im, 1.5, blur, -0.5, 0)
-            ok, buf = cv2.imencode(".jpg", im, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                im = cv2.resize(im, (int(w * sc), int(h * sc)), interpolation=cv2.INTER_LANCZOS4 if hasattr(cv2, "INTER_LANCZOS4") else cv2.INTER_CUBIC)
+                upscaled = True
+            # 4K 原帧裁出的纸面不再暴力锐化（避免光晕/噪点放大）；仅低清放大时轻锐化
+            if upscaled or max(im.shape[:2]) <= 1800:
+                blur = cv2.GaussianBlur(im, (0, 0), 1.0)
+                im = cv2.addWeighted(im, 1.22, blur, -0.22, 0)
+            ok, buf = cv2.imencode(".jpg", im, [int(cv2.IMWRITE_JPEG_QUALITY), 92])
             if not ok:
                 return crop_bytes, rot
             return buf.tobytes(), rot
@@ -1498,15 +1530,68 @@ class BoardEngine:
 
     def _frame_images(self, fr: Frame) -> tuple[str, str | None, str]:
         full_b64 = legacy.image_b64(fr.data)
-        crop, _ = legacy.crop_page_jpeg(fr)
-        img_info = "整帧"
+        # 4K 原帧不再压到 1000px：保留纸面裁剪的原始高分辨率给区域二次裁剪；送模型前再按需缩到 ~2200px
+        crop, _ = legacy.crop_page_jpeg(fr, quality=92, max_long_side=None)
+        img_info = f"整帧{int(fr.im.shape[1])}x{int(fr.im.shape[0])}"
         if crop:
             crop, rot = self._orient_enhance_crop(crop)
-            img_info = f"整帧+裁剪({rot}·放大)"
+            ci = cv2.imdecode(np.frombuffer(crop, np.uint8), cv2.IMREAD_COLOR)
+            dims = f"{int(ci.shape[1])}x{int(ci.shape[0])}" if ci is not None else "?"
+            img_info = f"整帧+裁剪({rot}·{dims})"
             crop_b64 = legacy.image_b64(crop)
         else:
             crop_b64 = None
         return full_b64, crop_b64, img_info
+
+    def _fit_model_b64(self, b64: str, max_side: int | None = None, quality: int = 88) -> str:
+        """给模型上传前自适应缩小到合理长边/字节（本地区域裁剪仍用原始 4K 高分辨率）。"""
+        if not b64:
+            return b64
+        try:
+            max_side = int(max_side or self.cfg.get("vision_model_max_side", 2200))
+            raw = base64.b64decode(b64)
+            arr = np.frombuffer(raw, np.uint8)
+            im = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            if im is None:
+                return b64
+            h, w = im.shape[:2]
+            long_side = max(h, w)
+            max_bytes = int(self.cfg.get("vision_model_max_bytes", 1_800_000))
+            if long_side <= max_side and len(raw) <= max_bytes:
+                return b64
+            sc = min(1.0, float(max_side) / float(max(1, long_side)))
+            if len(raw) > max_bytes:
+                sc = min(sc, (float(max_bytes) / float(max(1, len(raw)))) ** 0.5 * 0.96)
+            sc = max(0.2, sc)
+            nw, nh = max(64, int(w * sc)), max(64, int(h * sc))
+            im2 = cv2.resize(im, (nw, nh), interpolation=cv2.INTER_AREA)
+            ok, buf = cv2.imencode(".jpg", im2, [int(cv2.IMWRITE_JPEG_QUALITY), int(quality)])
+            if ok:
+                return base64.b64encode(buf.tobytes()).decode("ascii")
+        except Exception as exc:
+            log(f"模型上传缩放失败（发送原图）：{exc}")
+        return b64
+
+    def _request_fresh_frame(self, timeout: float = 1.4) -> bool:
+        """提问瞬间 touch capture.request，让 CameraBridge 下一帧立刻写一张最新 4K（不等 1fps 节拍）。"""
+        jpg = CAMDIR / "latest.jpg"
+        trig = CAMDIR / "capture.request"
+        try:
+            before = jpg.stat().st_mtime if jpg.exists() else 0.0
+            trig.parent.mkdir(parents=True, exist_ok=True)
+            trig.write_text(str(time.time()), encoding="utf-8")
+        except Exception:
+            return False
+        deadline = time.time() + max(0.2, timeout)
+        while time.time() < deadline:
+            try:
+                if jpg.exists() and jpg.stat().st_mtime > before:
+                    time.sleep(0.12)  # 等 _frame_loop 解码并放入缓存
+                    return True
+            except Exception:
+                pass
+            time.sleep(0.04)
+        return False
 
     # ---- idle watching
     def _idle_decide(self, now: float, moved: bool) -> str:
@@ -1906,16 +1991,26 @@ class BoardEngine:
                 return
             try:
                 raw = bytes(indata)
-                try:
-                    arr = memoryview(raw).cast("h")
-                    if any(abs(v) > 4 for v in arr):
-                        self._mic_last_signal_ts = time.time()
-                except Exception:
-                    if any(raw):
-                        self._mic_last_signal_ts = time.time()
+                # C 级 bytes.strip 判非零（比 Python 逐样本 any() 快一个数量级），只记“有人声/有声输入”时间戳
+                if raw.strip(b"\x00"):
+                    self._mic_last_signal_ts = time.time()
                 self.audio_q.put_nowait(raw)
             except queue.Full:
                 pass
+
+        # ---- CPU 优化：轻量能量门（静音时跳过 Silero VAD 推理 / partial ASR，有声立即激活）----
+        gate_rms_floor = float(self.cfg.get("audio_gate_rms", 55))
+        gate_peak_floor = float(self.cfg.get("audio_gate_peak", 220))
+        gate_start_ms = int(self.cfg.get("audio_gate_start_ms", 60))
+        gate_preroll_ms = int(self.cfg.get("audio_gate_preroll_ms", 120))
+        gate_preroll_n = max(1, gate_preroll_ms // 30)
+        gate_hang_ms = int(self.cfg.get("vad_hangover_ms", 1400)) + 500
+        noise_rms = 18.0
+        loud_ms = 0
+        quiet_ms = 0
+        gate_active = False
+        preroll: deque[bytes] = deque(maxlen=gate_preroll_n)
+        gate_stat = {"blocks": 0, "skipped": 0, "fed": 0, "activations": 0}
 
         first_open = True
         while not self.stop_evt.is_set():
@@ -1970,12 +2065,90 @@ class BoardEngine:
                                 self.vad.reset()
                             except Exception:
                                 pass
+                            gate_active = False
+                            loud_ms = 0
+                            quiet_ms = 0
+                            preroll.clear()
                             continue
+                        # 能量门：用 numpy 算 RMS/峰值（微秒级），静音帧直接丢弃，不进入 Silero VAD
                         try:
-                            events = self.vad.feed(pcm)
-                        except Exception as exc:
-                            log(f"vad.feed 异常: {exc}")
+                            _arr = np.frombuffer(pcm, dtype=np.int16).astype(np.float32)
+                            _rms = float(np.sqrt(np.mean(_arr * _arr))) if _arr.size else 0.0
+                            _peak = float(np.max(np.abs(_arr))) if _arr.size else 0.0
+                        except Exception:
+                            _rms, _peak = 0.0, 0.0
+                        gate_stat["blocks"] += 1
+                        # 自适应底噪：只在非活跃时缓慢跟踪
+                        if not gate_active:
+                            if _rms < max(gate_rms_floor, noise_rms * 2.2):
+                                noise_rms = noise_rms * 0.96 + _rms * 0.04
+                        _thr = max(gate_rms_floor, noise_rms * 2.6)
+                        _is_loud = (_rms >= _thr) or (_peak >= gate_peak_floor and _rms >= noise_rms * 1.8)
+                        if not gate_active:
+                            if _is_loud:
+                                loud_ms += 30
+                                preroll.append(pcm)
+                                if loud_ms >= gate_start_ms:
+                                    # 有声达到 ~60ms：立即激活并补喂预卷（防丢首字）
+                                    gate_active = True
+                                    quiet_ms = 0
+                                    gate_stat["activations"] += 1
+                                    feed_list = list(preroll)
+                                    preroll.clear()
+                                    events = []
+                                    for fp in feed_list:
+                                        try:
+                                            events.extend(self.vad.feed(fp))
+                                            gate_stat["fed"] += 1
+                                        except Exception:
+                                            pass
+                                    if events:
+                                        for ev in events:
+                                            if ev.kind == "speech_start":
+                                                self._utterance_gen += 1
+                                                self._speech_t0 = time.time()
+                                                self._partial_last_text = ""
+                                                if self.session_active or not bool(self.cfg.get("wake_mode", True)):
+                                                    self._emit("transcript", text="", final=False)
+                                                    self.set_state("listening", "正在听…")
+                                                    self._stage("receive", "听到声音，正在接收")
+                                            elif ev.kind == "speech_partial":
+                                                self._maybe_partial_asr(ev.pcm, self._utterance_gen)
+                                            elif ev.kind == "speech_end":
+                                                gen = self._utterance_gen
+                                                if self.session_active or not bool(self.cfg.get("wake_mode", True)):
+                                                    self.set_state("recognizing", "正在识别语音…")
+                                                    self._stage("convert", "把声音转成文字")
+                                                self.asr_exec.submit(self._final_asr_job, ev.pcm, gen, self._speech_t0)
+                                    continue
+                            else:
+                                loud_ms = 0
+                                preroll.append(pcm)
+                            gate_stat["skipped"] += 1
                             events = []
+                        else:
+                            if _is_loud:
+                                quiet_ms = 0
+                            else:
+                                quiet_ms += 30
+                            try:
+                                events = self.vad.feed(pcm)
+                                gate_stat["fed"] += 1
+                            except Exception as exc:
+                                log(f"vad.feed 异常: {exc}")
+                            events = events or []
+                            if quiet_ms >= gate_hang_ms and not any(ev.kind in ("speech_start", "speech_partial") for ev in events):
+                                # 持续静音：退出活跃态并 reset VAD（释放内部状态、避免每帧继续推理）
+                                gate_active = False
+                                loud_ms = 0
+                                quiet_ms = 0
+                                preroll.clear()
+                                try:
+                                    self.vad.reset()
+                                except Exception:
+                                    pass
+                            if gate_stat["blocks"] % 2000 == 0 and events == [] and gate_active:
+                                log(f"能量门统计：{gate_stat}（静音跳过 {gate_stat['skipped']}/{gate_stat['blocks']} 块）")
                         for ev in events:
                             if ev.kind == "speech_start":
                                 self._utterance_gen += 1
@@ -2032,6 +2205,9 @@ class BoardEngine:
 
     def _maybe_partial_asr(self, pcm: bytes, gen: int) -> None:
         now = time.time()
+        # 待命（未唤醒）阶段不做 partial ASR：只等句尾 final 识别出“加特林”，显著省 CPU/GPU
+        if not self.session_active and bool(self.cfg.get("wake_mode", True)):
+            return
         if self._partial_busy or not self.asr_ready or now - self._partial_last_at < 0.7 or len(pcm) < 12000:
             return
         self._partial_busy = True
@@ -2859,13 +3035,13 @@ class BoardEngine:
         content: list[dict[str, Any]] = []
         if send_images and (full_b64 or crop_b64):
             if crop_only and crop_b64:
-                content.append({"type": "text", "text": "图1：自动摆正、放大并锐化后的纸面区域（只发这一张，按它读题）。"})
-                content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + crop_b64}})
+                content.append({"type": "text", "text": "图1：摄像头 4K 原帧自动摆正后的高清纸面区域（只发这一张，按它读题；小字公式也按原图看清）。"})
+                content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + self._fit_model_b64(crop_b64)}})
             else:
-                content.append({"type": "text", "text": "图1：摄像头原始画面；图2：自动摆正、放大并锐化后的纸面区域（最清晰，优先按图2读题）。"})
-                content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + full_b64}})
+                content.append({"type": "text", "text": "图1：摄像头原始画面；图2：自动摆正后的高清纸面区域（最清晰，优先按图2读题）。"})
+                content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + self._fit_model_b64(full_b64)}})
                 if crop_b64:
-                    content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + crop_b64}})
+                    content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + self._fit_model_b64(crop_b64)}})
         elif reuse_note:
             content.append({"type": "text", "text": "（同一道题的后续追问：画面未变，不再重复发图。请沿用本会话第一条消息里的原图和之前【题干】内容，不要当新题。）"})
         rec = None
@@ -2973,9 +3149,8 @@ class BoardEngine:
                 "说“多来点互动/画个图”就优先给互动图或可操作演示；默认只推进一小步，循循善诱。"
                 "不要写【提示】【停顿】【口播】【诊断】这些标签，不要写 K1~K6、L0~L3，不要套固定三段/四段/四行模板；"
                 "绝不写最终答案、最终数值、选项或完整推导。"
-                "最后另起一行隐藏定位【区域】x1,y1,x2,y2（把当前图片看成 1000×1000 的像素坐标，框住你抄录的这道题的最小矩形；"
-                "框不准写 0,0,1000,1000；看不到题写【区域】none；这行学生看不到）。"
-                "并另起一行隐藏【方向】x：x∈{0,90,180,270}，表示你看到的这张图还需顺时针转多少度才是正常横向阅读方向（正向写0，倒置写180，横躺写90或270，不确定写0；这行学生看不到）。"
+                "最后另起一行隐藏定位【区域】x1,y1,x2,y2（把当前图片看成 1000×1000 的像素坐标，框住你抄录的整道题：从题号到最后一小问全部覆盖，四周留 2%~4% 安全边距；宁可稍大也不要切掉题号/行首/最后一问/图形；框不准写 0,0,1000,1000；看不到题写【区域】none；这行学生看不到）。"
+                "再另起一行隐藏【角度】θ（-180~180 的浮点数，顺时针为正，可带小数如 -15.3 或 20.5）：表示你看到的这张图还需顺时针旋转 θ° 才能让所有文字行完全水平正向横排；正向写 0，倒置写 180，横躺写 90 或 270，轻微拍斜（5°/15°/20°/-12° 等）必须给出真实连续角度而不是只写四档；不确定写 0；可另写【方向】0|90|180|270 作粗方向兜底；这行学生看不到）。"
                 "需要互动图时（立体几何→geometry3d、电路→circuit、化学实验→chemistry_lab、"
                 "元素周期表→periodic_table、平面几何→geometry、函数图像→function_graph），"
                 "可在正文之后附最多 1 个 ```widget（只画题面结构，不标任何结论）。"
@@ -3071,6 +3246,66 @@ class BoardEngine:
             hint = f"DeepSeek 请求失败（HTTP {status}）"
         return f"{hint}：{b[:180]}" if b else hint
 
+    def _tile_ocr_fallback(self, fast_messages: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
+        """大图被接口拒绝时：overlap 分块 OCR 拼接成文字，替换图片后重发同一问题。"""
+        try:
+            user = list((fast_messages[1] or {}).get("content") or [])
+            img_b64 = ""
+            for it in user:
+                if isinstance(it, dict) and it.get("type") == "image_url":
+                    url = str(((it.get("image_url") or {}).get("url")) or "")
+                    if url.startswith("data:image") and "," in url:
+                        img_b64 = url.split(",", 1)[1]
+                        break
+            if not img_b64:
+                return None
+            im = cv2.imdecode(np.frombuffer(base64.b64decode(img_b64), np.uint8), cv2.IMREAD_COLOR)
+            if im is None:
+                return None
+            headers = {"Authorization": "Bearer " + self.api_key, "Content-Type": "application/json"}
+            timeout = httpx.Timeout(float(self.cfg.get("fast_timeout_s", 40)), connect=10.0, write=25.0)
+
+            def _client(jpeg: bytes, prompt: str) -> str:
+                b64 = base64.b64encode(jpeg).decode("ascii")
+                payload = {
+                    "model": self.model,
+                    "messages": [{"role": "user", "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + b64}},
+                    ]}],
+                    "max_tokens": 1200, "temperature": 0.0, "stream": False,
+                    "thinking": {"type": "disabled"},
+                }
+                r = self._http().post(self.api_url, headers=headers, json=payload, timeout=timeout)
+                if r.status_code != 200:
+                    raise RuntimeError(f"HTTP {r.status_code}: {r.text[:160]}")
+                ch = ((r.json().get("choices") or [{}])[0] or {}).get("message") or {}
+                return str(ch.get("content") or "").strip()
+
+            res = vu.extract_whole_or_tiles(
+                im, "请完整抄录图片中所有文字（题号、题干、小问、公式），逐行输出，不要解释，不要给答案。",
+                client_fn=_client, force_tiles=True,
+                tile_w=int(self.cfg.get("ocr_tile_w", 1800)), tile_h=int(self.cfg.get("ocr_tile_h", 1200)),
+                overlap=float(self.cfg.get("ocr_tile_overlap", 0.20)))
+            text = str(res.get("text") or "").strip()
+            if not text:
+                return None
+            new_user: list[dict[str, Any]] = []
+            inserted = False
+            for it in user:
+                if isinstance(it, dict) and it.get("type") == "image_url":
+                    if not inserted:
+                        new_user.append({"type": "text", "text":
+                                         "【图片因接口尺寸/格式限制，已用 overlap 分块 OCR 拼接出以下题面文字（请按它读题；公式按 LaTeX 还原）】\n" + text})
+                        inserted = True
+                    continue
+                new_user.append(it)
+            log(f"大图自适应分块 OCR 拼接完成：mode={res.get('mode')} tiles={len(res.get('tiles') or [])} 文本 {len(text)} 字")
+            return [fast_messages[0], {"role": "user", "content": new_user}]
+        except Exception as exc:
+            log(f"分块 OCR 回退失败（忽略）：{exc}")
+            return None
+
     def _solve_fast(self, messages: list[dict[str, Any]], question: str,
                     meta: dict[str, Any] | None = None) -> tuple[str, dict[str, Any], str]:
         """主路径：非流式 + 关闭思考，约 2 秒直接给完整解答（复杂几何题也不会被思考耗尽 token）。"""
@@ -3097,7 +3332,8 @@ class BoardEngine:
             tail = ("请严格按系统里的「循循善诱」Socratic 输出契约：第一段用【题干】开头，把当前图里的原题一五一十完整抄出来（题号/题干/全部条件/全部小问/单位，不得从知识库或题库补题；画面看不到第 X 题就只写“画面中看不到第 X 题…”并提醒调整摄像头，此时不要附互动图、【区域】写 none）。"
                     "题干之后按学生刚才的意图自然回应：要提示→给提示；说“下一步”→在前文基础上推进一小步；说“换个方法”→换一种思路角度；说“多来点互动/画个图”→优先给互动图或可操作演示；没特别要求→只推进一小步。"
                     "不要写【提示】【停顿】【口播】【诊断】这类固定标签，不要写 K/L 编号，不要套固定段落模板；绝不写最终答案/数值/选项/完整推导。"
-                    "最后另起一行隐藏定位【区域】x1,y1,x2,y2（把当前图看成 1000×1000，框住你抄录这道题的最小矩形；框不准写 0,0,1000,1000；看不到题写【区域】none；这行只给界面裁原图，学生看不到）。")
+                    "最后另起一行隐藏定位【区域】x1,y1,x2,y2（把当前图看成 1000×1000，框住你抄录的整道题：题号到最后小问全覆盖，四周留 2%~4% 安全边距，宁可稍大不要切边；框不准写 0,0,1000,1000；看不到题写【区域】none；这行只给界面裁原图，学生看不到）。"
+                    "再另起一行隐藏【角度】θ（-180~180 浮点，顺时针为正）：当前图还需顺时针旋转多少度才能让文字行完全水平；拍斜时给真实连续角度（如 -15.3 / 20.5），正向写 0，倒置写 180，横躺写 90/270；可另写【方向】x 兜底；这行学生看不到。")
         elif wants_answer(question):
             tail = "请直接按“### 题目 / ### 思路 / ### 解答 / ### 答案”四段给出完整答案；不要输出思考过程，简洁明了，控制在 450 字以内。"
         else:
@@ -3135,7 +3371,7 @@ class BoardEngine:
         timeout = httpx.Timeout(float(self.cfg.get("fast_timeout_s", 40)), connect=10.0, write=25.0)
         t0 = time.time()
         last_err = ""
-        for attempt in range(4):
+        for attempt in range(5):
             try:
                 r = self._http().post(self.api_url, headers=headers, json=payload, timeout=timeout)
                 if r.status_code == 200:
@@ -3170,6 +3406,19 @@ class BoardEngine:
                 if r.status_code in (400, 422) and "thinking" in payload:
                     payload.pop("thinking", None)
                     continue
+                # 大图/分辨率被接口拒绝：overlap 分块 OCR 拼接后替换图片重发一次
+                low_body = (body or "").lower()
+                if (r.status_code in (400, 413, 422) and not meta_view.get("ocr_fallback_done")
+                        and any(k in low_body for k in ("too large", "image size", "size limit", "payload too large",
+                                                        "dimension", "dimensions", "resolution", "bytes", "size",
+                                                        "图片", "尺寸", "分辨率"))):
+                    fb = self._tile_ocr_fallback(fast_messages)
+                    if fb is not None:
+                        meta_view["ocr_fallback_done"] = True
+                        fast_messages = fb
+                        payload["messages"] = fast_messages
+                        self._note_attempt(f"fast#{attempt + 1} 大图被拒 → 分块 OCR 拼接重试", meta_view)
+                        continue
                 if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
                     time.sleep(0.8)
                     continue
@@ -3307,6 +3556,8 @@ class BoardEngine:
             self._note_question_pattern(question)
             if not self.api_key:
                 raise RuntimeError("未找到 DeepSeek API Key（请检查项目 .env.local 或 credentials.json）")
+            # 提问瞬间强制 CameraBridge 立刻写一张最新 4K 帧（不等 1fps 节拍），并在多帧里挑最清晰的一张
+            self._request_fresh_frame()
             fr = self._select_frame()
             if fr is None:
                 # 摄像头卡死时不等用户重问：立刻自动重启并等新帧，拿到就直接解题
@@ -3328,15 +3579,16 @@ class BoardEngine:
             chosen = ""
             stamp_now = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
             try:
-                # 解题原始区域留档：很小的纸面裁剪，既给界面显示原图，也作为“当时看到什么”的记录
+                # chosen 保留 4K 高清原图（用于区域二次裁剪）；落盘/界面显示用缩到 ~2000px 的版本，避免 dataURL 过大
                 chosen = crop_b64 or full_b64
                 if chosen:
-                    raw = base64.b64decode(chosen)
+                    mid_b64 = self._fit_model_b64(chosen, max_side=2000, quality=88)
+                    raw_saved = base64.b64decode(mid_b64)
                     CROPS_DIR.mkdir(parents=True, exist_ok=True)
                     cp = CROPS_DIR / f"crop_{stamp_now}_{rid}.jpg"
-                    cp.write_bytes(raw)
+                    cp.write_bytes(raw_saved)
                     crop_path = str(cp)
-                    crop_data_url = "data:image/jpeg;base64," + chosen
+                    crop_data_url = "data:image/jpeg;base64," + mid_b64
                     old_crops = sorted(CROPS_DIR.glob("crop_*.jpg"))
                     for old in old_crops[:-200]:
                         try: old.unlink()
@@ -3437,36 +3689,80 @@ class BoardEngine:
                             log(f"本地兜底定位到题目区域：{region}")
                     except Exception as exc:
                         log(f"本地兜底裁切失败（回退整张纸面）：{exc}")
-            # 方向融合：模型隐藏【方向】+ 本地检测置信度；模型高置信方向优先，其余用本地角（已由 _frame_images 转正后为 0）
-            model_angle = parse_model_orientation(raw_answer) if req_meta_now.get("socratic") else None
+            # 连续角度融合：模型隐藏【角度】θ（连续，-180~180 顺时针为正；兼容旧【方向】）
+            # + 本地投影法精细估计（0.1° 精度）+ 在融合角附近 ±3° 再精修；最后 expand 无损摆正。
+            model_angle = None
             rot_apply = 0
-            if region and model_angle is not None and vr is not None and hasattr(vr, "fuse_orientation"):
+            skew_final = 0.0
+            angle_meta: dict[str, Any] = {}
+            if req_meta_now.get("socratic"):
                 try:
-                    fu = vr.fuse_orientation(0, 0.8, model_angle, 0.8)
-                    rot_apply = int(fu.get("angle", 0)) if fu.get("source") == "model" else 0
-                    log(f"方向融合：本地0° 模型{model_angle}° → 采用{rot_apply}°（{fu.get('source')}）")
-                except Exception as exc:
-                    log(f"方向融合失败（按0°）：{exc}")
-            elif region and model_angle:
-                rot_apply = int(model_angle)
+                    model_angle = socratic.parse_model_angle(raw_answer)
+                except Exception:
+                    model_angle = None
+                if model_angle is None:
+                    model_angle = parse_model_orientation(raw_answer)
+                if region and vr is not None and hasattr(vr, "estimate_skew_angle"):
+                    # 模型若给的是粗方向（±90/180），先按四档整体旋转；其余情况本地+模型融合精修
+                    if model_angle is not None and abs(model_angle) >= 45:
+                        rot_apply = int(round(float(model_angle) / 90.0)) * 90 % 360
+                        skew_final = 0.0
+                        angle_meta = {"source": "model_coarse", "model": model_angle, "rot": rot_apply, "skew": 0.0}
+                    else:
+                        loc = vr.estimate_skew_angle(im0) if im0 is not None else {"angle": 0.0, "confidence": 0.0}
+                        fu = vr.fuse_skew_angles(loc.get("angle"), float(loc.get("confidence") or 0.0),
+                                                 model_angle, 0.65)
+                        base_angle = float(fu.get("angle") or 0.0)
+                        ref = {"angle": base_angle, "confidence": 0.0}
+                        if im0 is not None and hasattr(vr, "refine_skew_angle"):
+                            ref = vr.refine_skew_angle(im0, base_angle, search=3.0, step=0.1)
+                        # 精修只在融合角 ±3° 内找更高投影峰；若精修幅度过大（可能被别的行带偏）则保留融合角
+                        ra = float(ref.get("angle", base_angle))
+                        skew_final = ra if abs(((ra - base_angle + 180) % 360) - 180) <= 3.0 else base_angle
+                        angle_meta = {"source": fu.get("source"), "local": loc.get("angle"),
+                                      "local_conf": loc.get("confidence"), "model": model_angle,
+                                      "fused": base_angle, "refined": ra, "final": skew_final, "rot": 0}
+                        log(f"角度融合：本地 {loc.get('angle')}°(conf {loc.get('confidence')}) + 模型 {model_angle}° "
+                            f"→ 融合 {base_angle}° → 精修 {skew_final}°（{fu.get('source')}）")
+                elif region and model_angle is not None:
+                    skew_final = float(model_angle)
+                    if abs(skew_final) >= 45:
+                        rot_apply = int(round(skew_final / 90.0)) * 90 % 360
+                        skew_final = 0.0
+                    angle_meta = {"source": "model_only", "model": model_angle, "rot": rot_apply, "final": skew_final}
             region_data_url, region_path = "", ""
             region_note = ""
+            region_angle_total = 0.0
             if req_meta_now.get("socratic"):
                 if region:
-                    region_data_url, region_path = crop_region_from_b64(chosen, region, rid, stamp_now,
-                                                                       rotate_angle=rot_apply)
+                    region_data_url, region_path = crop_region_from_b64(
+                        chosen, region, rid, stamp_now,
+                        min_width=int(self.cfg.get("region_min_width", 900)),
+                        max_height=int(self.cfg.get("region_max_height", 1600)),
+                        quality=int(self.cfg.get("region_quality", 93)),
+                        rotate_angle=rot_apply, skew_angle=skew_final)
+                    total_ang = ((float(rot_apply) + float(skew_final) + 180.0) % 360.0) - 180.0
+                    region_angle_total = total_ang
                     if region_data_url:
-                        region_note = ("已定位本题区域 · 点击放大" if region_src == "模型框"
-                                       else "本地兜底定位本题区域 · 点击放大")
+                        if abs(total_ang) >= 0.15:
+                            direction = "顺时针" if total_ang > 0 else "逆时针"
+                            base_note = "已定位完整题块" if region_src == "模型框" else "本地兜底定位完整题块"
+                            region_note = f"{base_note} · 已校正 {abs(total_ang):.1f}°（{direction}）· 点击放大"
+                        else:
+                            region_note = ("已定位完整题块 · 点击放大" if region_src == "模型框"
+                                           else "本地兜底定位完整题块 · 点击放大")
                     else:
                         region_note = "定位区域裁切失败，显示整张纸面"
                 elif chosen:
                     region_note = "未定位到单题，显示整张纸面"
                 if req_meta_now is not None:
                     self._req_active["region"] = list(region) if region else None
+                    self._req_active["region_angle"] = round(region_angle_total, 2)
+                    self._req_active["angle_meta"] = angle_meta
                     if region_path:
                         self._req_active["region_path"] = region_path
-            log(f"解答完成 {elapsed:.2f}s（首字 {first_at - t0:.2f}s），{len(answer)} 字，模式：{mode}，区域={region or '无/回退整张'}（{region_src or '无'}）")
+            log(f"解答完成 {elapsed:.2f}s（首字 {first_at - t0:.2f}s），{len(answer)} 字，模式：{mode}，"
+                f"区域={region or '无/回退整张'}（{region_src or '无'}），校正角={region_angle_total:.1f}°，角度依据={angle_meta}")
             try:
                 stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
                 (SOLUTION_DIR / f"board_{stamp}.md").write_text(
@@ -3478,14 +3774,16 @@ class BoardEngine:
                 self._on_answer_recorded(
                     req.get("session_id"), question, answer, elapsed, usage, mode,
                     extra={"crop_path": crop_path, "region": list(region) if region else None,
-                           "region_path": region_path, "region_note": region_note},
+                           "region_path": region_path, "region_note": region_note,
+                           "region_angle": round(region_angle_total, 2)},
                 )
             except Exception as exc:
                 log(f"记录会话快答异常（忽略）：{exc}")
             self._stage("downlink", "解读完成，下传新内容")
             self._emit("answer_done", text=answer, question=question, seconds=elapsed, usage=usage,
                        crop=crop_data_url, region=list(region) if region else None,
-                       region_crop=region_data_url, region_note=region_note)
+                       region_crop=region_data_url, region_note=region_note,
+                       region_angle=round(region_angle_total, 2))
             if ag == self._ask_gen and self.state == "solving":
                 self.set_state("idle", "待命中 · 说「加特林」唤醒" if self.cfg.get("wake_mode", True)
                                else "待机中 · 纸面变化时自动看卷")
@@ -3558,6 +3856,7 @@ def build_history_entries(store: SessionStore | None, max_sessions: int = 200) -
             entry["payload"]["region_path"] = str(latest_img_turn.get("region_path") or "")
             entry["payload"]["region"] = latest_img_turn.get("region")
             entry["payload"]["region_note"] = str(latest_img_turn.get("region_note") or "")
+            entry["payload"]["region_angle"] = float(latest_img_turn.get("region_angle") or 0.0)
         for a in answers:
             kind = a.get("kind")
             if kind == "synthesis":
@@ -3581,6 +3880,7 @@ def build_history_entries(store: SessionStore | None, max_sessions: int = 200) -
                 child_payload["region_path"] = str(a.get("region_path") or "")
                 child_payload["region"] = a.get("region")
                 child_payload["region_note"] = str(a.get("region_note") or "")
+                child_payload["region_angle"] = float(a.get("region_angle") or 0.0)
             entry["children"].append({
                 "ts": ts_str or when, "label": label, "payload": child_payload,
             })
@@ -3647,6 +3947,30 @@ def run_gui(cfg: dict[str, Any]) -> int:
         path.addRoundedRect(0, 0, w, h, radius, radius)
         p.setClipPath(path)
         p.drawPixmap(0, 0, src)
+        p.end()
+        return out
+
+    def rounded_pixmap_contain(pm: QPixmap, w: int, h: int, radius: int,
+                               bg: str = "#f2f2f7", dpr: float = 1.0) -> QPixmap:
+        """完整 contain 显示（绝不二次裁切），并按屏幕 DPR 渲染避免 Retina 发虚。"""
+        dpr = max(1.0, float(dpr or 1.0))
+        pw, ph = max(1, int(round(w * dpr))), max(1, int(round(h * dpr)))
+        src = pm.scaled(pw, ph, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        out = QPixmap(pw, ph)
+        out.setDevicePixelRatio(dpr)
+        out.fill(Qt.transparent)
+        p = QPainter(out)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        path = QPainterPath()
+        path.addRoundedRect(0, 0, w, h, radius, radius)
+        p.setClipPath(path)
+        p.fillPath(path, QColor(bg))
+        # pixmap 已按物理像素缩放；painter 坐标仍为逻辑像素
+        src.setDevicePixelRatio(dpr)
+        dx = (w - src.width() / dpr) / 2.0
+        dy = (h - src.height() / dpr) / 2.0
+        p.drawPixmap(int(round(dx)), int(round(dy)), src)
         p.end()
         return out
 
@@ -4478,6 +4802,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 out["region_crop"] = reg_url
             if payload.get("region_note"):
                 out["region_note"] = str(payload.get("region_note") or "")
+            if payload.get("region_angle") is not None:
+                out["region_angle"] = float(payload.get("region_angle") or 0.0)
             self._update_region(out)
             self.stage_flow.set_stage("idle")
             self._push_board(out)
@@ -4727,8 +5053,16 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self._zoom_pm = pm
             self._refresh_region_view()
             if rc:
-                self._set_region_badge("已定位本题 · 点击放大", "#e8f7ee", "#1f8f47")
-                self.region_caption.setText(note or "已定位本题区域（点击图片可全尺寸放大）")
+                ang = 0.0
+                try:
+                    ang = float(info.get("region_angle") or 0.0)
+                except Exception:
+                    ang = 0.0
+                if abs(ang) >= 0.15:
+                    self._set_region_badge(f"已校正 {abs(ang):.1f}° · 点击放大", "#e8f7ee", "#1f8f47")
+                else:
+                    self._set_region_badge("已定位完整题 · 点击放大", "#e8f7ee", "#1f8f47")
+                self.region_caption.setText(note or "已定位完整题块（点击图片可全尺寸放大）")
             else:
                 self._set_region_badge("整张纸面 · 未定位单题", "#fff4e5", "#b25e09")
                 self.region_caption.setText(note or "未能只裁出这一道题，暂显示整张纸面（可点图放大）")
@@ -4740,7 +5074,11 @@ def run_gui(cfg: dict[str, Any]) -> int:
             h = max(90, self.region_view.height() - 2)
             if w <= 120 or h <= 90:
                 return
-            self.region_view.setPixmap(rounded_pixmap(self._zoom_pm, w, h, 12))
+            try:
+                dpr = float(self.region_view.devicePixelRatioF())
+            except Exception:
+                dpr = 1.0
+            self.region_view.setPixmap(rounded_pixmap_contain(self._zoom_pm, w, h, 12, dpr=dpr))
 
         def _zoom_region(self) -> None:
             if self._zoom_pm is None or self._zoom_pm.isNull():
@@ -4801,6 +5139,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     rn = str(info.get("region_note") or "")
                     if rn:
                         payload["region_note"] = rn
+                    if info.get("region_angle") is not None:
+                        payload["region_angle"] = float(info.get("region_angle") or 0.0)
                     self._update_region(payload)
                 self._push_board(payload)
                 # 白板已收到最终内容并开始绘制 → 状态流进入“执行”阶段（真实事件）
@@ -4844,7 +5184,10 @@ def run_gui(cfg: dict[str, Any]) -> int:
                                 self.engine.ask_async(qtext)
                 except Exception as exc:
                     log(f"AI_FUZHU_ASK_FILE 读取失败：{exc}")
-            jpg = CAMDIR / "latest.jpg"
+            # 左侧实时画面只读低清预览流（~4fps, 1024 宽），不重复解码 4K 大图
+            jpg = CAMDIR / "latest_preview.jpg"
+            if not jpg.exists():
+                jpg = CAMDIR / "latest.jpg"
             try:
                 if jpg.exists():
                     mt = jpg.stat().st_mtime
@@ -4907,7 +5250,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
         try:
             demo = json.loads(Path(demo_path).read_text(encoding="utf-8"))
             if os.environ.get("AI_FUZHU_GUI_DEMO_FULLSIZE"):
-                win.resize(1000, 1068)
+                _dw = int(os.environ.get("AI_FUZHU_GUI_DEMO_W", "1000") or 1000)
+                _dh = int(os.environ.get("AI_FUZHU_GUI_DEMO_H", "1068") or 1068)
+                win.resize(_dw, _dh)
             try:
                 # 自检注入时引擎未启动：补上真实的就绪展示信息，避免截图停在“加载中”
                 win.engine.asr_ready = True
@@ -4962,6 +5307,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 return
             info = {"text": text, "question": q, "seconds": float(demo.get("seconds") or 1.8), "kind": "",
                     "crop": crop_url, "region_crop": region_url, "region_note": note,
+                    "region_angle": float(demo.get("region_angle") or 0.0),
                     "region": demo.get("region")}
             win._on_question(q)
             win._on_done(info)

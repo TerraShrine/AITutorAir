@@ -35,7 +35,7 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
   /* 唯一滚动容器：题干块 + 引导正文 + 互动图全部在下方解题思路区里上下滚动 */
   #scroll {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
-    padding: 22px 24px 30px 24px; box-sizing: border-box;
+    padding: 18px 20px 26px 20px; box-sizing: border-box;
     scrollbar-width: thin; scrollbar-color: #c9c9cf #f2f2f7;
   }
   #scroll::-webkit-scrollbar { width: 10px; }
@@ -56,7 +56,7 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
   #thinking .dot:nth-child(2) { animation-delay: .15s; }
   #thinking .dot:nth-child(3) { animation-delay: .3s; }
   @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-5px); opacity: 1; } }
-  #answer { font-size: 17px; line-height: 1.8; word-break: break-word; max-width: 860px; margin: 0 auto; }
+  #answer { font-size: 17px; line-height: 1.8; word-break: break-word; max-width: none; width: 100%; margin: 0; }
   /* 题干块：浅灰底、圆角、克制不抢眼 */
   .qblock { background: #f5f5f7; border-radius: 16px; padding: 18px 20px 16px 20px; margin: 0 0 16px 0; }
   .qblock-label { font-size: 12px; color: #86868b; letter-spacing: .2px; margin-bottom: 8px; }
@@ -120,6 +120,19 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
   .fstep .ff .katex-display { margin: 1px 0; }
   .flow-num { display: inline-block; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 9px;
               background: var(--fc, #2f6bff); color: #fff; font-size: 11px; font-weight: 700; margin-right: 4px; }
+  /* 宽屏（如 2400×1080 最大化）：白板内容左右满屏铺开、互动卡多列自适应，不再居中窄列 */
+  @media (min-width: 1500px) {
+    #scroll { padding: 14px 22px 24px 22px; }
+    #answer { font-size: 18px; line-height: 1.85; }
+    .qblock { padding: 18px 26px 16px 26px; }
+    .body-block { font-size: 18px; line-height: 1.88; }
+    .flowwrap { gap: 10px; }
+    .flowwrap .fstep { flex: 1 1 240px; min-width: 220px; padding: 10px 12px; }
+    .flowwrap .fstep .fh { font-size: 14px; }
+    .flowwrap .fstep .fd { font-size: 13px; }
+    .wcanvas { height: 300px; }
+    #widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 12px; align-items: start; }
+  }
 </style>
 </head>
 <body>

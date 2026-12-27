@@ -219,8 +219,8 @@ def page_present(fr: Frame) -> bool:
         return False
 
 
-def crop_page_jpeg(fr: Frame, quality: int = 86) -> tuple[bytes | None, tuple[int, int, int, int] | None]:
-    """从整帧中裁出试卷区域并放大到长边约 1000px。"""
+def crop_page_jpeg(fr: Frame, quality: int = 86, max_long_side: int | None = 1000) -> tuple[bytes | None, tuple[int, int, int, int] | None]:
+    """从整帧中裁出试卷区域。max_long_side 默认 1000px（旧调用兼容）；传 None/0 保留原始高分辨率（4K 用）。"""
     try:
         im = fr.im
         h, w = im.shape[:2]
@@ -259,10 +259,11 @@ def crop_page_jpeg(fr: Frame, quality: int = 86) -> tuple[bytes | None, tuple[in
         if crop.size == 0:
             return None, None
         long_side = max(crop.shape[:2])
-        scale = 1000.0 / float(long_side)
-        if abs(scale - 1.0) > 0.05:
-            crop = cv2.resize(crop, (max(1, int(crop.shape[1] * scale)), max(1, int(crop.shape[0] * scale))),
-                              interpolation=cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA)
+        if max_long_side and int(max_long_side) > 0:
+            scale = float(max_long_side) / float(long_side)
+            if abs(scale - 1.0) > 0.05:
+                crop = cv2.resize(crop, (max(1, int(crop.shape[1] * scale)), max(1, int(crop.shape[0] * scale))),
+                                  interpolation=cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA)
         ok, buf = cv2.imencode(".jpg", crop, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
         if not ok:
             return None, None

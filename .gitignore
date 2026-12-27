@@ -118,6 +118,7 @@ docs/*.md
 !docs/License审计报告.md
 !docs/个人故事与项目简介_中英.md
 !docs/发布流程与敏感信息扫描清单.md
+!docs/分块上传与OCR拼接说明.md
 docs/*.state.json
 docs/read_instructions.py
 
@@ -127,3 +128,5 @@ docs/screenshots/*.png
 docs/screenshots/*.jpg
 !docs/screenshots/demo_region_synthetic_20261227.png
 !docs/screenshots/demo_question_paper_20261227.png
+!docs/screenshots/aitutorair_r7_wide_2400x1080_20261227.png
+!docs/screenshots/r7_region_deskew15_synthetic_20261227.jpg

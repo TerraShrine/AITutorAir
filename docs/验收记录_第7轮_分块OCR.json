@@ -1,0 +1,86 @@
+{
+  "round": 7,
+  "generated_at": "2026-12-27 19:42:12",
+  "model": "deepseek-flash",
+  "api_base_url": "https://api.deepseek.com/v1",
+  "image": {
+    "width": 3840,
+    "height": 2160,
+    "source": "synthetic",
+    "expected_keywords": [
+      "12.",
+      "x^2-2ax+3",
+      "(1)",
+      "最小值",
+      "(2)",
+      "取值范围"
+    ]
+  },
+  "plan": {
+    "mode": "whole",
+    "reason": "pixels 8294400 <= max_single_pixels 10000000, jpeg 319835B"
+  },
+  "whole_attempt": {
+    "attempted": true,
+    "accepted": true,
+    "http_status": 200,
+    "latency_s": 1.051,
+    "error_kind": null,
+    "error": null,
+    "text": "12. 已知二次函数 f(x)=x^2-2ax+3（a 为常数）。\n题干第二行：函数定义域为全体实数，图像过定点 (0, 3)。\n题干第三行：当 x 取区间端点时，函数值可比较大小。\n(1) 若 a=1，求 f(x) 在区间 [0,3] 上的最小值。\n(2) 若 f(x)>=0 恒成立，求实数 a 的取值范围。"
+  },
+  "tiled": {
+    "triggered": "comparison_only",
+    "tile_count": 4,
+    "tiles": [
+      {
+        "index": 0,
+        "text": "12. 已知二次函数 f(x)=x^2-2ax+3（a 为常数）。\n题干第二行：函数定义域为全体实数，图像过定点 (0,3)。\n题干第三行：当 x 取区间端点时，函数值可比较大小。\n(1) 若 a=1，求 f(x) 在区间 [0,3] 上的最小值。\n(2) 若 f(x)>=0 恒成立，求实数 a 的取值范围。",
+        "error": null,
+        "latency_s": 1.249,
+        "http_status": 200
+      },
+      {
+        "index": 1,
+        "text": "为常数）。\n图像过定点 (0, 3)。\n值可比较大小。\n小值。\n范围。",
+        "error": null,
+        "latency_s": 1.079,
+        "http_status": 200
+      },
+      {
+        "index": 2,
+        "text": "(2) 若 f(x)>=0 恒成立，求实数 a 的取值范围。",
+        "error": null,
+        "latency_s": 0.59,
+        "http_status": 200
+      },
+      {
+        "index": 3,
+        "text": "范围。",
+        "error": null,
+        "latency_s": 0.569,
+        "http_status": 200
+      }
+    ],
+    "merged_text": "12. 已知二次函数 f(x)=x^2-2ax+3（a 为常数）。\n题干第二行：函数定义域为全体实数，图像过定点 (0,3)。\n题干第三行：当 x 取区间端点时，函数值可比较大小。\n(1) 若 a=1，求 f(x) 在区间 [0,3] 上的最小值。\n(2) 若 f(x)>=0 恒成立，求实数 a 的取值范围。"
+  },
+  "checks": {
+    "whole": {
+      "recall": 1.0,
+      "ordered": true,
+      "missing": [],
+      "matched": 6,
+      "total": 6
+    },
+    "tiled": {
+      "recall": 1.0,
+      "ordered": true,
+      "missing": [],
+      "matched": 6,
+      "total": 6
+    },
+    "whole_vs_tiled_similarity": 1.0
+  },
+  "request_count": 5,
+  "network_error": null
+}

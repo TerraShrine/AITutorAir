@@ -1,10 +1,11 @@
 #!/bin/bash
-# 一键重建「AI 辅助.app」并更新桌面快捷方式。
+# 一键重建 AITutorAir.app，安装到 /Applications，并更新桌面快捷方式。
 # 用法：bash tutor/build_board_app.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/tutor/build/AI 辅助.app"
+APP="$ROOT/tutor/build/AITutorAir.app"
+INSTALL_APP="/Applications/AITutorAir.app"
 ICON="$ROOT/tutor/build/AppIcon.icns"
 
 rm -rf "$APP"
@@ -50,8 +51,16 @@ EOF
 
 codesign --force --deep --sign - "$APP"
 plutil -lint "$APP/Contents/Info.plist"
-rm -f "$HOME/Desktop/MiniSkydive 解题板.app" "$HOME/Desktop/OpenSkydive.app" "$HOME/Desktop/openskydive.app" "$HOME/Desktop/AI 辅导.app"
+
+# 安装到系统“应用程序”目录（同一 bundle id，保留已有系统授权）
+rm -rf "$INSTALL_APP"
+ditto "$APP" "$INSTALL_APP"
+codesign --force --deep --sign - "$INSTALL_APP"
+
+# 桌面只保留最新的 AITutorAir 快捷方式，清理旧名软链
+rm -f "$HOME/Desktop/MiniSkydive 解题板.app" "$HOME/Desktop/OpenSkydive.app" "$HOME/Desktop/openskydive.app" "$HOME/Desktop/AI 辅导.app" "$HOME/Desktop/AI 辅助.app"
 rm -rf "$ROOT/tutor/build/AI 辅导.app"
-ln -sfn "$APP" "$HOME/Desktop/AI 辅助.app"
+ln -sfn "$INSTALL_APP" "$HOME/Desktop/AITutorAir.app"
 echo "built: $APP"
-echo "desktop: $HOME/Desktop/AI 辅助.app"
+echo "installed: $INSTALL_APP"
+echo "desktop: $HOME/Desktop/AITutorAir.app"

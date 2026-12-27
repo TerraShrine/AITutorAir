@@ -7,8 +7,9 @@
 **AI 巡光伴学 · 一款本地优先的开源 AI 学习伴学助手：对着你的作业本，用苏格拉底式提问引导你自己想出来。**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r6--audited-7c3aed?style=flat-square" alt="版本" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r7-7c3aed?style=flat-square" alt="版本" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/更新日志-v0.1.0--r7-0ea5e9?style=flat-square" alt="更新日志" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.md"><img src="https://img.shields.io/badge/English-README-0ea5e9?style=flat-square" alt="English" /></a>
   <br />
@@ -46,9 +47,26 @@
 
 ![识别区域裁剪](docs/screenshots/demo_region_synthetic_20261227.png)
 
+*r7 — 宽屏（2400×1080）：白板左右满屏铺开，右侧显示摆正后的完整清晰题块（自编合成题纸，非真实作业）：*
+
+![r7 宽屏满屏](docs/screenshots/aitutorair_r7_wide_2400x1080_20261227.png)
+
 </div>
 
 ---
+
+
+### 品牌素材候选（待确认）
+
+`assets/branding/` 收录两套纯矢量原创品牌方案（SVG + 预览/512 PNG，由 `tools/build_brand_assets.py` 生成）：
+
+| 方案 | 矢量源文件 | 预览 |
+| :--- | :--- | :--- |
+| 土地文头像 | [`assets/branding/avatar_tudiwen.svg`](assets/branding/avatar_tudiwen.svg) | ![avatar_tudiwen](assets/branding/avatar_tudiwen_512.png) |
+| AR Turtle 图标 | [`assets/branding/icon_ar_turtle.svg`](assets/branding/icon_ar_turtle.svg) | ![icon_ar_turtle](assets/branding/icon_ar_turtle_512.png) |
+
+> 目前仅作为**候选素材**入库；AITutorAir 当前应用名、图标与头像保持不变，待确认 AR Turtle 与 AITutorAir 的关系后再决定是否采用。
+
 
 ## 为什么做 AITutorAir？
 

@@ -182,9 +182,9 @@ check("MiniSkydive 解题板" not in p_board, "活跃主程序不再出现 MiniS
 p_hist = (HERE / "history_dialog.py").read_text(encoding="utf-8")
 check("历史回看 · AITutorAir" in p_hist and "MiniSkydive" not in p_hist, "历史窗口标题改为 AITutorAir")
 p_build = (HERE / "build_board_app.sh").read_text(encoding="utf-8")
-check('APP="$ROOT/tutor/build/AI 辅助.app"' in p_build and 'CFBundleDisplayName</key><string>AITutorAir</string>' in p_build
+check('APP="$ROOT/tutor/build/AITutorAir.app"' in p_build and 'CFBundleDisplayName</key><string>AITutorAir</string>' in p_build
       and 'CFBundleName</key><string>AITutorAir</string>' in p_build
-      and 'ai.miniskydive.board' in p_build and '"$HOME/Desktop/AI 辅助.app"' in p_build, "构建脚本显示名 AITutorAir、bundle id 与 .app 路径保持不变")
+      and 'ai.miniskydive.board' in p_build and 'AITutorAir.app' in p_build and '/Applications/AITutorAir.app' in p_build, "构建脚本显示名 AITutorAir、bundle id 与 .app 路径保持不变")
 
 print("RESULT:", "PASS" if ok else "FAIL")
 raise SystemExit(0 if ok else 1)

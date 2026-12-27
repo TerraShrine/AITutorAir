@@ -7,8 +7,9 @@
 **AI 巡光伴学 · An open-source, local-first AI study companion that watches your notebook and coaches you Socratically.**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r6--audited-7c3aed?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r7-7c3aed?style=flat-square" alt="Version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r7-0ea5e9?style=flat-square" alt="Changelog" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/中文-简体中文-d64292?style=flat-square" alt="简体中文" /></a>
   <br />
@@ -55,9 +56,26 @@ own machine with their own model key.
 
 ![Recognized region crop](docs/screenshots/demo_region_synthetic_20261227.png)
 
+*r7 — wide screen (2400×1080): the answer board fills the full width, and the right card shows the complete deskewed question region (self-written synthetic paper):*
+
+![r7 wide layout](docs/screenshots/aitutorair_r7_wide_2400x1080_20261227.png)
+
 </div>
 
 ---
+
+
+### Brand asset candidates (pending confirmation)
+
+Two original fully-vector branding proposals are included under `assets/branding/` (SVG + preview/512 PNG, built by `tools/build_brand_assets.py`):
+
+| Proposal | Vector source | Preview |
+| :--- | :--- | :--- |
+| Tu Di Wen avatar | [`assets/branding/avatar_tudiwen.svg`](assets/branding/avatar_tudiwen.svg) | ![avatar_tudiwen](assets/branding/avatar_tudiwen_512.png) |
+| AR Turtle icon | [`assets/branding/icon_ar_turtle.svg`](assets/branding/icon_ar_turtle.svg) | ![icon_ar_turtle](assets/branding/icon_ar_turtle_512.png) |
+
+> These are **candidate assets only**. The current AITutorAir app name, icon and avatar are intentionally unchanged until the relationship between AR Turtle and AITutorAir is confirmed.
+
 
 ## Why AITutorAir?
 

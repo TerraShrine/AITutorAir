@@ -104,7 +104,7 @@ check(cfg.get("always_on_top") is False, "board_config always_on_top=false（默
 check(str(cfg.get("tts_engine")) == "off" and cfg.get("voice_reply") is False, "TTS/语音回复默认关闭")
 check("silent_upload_enabled" in cfg and "silent_upload_interval_s" in cfg, "配置含静默上行开关与间隔")
 src = (HERE / "board.py").read_text(encoding="utf-8")
-check("fuse_orientation" in src and "region_box_is_reasonable" in src and "parse_model_orientation" in src, "board 接入方向融合/方框校正/模型方向")
+check(("fuse_orientation" in src or "fuse_skew_angles" in src) and "estimate_skew_angle" in src and "region_box_is_reasonable" in src and "parse_model_angle" in src, "board 接入方向融合/方框校正/模型方向")
 check("class ConfigDialog" in src and "self.edit_key" in src, "配置对话框可填 API Key/模型/Base URL/语言")
 check('"AITutorAir"' in src or "AITutorAir" in src, "界面品牌为 AITutorAir")
 check("ai.miniskydive.board" not in src, "board.py 不包含旧 bundle id 修改逻辑（bundle id 保留在构建脚本/.app）")

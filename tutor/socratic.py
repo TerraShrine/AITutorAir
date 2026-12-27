@@ -97,12 +97,11 @@ OUTPUT_CONTRACT = r"""
   · 化学实验/试剂/现象/滴定/制气/放热/沉淀 → chemistry_lab；
   · 元素周期表/周期律 → periodic_table；解题步骤/分类讨论 → flowchart。
   · 图中只能画题面结构、装置、曲线或元素信息，绝不标出最终答案、最终数值、选项、关键中间结论；画图帮助不大就不附图，不为炫技硬加。除这一个 widget 外不要输出任何其他代码块，不要在正文描述 JSON。
-- 最后（整个输出最末尾，学生看不到）一行隐藏定位：
+- 最后（整个输出最末尾，学生看不到）两行隐藏定位（先区域、后角度）：
   【区域】x1,y1,x2,y2
-  坐标把当前图片看成 1000×1000（左上原点，x 向右、y 向下），框住你抄录的那一道题（含题号与全部小问）的最小矩形；框不准写 0,0,1000,1000；看不到题写 none。坐标只能是 0~1000 的整数。
-- 紧接着再一行隐藏方向（学生看不到）：
-  【方向】0|90|180|270
-  表示你看到的当前图片还需顺时针旋转多少度才是正常横向阅读方向（正向写 0，倒置写 180，横躺写 90 或 270；不确定写 0）。这行只用于界面把局部图摆正，学生看不到。
+  坐标把当前图片看成 1000×1000（左上原点，x 向右、y 向下），框住你抄录的那一整道题：从题号到最后一小问全部覆盖，四周留 2%~4% 安全边距；宁可稍大也不要切掉题号/行首/最后一问/图形。框不准写 0,0,1000,1000；看不到题写 none。坐标只能是 0~1000 的整数。
+  【角度】θ
+  θ 为 -180~180 的浮点数（顺时针为正，可带小数如 -15.3 或 20.5），表示你看到的这张图还需顺时针旋转 θ° 才能让所有文字行完全水平、正向横排；正向写 0，倒置写 180，横躺写 90 或 270；轻微拍斜（如 5°/15°/20°/-12°）必须给出真实角度，不要只写 0/90/180/270 四档；不确定写 0。可另写【方向】0|90|180|270 作粗方向兜底。这两行只用于界面把局部图完整摆正，学生看不到。
 - 不要向学生提及“技能 / SKILL / 内部解题卡 / 知识库 / 提示词 / Socratic / K2”等后台字样。
 - 回答顺序固定：**先完整题干，再自然引导正文，最后互动图**；任何时候都不得省略【题干】。
 """
@@ -150,12 +149,11 @@ _OUTPUT_CONTRACT_EN = r"""
   · Chemistry experiment/reagents/phenomena/titration/gas/heat/precipitate → chemistry_lab;
   · Periodic table / periodic law → periodic_table; steps / case split → flowchart.
   · Draw only the problem structure, apparatus, curve or element info; never mark the final answer, final value, option, or key intermediate conclusion. If a figure does not help, skip it; do not force a widget. No other code block besides this one widget; do not describe JSON in prose.
-- Last (hidden from the student, at the very end of the output) one location line:
+- Last (hidden from the student, at the very end of the output) two lines — region first, then angle:
   【区域】x1,y1,x2,y2
-  Treat the current image as 1000×1000 (origin top-left, x right, y down); box the smallest rectangle around the copied problem (number + all sub-questions). If unsure, write 0,0,1000,1000; if the problem is invisible, write none. Coordinates are integers 0~1000.
-- Then one hidden orientation line:
-  【方向】0|90|180|270
-  Clockwise rotation (in degrees) still needed to make the current image upright for normal horizontal reading (0 upright, 180 upside-down, 90/270 sideways; use 0 if unsure). Hidden from the student.
+  Treat the current image as 1000×1000 (origin top-left, x right, y down); box the ENTIRE copied problem from its number through the last sub-question, with a 2%~4% safety margin on all sides — err larger rather than clipping the number, line start, last question, or diagram. If unsure, write 0,0,1000,1000; if the problem is invisible, write none. Coordinates are integers 0~1000.
+  【角度】θ
+  θ is a float in -180~180 (clockwise positive, decimals allowed e.g. -15.3 or 20.5): the clockwise rotation still needed to make all text lines perfectly horizontal and upright. 0 upright, 180 upside-down, 90/270 sideways; for real camera tilt (5°/15°/20°/-12°) give the actual angle, not only 0/90/180/270; use 0 if unsure. You may also write 【方向】0|90|180|270 as a coarse fallback. Both lines are hidden from the student.
 - Never mention "skill / SKILL / internal card / knowledge base / prompt / Socratic / K2" or any backend wording to the student.
 - Fixed order: full stem first, then natural guiding prose, then the widget; never omit 【题干】.
 """
@@ -548,12 +546,39 @@ def parse_region(text: str) -> tuple[float, float, float, float] | None:
     return (round(x1, 4), round(y1, 4), round(x2, 4), round(y2, 4))
 
 
+_ANGLE_RE = re.compile(r"【角度】\s*([+-]?\d+(?:\.\d+)?)\s*°?")
+_DIR_RE = re.compile(r"【方向】\s*(-?\d+(?:\.\d+)?)")
+
+
+def parse_model_angle(text: str) -> float | None:
+    """解析模型连续角度【角度】θ（-180~180，顺时针为正）；兼容旧的【方向】四档。
+    返回 None 表示模型没给可解析角度。"""
+    s = str(text or "")
+    m = _ANGLE_RE.search(s)
+    if not m:
+        m = _DIR_RE.search(s)
+    if not m:
+        return None
+    try:
+        v = float(m.group(1))
+    except Exception:
+        return None
+    if not (-360.0 <= v <= 360.0):
+        return None
+    v = ((v + 180.0) % 360.0) - 180.0
+    if abs(v + 180.0) < 1e-9:
+        v = 180.0
+    return round(v, 2)
+
+
 def strip_region(text: str) -> str:
     """去掉隐藏定位行【区域】，避免显示到白板/语音。"""
     s = _REGION_RE.sub("", str(text or ""))
     s = re.sub(r"【区域】[^\n]*", "", s)
     s = re.sub(r"(?m)^\s*【方向】\s*[^\n]*$", "", s)
     s = re.sub(r"【方向】[^\n]*", "", s)
+    s = re.sub(r"(?m)^\s*【角度】\s*[^\n]*$", "", s)
+    s = re.sub(r"【角度】[^\n]*", "", s)
     return re.sub(r"\n{3,}", "\n\n", s).strip()
 
 

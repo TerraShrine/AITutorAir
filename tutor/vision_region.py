@@ -539,3 +539,466 @@ def crop_and_zoom(
     if not ok:
         return None
     return buf.tobytes()
+
+
+# ============================================================================
+# 第七轮：连续角度估计（任意角度摆正）+ 完整题块二次校正 + 摆正后裁图
+# 约定：所有“角度”均为“还需顺时针旋转多少度才能把文字行摆正”（-180~180，顺时针为正），
+# 与旧版【方向】x 的语义一致（旧四档 0/90/180/270 继续可用）。
+# ============================================================================
+
+def _norm_deg(a: float) -> float:
+    """把任意角度规范到 [-180, 180)。"""
+    a = float(a)
+    return ((a + 180.0) % 360.0) - 180.0
+
+
+def _text_mask(im_bgr: np.ndarray) -> np.ndarray:
+    """自适应阈值 + 连通域过滤，得到只保留文字笔画的二值掩码（去大块纸张/桌面/电脑）。"""
+    if im_bgr is None or getattr(im_bgr, "size", 0) == 0:
+        return np.zeros((1, 1), dtype=np.uint8)
+    gray = _to_gray(im_bgr)
+    h, w = gray.shape[:2]
+    # 为速度限制在 ~1100px 宽内做阈值/形态分析；坐标最后按比例还原
+    scale = min(1.0, 1100.0 / max(w, 1))
+    if scale < 1.0:
+        small = cv2.resize(gray, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+    else:
+        small = gray
+    sh, sw = small.shape[:2]
+    # 块大小随分辨率自适应（字符高度约为图像高度的 2%~4%）
+    block = max(15, min(41, int(sh * 0.025) | 1))
+    bw = cv2.adaptiveThreshold(small, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, block, 12)
+    bw = (bw > 0).astype(np.uint8)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(bw, 8)
+    if n <= 1:
+        return np.zeros((h, w), dtype=np.uint8)
+    areas = stats[1:, cv2.CC_STAT_AREA]
+    cw = stats[1:, cv2.CC_STAT_WIDTH]
+    ch = stats[1:, cv2.CC_STAT_HEIGHT]
+    max_area = max(80, int(sh * sw * 0.004))
+    max_ch = max(12, int(sh * 0.12))
+    max_cw = max(12, int(sw * 0.18))
+    good = np.zeros(n, dtype=bool)
+    good[1:] = (areas >= 4) & (areas <= max_area) & (ch <= max_ch) & (cw <= max_cw)
+    keep = np.where(good)[0]
+    m = np.isin(lab, keep).astype(np.uint8)
+    if scale < 1.0:
+        m = cv2.resize(m, (w, h), interpolation=cv2.INTER_NEAREST)
+    return m
+
+
+def rotate_bound(im_bgr: np.ndarray, angle_clockwise: float, border_value=None,
+                 flags: int | None = None) -> np.ndarray:
+    """按任意角度顺时针旋转并自动扩展画布（expand=True），四角用纸面色/白色填充，不切边。"""
+    if im_bgr is None:
+        return im_bgr
+    ang = _norm_deg(angle_clockwise)
+    if abs(ang) < 0.01:
+        return im_bgr.copy()
+    h, w = im_bgr.shape[:2]
+    if border_value is None:
+        # 用纸面色填充透明/黑边：取图像中高亮像素的中位色；没有则用白纸色
+        try:
+            g = cv2.cvtColor(im_bgr, cv2.COLOR_BGR2GRAY) if im_bgr.ndim == 3 else im_bgr
+            ys, xs = np.where(g > 170)
+            if len(ys) > 50:
+                samp = im_bgr[ys[::max(1, len(ys) // 500)], xs[::max(1, len(xs) // 500)]]
+                border_value = tuple(int(v) for v in np.median(samp, axis=0))
+            else:
+                border_value = (245, 245, 245) if im_bgr.ndim == 3 else 245
+        except Exception:
+            border_value = (245, 245, 245) if getattr(im_bgr, "ndim", 2) == 3 else 245
+    M = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), -ang, 1.0)  # OpenCV 正角=逆时针
+    cos = abs(M[0, 0]); sin = abs(M[0, 1])
+    nw = int(round(h * sin + w * cos))
+    nh = int(round(h * cos + w * sin))
+    M[0, 2] += nw / 2.0 - w / 2.0
+    M[1, 2] += nh / 2.0 - h / 2.0
+    if flags is None:
+        flags = cv2.INTER_LANCZOS4 if hasattr(cv2, "INTER_LANCZOS4") else cv2.INTER_CUBIC
+    return cv2.warpAffine(im_bgr, M, (max(1, nw), max(1, nh)), flags=flags,
+                          borderMode=cv2.BORDER_CONSTANT, borderValue=border_value)
+
+
+def _mask_skew_score(mask: np.ndarray, angle_clockwise: float) -> float:
+    """给定文字掩码与“顺时针校正角”，返回水平投影集中度（越大越水平）。"""
+    h, w = mask.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), -angle_clockwise, 1.0)
+    cos = abs(M[0, 0]); sin = abs(M[0, 1])
+    nw = int(round(h * sin + w * cos)); nh = int(round(h * cos + w * sin))
+    M[0, 2] += nw / 2.0 - w / 2.0; M[1, 2] += nh / 2.0 - h / 2.0
+    rot = cv2.warpAffine(mask, M, (max(1, nw), max(1, nh)), flags=cv2.INTER_NEAREST, borderValue=0)
+    rows = rot.sum(axis=1).astype(np.float64)
+    tot = float(rows.sum())
+    if tot < 10:
+        return 0.0
+    return float(np.sum(rows * rows) / (tot * tot))
+
+
+def estimate_skew_angle(im_bgr: np.ndarray, max_angle: float = 28.0,
+                        coarse_step: float = 1.0, fine_step: float = 0.1) -> dict:
+    """本地投影法估计精细倾斜角：先在 [-max_angle, max_angle] 粗搜，再 0.1° 精修。
+    返回 {"angle": 需顺时针校正的角度, "confidence": 0~1, "method": "projection"}。
+    """
+    if im_bgr is None or getattr(im_bgr, "size", 0) == 0:
+        return {"angle": 0.0, "confidence": 0.0, "method": "none"}
+    mask = _text_mask(im_bgr)
+    # 下采样掩码提高搜索速度（文字行仍保留）
+    h, w = mask.shape[:2]
+    if max(h, w) > 1000:
+        sc = 1000.0 / max(h, w)
+        mask_s = cv2.resize(mask, (max(1, int(w * sc)), max(1, int(h * sc))), interpolation=cv2.INTER_NEAREST)
+    else:
+        mask_s = mask
+    if int(mask_s.sum()) < 120:
+        return {"angle": 0.0, "confidence": 0.0, "method": "projection"}
+    angles = np.arange(-abs(max_angle), abs(max_angle) + 1e-6, coarse_step)
+    scores = np.array([_mask_skew_score(mask_s, float(a)) for a in angles], dtype=np.float64)
+    best_i = int(np.argmax(scores))
+    best_coarse = float(angles[best_i])
+    # 精修：在粗结果 ±1.2° 内 0.1° 搜索
+    fine = np.arange(max(-abs(max_angle), best_coarse - 1.2), min(abs(max_angle), best_coarse + 1.2) + 1e-6, fine_step)
+    fscores = np.array([_mask_skew_score(mask_s, float(a)) for a in fine], dtype=np.float64)
+    fi = int(np.argmax(fscores))
+    best = float(fine[fi])
+    best_score = float(fscores[fi])
+    med = float(np.median(scores)) if len(scores) else 0.0
+    lo = float(np.min(scores)) if len(scores) else 0.0
+    conf = max(0.0, min(1.0, (best_score - med) / (best_score - lo + 1e-9) * 0.75 if best_score > 0 else 0.0))
+    # 倾斜非常小时（<0.35°）保持 0，避免把本身水平的图轻微抖动
+    if abs(best) < 0.35:
+        best = 0.0
+    return {"angle": round(best, 2), "confidence": round(conf, 3), "method": "projection"}
+
+
+def refine_skew_angle(im_bgr: np.ndarray, initial_angle: float, search: float = 3.0,
+                      step: float = 0.1) -> dict:
+    """在融合角度附近用同一投影法小幅精修（±search°）。"""
+    if im_bgr is None or getattr(im_bgr, "size", 0) == 0:
+        return {"angle": float(initial_angle or 0.0), "confidence": 0.0, "method": "refine"}
+    mask = _text_mask(im_bgr)
+    h, w = mask.shape[:2]
+    if max(h, w) > 1000:
+        sc = 1000.0 / max(h, w)
+        mask = cv2.resize(mask, (max(1, int(w * sc)), max(1, int(h * sc))), interpolation=cv2.INTER_NEAREST)
+    if int(mask.sum()) < 120:
+        return {"angle": _norm_deg(initial_angle or 0.0), "confidence": 0.0, "method": "refine"}
+    init = _norm_deg(initial_angle or 0.0)
+    cand = np.arange(init - search, init + search + 1e-6, step)
+    scores = np.array([_mask_skew_score(mask, float(a)) for a in cand], dtype=np.float64)
+    i = int(np.argmax(scores))
+    best = float(cand[i])
+    base = float(_mask_skew_score(mask, init))
+    conf = max(0.0, min(1.0, (float(scores[i]) - base) / (float(scores[i]) + 1e-9) * 2.5 if scores[i] > 0 else 0.0))
+    return {"angle": round(best, 2), "confidence": round(conf, 3), "method": "refine"}
+
+
+def fuse_skew_angles(local_angle: float | None, local_conf: float,
+                     model_angle: float | None, model_conf: float = 0.65) -> dict:
+    """融合视觉模型连续角度与本地投影角；返回最终角度与依据。"""
+    la = None if local_angle is None else _norm_deg(local_angle)
+    ma = None if model_angle is None else _norm_deg(model_angle)
+    lc = max(0.0, min(1.0, float(local_conf or 0.0)))
+    mc = max(0.0, min(1.0, float(model_conf or 0.0)))
+    if ma is None and la is None:
+        return {"angle": 0.0, "source": "none", "local": la, "model": ma}
+    if ma is None:
+        return {"angle": la, "source": "local", "local": la, "model": ma}
+    if la is None or lc < 0.08:
+        return {"angle": ma, "source": "model", "local": la, "model": ma}
+    diff = _norm_deg(ma - la)
+    if abs(diff) <= 12.0:
+        wl = 0.55 + 0.25 * lc
+        wm = 0.25 + 0.25 * mc
+        ang = _norm_deg((wl * la + wm * ma) / (wl + wm))
+        src = "fused"
+    elif abs(diff) >= 25.0:
+        if lc >= 0.35:
+            ang, src = la, "local(disagree)"
+        else:
+            ang, src = ma, "model(disagree)"
+    else:
+        ang, src = _norm_deg(la + 0.25 * diff), "fused(soft)"
+    return {"angle": round(ang, 2), "source": src, "local": la, "model": ma}
+
+
+def _row_blocks(mask: np.ndarray, min_gap: int, min_h: int = 3):
+    """按水平投影把文字掩码切成连续行块（行间空白 >= min_gap 才切块）。"""
+    h, w = mask.shape[:2]
+    rows = mask.sum(axis=1)
+    if int(rows.sum()) < 30:
+        return []
+    nz = rows[rows > 0]
+    thr = max(3, int(0.06 * float(np.percentile(nz, 95))))
+    active = rows >= thr
+    blocks = []
+    y = 0
+    while y < h:
+        if not active[y]:
+            y += 1
+            continue
+        y0 = y
+        last = y
+        while y < h:
+            if active[y]:
+                y += 1
+                last = y
+                continue
+            # 看空白段长度
+            g0 = y
+            while y < h and not active[y]:
+                y += 1
+            if y - g0 >= min_gap or y >= h:
+                break
+        if last - y0 >= min_h:
+            blocks.append([y0, last])
+    return blocks
+
+
+
+def _paper_bounds_near(im_bgr: np.ndarray, seed_px: tuple) -> tuple[int, int, int, int]:
+    """从模型框所在区域向四周扫描纸面边界（亮且低纹理），把电脑/桌面排除在题块检测之外。"""
+    h, w = im_bgr.shape[:2]
+    g = cv2.cvtColor(im_bgr, cv2.COLOR_BGR2GRAY)
+    sx1, sy1, sx2, sy2 = seed_px
+    sx1, sy1 = max(0, min(w - 1, sx1)), max(0, min(h - 1, sy1))
+    sx2, sy2 = max(sx1 + 1, min(w, sx2)), max(sy1 + 1, min(h, sy2))
+    seed = g[sy1:sy2, sx1:sx2]
+    med = float(np.median(seed)) if seed.size else 0.0
+    # 暗图/夜间场景不做纸面分割，退回整图
+    if med < 95.0:
+        return 0, 0, w, h
+    thr = max(115.0, 0.68 * med)
+    band = g[sy1:sy2, :]
+    col = np.median(band, axis=0)
+    bright = col >= thr
+
+    def scan_col(pos: int, step: int) -> int:
+        run = 0
+        x = max(0, min(w - 1, pos))
+        while 0 <= x < w:
+            if bright[x]:
+                run = 0
+            else:
+                run += 1
+                if run >= max(8, int(w * 0.01)):
+                    return x - step * (run - 1)
+            x += step
+        return 0 if step < 0 else w - 1
+
+    l = scan_col(sx1, -1)
+    r = scan_col(min(w - 1, sx2), 1)
+    if r - l < max(32, int(w * 0.12)):
+        return 0, 0, w, h
+    rows = np.median(g[:, l:r], axis=1)
+    rb = rows >= thr
+
+    def scan_row(pos: int, step: int) -> int:
+        run = 0
+        y = max(0, min(h - 1, pos))
+        while 0 <= y < h:
+            if rb[y]:
+                run = 0
+            else:
+                run += 1
+                if run >= max(8, int(h * 0.012)):
+                    return y - step * (run - 1)
+            y += step
+        return 0 if step < 0 else h - 1
+
+    t = scan_row(sy1, -1)
+    b = scan_row(min(h - 1, sy2), 1)
+    if b - t < max(24, int(h * 0.08)):
+        return 0, 0, w, h
+    return l, t, r + 1, b + 1
+
+
+def expand_region_to_block(im_bgr: np.ndarray, region, pad_frac: float = 0.03) -> tuple[tuple, dict]:
+    """把模型给的【区域】二次校正成‘完整题块’归一化 bbox。
+
+    步骤：文字掩码 → 行块分割 → 选与模型框重叠且文字量最大的题块（含题号到最后小问）
+    → 左右取该题块全部行的文字外沿 → 四周加安全边距 → 边缘切字检测/二次外扩。
+    若图中没有可识别文字（如纯色/纯几何测试图），退回模型框 + 合理外扩，不切边。
+    """
+    if im_bgr is None or region is None:
+        return tuple(region) if region is not None else (0.0, 0.0, 1.0, 1.0), {"method": "none"}
+    h, w = im_bgr.shape[:2]
+    rx1, ry1, rx2, ry2 = [float(v) for v in region]
+    rx1, rx2 = sorted([max(0.0, min(1.0, rx1)), max(0.0, min(1.0, rx2))])
+    ry1, ry2 = sorted([max(0.0, min(1.0, ry1)), max(0.0, min(1.0, ry2))])
+    sx1, sy1, sx2, sy2 = int(rx1 * w), int(ry1 * h), max(int(rx1 * w) + 1, int(rx2 * w)), max(int(ry1 * h) + 1, int(ry2 * h))
+    mask = _text_mask(im_bgr)
+    pl, pt, pr, pb = _paper_bounds_near(im_bgr, (sx1, sy1, sx2, sy2))
+    # 限制在模型框附近纸面内（排除左侧电脑、桌面等无关纹理）
+    padpx = max(6, int(round(min(w, h) * 0.008)))
+    win = np.zeros_like(mask)
+    wx1, wy1 = min(w, pl + padpx), min(h, pt + padpx)
+    wx2, wy2 = max(wx1, pr - padpx), max(wy1, pb - padpx)
+    win[wy1:wy2, wx1:wx2] = 1
+    mask = mask & win
+    min_gap = max(5, int(round(h * 0.006)))
+    blocks = _row_blocks(mask, min_gap)
+    seed_cy1, seed_cy2 = sy1, sy2
+    candidates = []
+    for b in blocks:
+        y0, y1 = b
+        ov = max(0, min(y1, seed_cy2) - max(y0, seed_cy1))
+        if ov > 0 or (y0 >= seed_cy1 and y1 <= seed_cy2):
+            sub = mask[y0:y1]
+            ink = int(sub.sum())
+            csum = sub.sum(axis=0)
+            xs = np.where(csum >= max(2, int(0.03 * float(csum.max() or 1))))[0]
+            if len(xs) == 0:
+                xs = np.where(csum > 0)[0]
+            if len(xs) == 0:
+                continue
+            x_span = int(xs.max() - xs.min())
+            ov_frac = ov / max(1.0, float(y1 - y0))
+            candidates.append({"y0": y0, "y1": y1, "x0": int(xs.min()), "x1": int(xs.max()),
+                               "ink": ink, "ov_frac": round(ov_frac, 3),
+                               "score": ink * (0.25 + 1.6 * ov_frac) * (0.5 + min(1.0, x_span / max(1.0, w * 0.25)))})
+    info = {"method": "fallback_pad", "blocks": len(blocks), "angle_trimmed": False}
+    if candidates:
+        # 选与模型框重叠、文字量/宽度综合最大的题块
+        best = max(candidates, key=lambda c: c["score"])
+        # 若相邻题块与 best 的行间隙很小（<=2*min_gap）且也大量覆盖模型框，则并入（多行题被切成多块的情况）
+        bx1, by1, bx2, by2 = best["x0"], best["y0"], best["x1"], best["y1"]
+        remaining = [c for c in candidates if c is not best]
+        while True:
+            merged_i = None
+            for ci, c in enumerate(remaining):
+                gap = max(by1 - c["y1"], c["y0"] - by2, 0)
+                overlap_seed = not (c["y1"] <= seed_cy1 or c["y0"] >= seed_cy2)
+                gap_ok = max(2 * min_gap, int(round(h * 0.012)))
+                if gap <= gap_ok and (overlap_seed or (by1 <= c["y0"] <= by2)):
+                    bx1, by1 = min(bx1, c["x0"]), min(by1, c["y0"])
+                    bx2, by2 = max(bx2, c["x1"]), max(by2, c["y1"])
+                    merged_i = ci
+                    break
+            if merged_i is None:
+                break
+            remaining.pop(merged_i)
+        # 模型框已经是“整道题+安全边距”：限制向上/向下合并范围，避免把上一题的手写区黏进来
+        top_limit = max(0, sy1 - int(round(h * 0.03)))
+        bottom_limit = min(h, sy2 + int(round(h * 0.08)))
+        by1 = max(by1, top_limit)
+        by2 = max(by1 + 1, min(by2, bottom_limit))
+        # 在合并后的 y 范围内，重新取文字列外沿（忽略 3% 以下零星污点/纸边）
+        sub = mask[by1:by2]
+        csum = sub.sum(axis=0)
+        xs = np.where(csum >= max(2, int(0.03 * float(csum.max() or 1))))[0]
+        if len(xs):
+            bx1, bx2 = int(xs.min()), int(xs.max())
+        bw, bh = max(1, bx2 - bx1), max(1, by2 - by1)
+        px = max(int(round(w * 0.015)), int(round(bw * pad_frac)))
+        py = max(int(round(h * 0.010)), int(round(bh * pad_frac)))
+        ex1, ey1, ex2, ey2 = bx1 - px, by1 - py, bx2 + px, by2 + py
+        info.update({"method": "text_block", "block_x": [bx1, bx2], "block_y": [by1, by2],
+                     "n_candidates": len(candidates)})
+    else:
+        # 兜底：模型框外扩 + 至少保留较大的区域（宁可稍大勿切题）
+        bw, bh = max(1, sx2 - sx1), max(1, sy2 - sy1)
+        ex1 = sx1 - max(int(w * 0.06), int(bw * 0.25))
+        ey1 = sy1 - max(int(h * 0.03), int(bh * 0.15))
+        ex2 = sx2 + max(int(w * 0.06), int(bw * 0.25))
+        ey2 = sy2 + max(int(h * 0.03), int(bh * 0.15))
+        info.update({"method": "fallback_pad"})
+    # 兜底模式下保留模型框；文字题块模式下以完整题块为准（避免把题块外的旧手写捎进来）
+    if info["method"] != "text_block":
+        ex1, ey1 = min(ex1, sx1), min(ey1, sy1)
+        ex2, ey2 = max(ex2, sx2), max(ey2, sy2)
+    # 边缘切字检测：若边界内 4px 仍有文字墨迹且边界外还有空间，再外扩 2.5% 一次
+    def _border_ink(xa, ya, xb, yb):
+        xa, ya, xb, yb = max(0, xa), max(0, ya), min(w, xb), min(h, yb)
+        sub = mask[ya:yb, xa:xb]
+        if sub.size == 0:
+            return False
+        st = max(2, int(round(min(w, h) * 0.004)))
+        hits = 0
+        if sub[:, :st].sum() > 0: hits += 1
+        if sub[:, -st:].sum() > 0: hits += 1
+        if sub[:st, :].sum() > 0: hits += 1
+        if sub[-st:, :].sum() > 0: hits += 1
+        return hits > 0
+    cut_before = _border_ink(ex1, ey1, ex2, ey2)
+    if cut_before and info["method"] == "text_block":
+        mx, my = int(w * 0.02), int(h * 0.008)
+        ex1, ey1, ex2, ey2 = ex1 - mx, ey1 - my, ex2 + mx, ey2 + my
+    ex1, ey1 = max(pl, ex1), max(pt, ey1)
+    ex2, ey2 = min(pr, ex2), min(pb, ey2)
+    if ex2 - ex1 < 32 or ey2 - ey1 < 24:
+        return (rx1, ry1, rx2, ry2), info
+    box = (round(ex1 / w, 5), round(ey1 / h, 5), round(ex2 / w, 5), round(ey2 / h, 5))
+    info["pixel_box"] = [int(ex1), int(ey1), int(ex2), int(ey2)]
+    info["cut_ink_before"] = bool(cut_before)
+    info["cut_ink_after"] = bool(_border_ink(ex1, ey1, ex2, ey2))
+    return box, info
+
+
+def deskew_question_image(im_bgr: np.ndarray, region, angle_clockwise: float = 0.0, *,
+                          min_width: int = 900, max_height: int = 1600,
+                          quality: int = 93, pad_frac: float = 0.03) -> tuple[bytes | None, dict]:
+    """先二次校正完整题块，再按任意角度摆正（expand=True 白/纸色填充），再轻裁到题块+安全边距。
+    返回 (JPEG bytes, meta)。meta 含 angle_deg/final_box/method/width/height。
+    """
+    if im_bgr is None or region is None:
+        return None, {"error": "no_image_or_region"}
+    h, w = im_bgr.shape[:2]
+    box, bmeta = expand_region_to_block(im_bgr, region, pad_frac=pad_frac)
+    x1, y1, x2, y2 = [int(round(box[0] * w)), int(round(box[1] * h)), int(round(box[2] * w)), int(round(box[3] * h))]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(w, x2), min(h, y2)
+    if x2 - x1 < 24 or y2 - y1 < 24:
+        return None, {"error": "region_too_small", **bmeta}
+    crop = im_bgr[y1:y2, x1:x2].copy()
+    ang = _norm_deg(angle_clockwise or 0.0)
+    # 无文字/纯色测试图：保持旧版“按框裁剪 + 旋转”的行为（不 trim，避免把几何题图形裁坏）
+    no_text = bmeta.get("method") == "fallback_pad"
+    if abs(ang) >= 0.05:
+        rot = rotate_bound(crop, ang)
+    else:
+        rot = crop
+    if not no_text:
+        # 旋转后再次用文字投影裁掉四角空白（保留 3% 安全边距）；若检测异常则保留整个旋转画布
+        rm = _text_mask(rot)
+        blocks = _row_blocks(rm, max(5, int(round(rot.shape[0] * 0.006))))
+        if blocks:
+            ty1 = min(b[0] for b in blocks); ty2 = max(b[1] for b in blocks)
+            sub = rm[ty1:ty2]
+            xs = np.where(sub.sum(axis=0) > 0)[0]
+            if len(xs):
+                tx1, tx2 = int(xs.min()), int(xs.max())
+                padx = max(8, int(round(rot.shape[1] * 0.025)), int(round((tx2 - tx1) * 0.03)))
+                pady = max(8, int(round(rot.shape[0] * 0.015)), int(round((ty2 - ty1) * 0.03)))
+                nx1, ny1 = max(0, tx1 - padx), max(0, ty1 - pady)
+                nx2, ny2 = min(rot.shape[1], tx2 + padx), min(rot.shape[0], ty2 + pady)
+                if nx2 - nx1 >= 32 and ny2 - ny1 >= 24:
+                    # 检查裁后边缘仍无字：若边缘仍有墨迹则保留整个旋转画布，宁大勿切
+                    edge_strip = max(2, int(round(min(rot.shape[:2]) * 0.003)))
+                    sub2 = rm[ny1:ny2, nx1:nx2]
+                    edge_ink = (sub2[:, :edge_strip].sum() > 0 or sub2[:, -edge_strip:].sum() > 0 or
+                                sub2[:edge_strip, :].sum() > 0 or sub2[-edge_strip:, :].sum() > 0)
+                    if not edge_ink:
+                        rot = rot[ny1:ny2, nx1:nx2]
+    # 适度放大/限制高度：Lanczos/Cubic；轻微锐化仅在小幅放大时做，避免光晕
+    ch, cw = rot.shape[:2]
+    scale = 1.0
+    if cw < min_width:
+        scale = min_width / max(1, cw)
+    if ch * scale > max_height:
+        scale = max_height / max(1, ch)
+    if abs(scale - 1.0) > 0.01:
+        interp = cv2.INTER_LANCZOS4 if hasattr(cv2, "INTER_LANCZOS4") else cv2.INTER_CUBIC
+        rot = cv2.resize(rot, (max(1, int(round(cw * scale))), max(1, int(round(ch * scale)))), interpolation=interp)
+        if scale > 1.05:
+            blur = cv2.GaussianBlur(rot, (0, 0), 0.9)
+            rot = cv2.addWeighted(rot, 1.18, blur, -0.18, 0)
+    ok, buf = cv2.imencode(".jpg", rot, [int(cv2.IMWRITE_JPEG_QUALITY), int(quality)])
+    if not ok:
+        return None, {"error": "encode_failed", **bmeta}
+    meta = {"angle_deg": round(ang, 2), "final_box": [round(v, 5) for v in box],
+            "method": bmeta.get("method"), "width": int(rot.shape[1]), "height": int(rot.shape[0]),
+            "cut_ink_before": bmeta.get("cut_ink_before"), "cut_ink_after": bmeta.get("cut_ink_after"),
+            "block_y": bmeta.get("block_y"), "block_x": bmeta.get("block_x")}
+    return buf.tobytes(), meta

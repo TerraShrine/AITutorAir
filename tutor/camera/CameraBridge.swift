@@ -1,6 +1,8 @@
 import Foundation
 import AVFoundation
 import CoreImage
+import CoreMedia
+import ImageIO
 import AppKit
 
 let args = CommandLine.arguments
@@ -10,15 +12,28 @@ func argValue(_ name: String) -> String? {
 }
 let outDir = URL(fileURLWithPath: argValue("--out") ?? (NSHomeDirectory() + "/Library/Application Support/SkydiveTutor/camera"), isDirectory: true)
 try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
-let targetFPS = max(1.0, min(15.0, Double(argValue("--fps") ?? "4") ?? 4.0))
-let maxWidth = Int(argValue("--width") ?? "1920") ?? 1920
-let quality = Double(argValue("--quality") ?? "0.82") ?? 0.82
+
+func clamp(_ v: Double, _ lo: Double, _ hi: Double) -> Double { return min(hi, max(lo, v)) }
+// 全分辨率（latest.jpg）与低清预览（latest_preview.jpg）分开节流：
+// - 全分辨率默认约 1 fps（会话/说话时约每秒一张，提问瞬间还可由 capture.request 立即触发）
+// - 预览默认 4 fps，1280 宽，只给 Qt 左侧实时画面使用
+let targetFullFPS = clamp(Double(argValue("--fps") ?? argValue("--photo-fps") ?? "1") ?? 1.0, 0.2, 15.0)
+let targetPreviewFPS = clamp(Double(argValue("--preview-fps") ?? "4") ?? 4.0, 1.0, 15.0)
+let previewWidth = max(320, Int(argValue("--preview-width") ?? "1024") ?? 1024)
+let quality = clamp(Double(argValue("--quality") ?? "0.92") ?? 0.92, 0.4, 1.0)
+let previewQuality = clamp(Double(argValue("--preview-quality") ?? "0.72") ?? 0.72, 0.3, 1.0)
+let widthArg = (argValue("--width") ?? "auto").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+// auto/max/0 = 不写死、不降采样，按设备最高格式输出；数字则作为最大宽度上限（兼容旧调用）
+var maxWidthCap: Int? = nil
+if widthArg != "auto" && widthArg != "max" && widthArg != "0" && widthArg != "" {
+    if let w = Int(widthArg), w > 0 { maxWidthCap = w }
+}
 let requestedDevice = argValue("--device")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 let listOnly = args.contains("--list")
 
 var logURL: URL? = nil
 func log(_ s: String) {
-    let line = "[CameraBridge] \(s)\n"
+    let line = "[CameraBridge] \(Date().timeIntervalSince1970) \(s)\n"
     if let d = line.data(using: .utf8) { FileHandle.standardError.write(d) }
     if let u = logURL, let d = line.data(using: .utf8) {
         if FileManager.default.fileExists(atPath: u.path), let h = try? FileHandle(forWritingTo: u) {
@@ -46,8 +61,26 @@ func typeLabel(_ d: AVCaptureDevice) -> String {
     }
 }
 
+func formatInfo(_ f: AVCaptureDevice.Format) -> (w: Int, h: Int, area: Int, minFPS: Double, maxFPS: Double) {
+    let dim = CMVideoFormatDescriptionGetDimensions(f.formatDescription)
+    let ranges = f.videoSupportedFrameRateRanges
+    let maxF = ranges.map { $0.maxFrameRate }.max() ?? 30.0
+    let minF = ranges.map { $0.minFrameRate }.min() ?? 1.0
+    return (Int(dim.width), Int(dim.height), Int(dim.width) * Int(dim.height), minF, maxF)
+}
+
+func bestFormat(for d: AVCaptureDevice) -> AVCaptureDevice.Format? {
+    // 自动取设备支持的最高分辨率格式：先比像素面积，再比宽度，最后比可用最高帧率。
+    // 不写死 4K：当前 UGREEN 4K 选 3840×2160，iPhone 1920×1440 自动落到它自己的最高。
+    return d.formats.max { a, b in
+        let ia = formatInfo(a), ib = formatInfo(b)
+        if ia.area != ib.area { return ia.area < ib.area }
+        if ia.w != ib.w { return ia.w < ib.w }
+        return ia.maxFPS < ib.maxFPS
+    }
+}
+
 // 默认排序：外置 USB 摄像头 > iPhone 连续互通（后置，朝向纸面）> 桌上视角（朝下）> 内建自拍相机
-// 原则：有非内建摄像头时绝不默认选内建 FaceTime（它朝人拍）。
 func preferenceScore(_ d: AVCaptureDevice) -> Int {
     let name = d.localizedName
     if d.deviceType == .builtInWideAngleCamera { return 5 }
@@ -67,6 +100,8 @@ let sortedDevices = devices.sorted {
 let autoDevice: AVCaptureDevice? = sortedDevices.first
 
 let deviceDicts: [[String: Any]] = sortedDevices.enumerated().map { (idx, d) in
+    let bf = bestFormat(for: d)
+    let bi = bf.map { formatInfo($0) }
     return [
         "id": d.uniqueID,
         "name": d.localizedName,
@@ -77,7 +112,11 @@ let deviceDicts: [[String: Any]] = sortedDevices.enumerated().map { (idx, d) in
         "builtin": d.deviceType == .builtInWideAngleCamera,
         "by_user": d.deviceType == .builtInWideAngleCamera || d.localizedName.contains("FaceTime") || d.localizedName.contains("内建"),
         "score": preferenceScore(d),
-        "recommended": idx == 0
+        "recommended": idx == 0,
+        "max_width": bi?.w ?? 0,
+        "max_height": bi?.h ?? 0,
+        "max_supported": bi.map { "\($0.w)x\($0.h)" } ?? "",
+        "formats": d.formats.count
     ]
 }
 if listOnly {
@@ -109,7 +148,9 @@ guard let device = selected ?? AVCaptureDevice.default(for: .video) else {
 }
 log("selected: \(device.localizedName)[\(device.uniqueID)], auto=\(selectedAuto ? 1 : 0), auth raw=\(AVCaptureDevice.authorizationStatus(for: .video).rawValue)")
 
-// 把设备清单写给解题板，用于顶部“摄像头”选择键（无需再次枚举）
+let bestFmt = bestFormat(for: device)
+let bestInfo = bestFmt.map { formatInfo($0) } ?? (w: 0, h: 0, area: 0, minFPS: 0, maxFPS: 0)
+log("formats=\(device.formats.count) best_supported=\(bestInfo.w)x\(bestInfo.h) max_fps=\(String(format: "%.1f", bestInfo.maxFPS))")
 let devicesInfo: [String: Any] = [
     "ts": Date().timeIntervalSince1970,
     "devices": deviceDicts,
@@ -127,73 +168,183 @@ if let d = try? JSONSerialization.data(withJSONObject: devicesInfo, options: [.p
 
 let session = AVCaptureSession()
 session.beginConfiguration()
-if session.canSetSessionPreset(.hd1280x720) { session.sessionPreset = .hd1280x720 }
-else if session.canSetSessionPreset(.high) { session.sessionPreset = .high }
-log("configured preset=\(session.sessionPreset.rawValue), canSet720=\(session.canSetSessionPreset(.hd1280x720))")
+// 用 inputPriority + activeFormat 精确锁到设备最高分辨率格式，不依赖固定 preset（兼容不同摄像头）。
+// macOS 没有 inputPriority preset：优先用 4K preset（若设备支持），否则 .high，
+// 随后显式把 device.activeFormat 锁到设备枚举出的最高分辨率格式。
+if session.canSetSessionPreset(.hd4K3840x2160) {
+    session.sessionPreset = .hd4K3840x2160
+} else if session.canSetSessionPreset(.high) {
+    session.sessionPreset = .high
+}
 let input: AVCaptureDeviceInput
 do { input = try AVCaptureDeviceInput(device: device) } catch { log("input error: \(error)"); exit(3) }
 guard session.canAddInput(input) else { log("session.canAddInput=false"); exit(3) }
-session.addInput(input); log("input added, preset=\(session.sessionPreset.rawValue)")
+session.addInput(input)
+
+if let bf = bestFmt {
+    do {
+        try device.lockForConfiguration()
+        device.activeFormat = bf
+        // 不强行改 activeVideoMinFrameDuration：某些 UVC 格式只允许精确的 30.00003fps，
+        // 设 1/30 会抛 NSException；保持格式默认帧率，由 FrameSink 按 4fps 预览 / 1fps 全分辨率节流。
+        device.unlockForConfiguration()
+        log("activeFormat set \(bestInfo.w)x\(bestInfo.h) (format range \(String(format: "%.1f", bestInfo.minFPS))-\(String(format: "%.1f", bestInfo.maxFPS)) fps; throttled full=\(targetFullFPS)fps preview=\(targetPreviewFPS)fps)")
+    } catch {
+        log("lockForConfiguration/activeFormat failed: \(error), keep preset default")
+    }
+}
+log("configured preset=\(session.sessionPreset.rawValue), canSet4K=\(session.canSetSessionPreset(.hd4K3840x2160))")
 
 let output = AVCaptureVideoDataOutput()
-output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+// 不强制 videoSettings：实测只有让 AVCaptureVideoDataOutput 走设备 4K 格式的原生像素格式，
+// sample buffer 才是真正的 3840×2160（强制 BGRA/NV12 会被 AVFoundation 静默降成 1920×1080）
 output.alwaysDiscardsLateVideoFrames = true
 
 final class FrameSink: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     let ctx = CIContext(options: [.useSoftwareRenderer: false])
-    var lastWrite = CFAbsoluteTimeGetCurrent() - 10
-    var frames = 0
-    var lastLog = CFAbsoluteTimeGetCurrent()
+    let colorSpace = CGColorSpaceCreateDeviceRGB()
     let session: AVCaptureSession
     let deviceName: String
     let deviceID: String
     let deviceType: String
-    init(session: AVCaptureSession, deviceName: String, deviceID: String, deviceType: String) {
+    let selectedAuto: Bool
+    let bestInfo: (w: Int, h: Int, area: Int, minFPS: Double, maxFPS: Double)
+    let triggerURL: URL
+    var lastTriggerMTime: Date? = nil
+    var lastPreviewWrite = CFAbsoluteTimeGetCurrent() - 10
+    var lastFullWrite = CFAbsoluteTimeGetCurrent() - 10
+    var previewFrames = 0
+    var fullFrames = 0
+    var lastLog: CFAbsoluteTime = CFAbsoluteTimeGetCurrent()
+    var lastFullDims = (0, 0)
+    var lastPreviewDims = (0, 0)
+    var lastFullBytes = 0
+    var lastPreviewBytes = 0
+    var firstFullLogged = false
+    var mode = "max_format"
+
+    init(session: AVCaptureSession, deviceName: String, deviceID: String, deviceType: String,
+         selectedAuto: Bool, bestInfo: (w: Int, h: Int, area: Int, minFPS: Double, maxFPS: Double)) {
         self.session = session; self.deviceName = deviceName; self.deviceID = deviceID; self.deviceType = deviceType
+        self.selectedAuto = selectedAuto; self.bestInfo = bestInfo
+        self.triggerURL = outDir.appendingPathComponent("capture.request")
+    }
+
+    func jpegData(_ image: CIImage, quality q: Double) -> Data? {
+        let opts: [CIImageRepresentationOption: Any] = [
+            kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: q
+        ]
+        return self.ctx.jpegRepresentation(of: image, colorSpace: self.colorSpace, options: opts)
+    }
+
+    func atomicWrite(_ data: Data, name: String) -> Bool {
+        let tmp = outDir.appendingPathComponent(name + ".tmp")
+        let dst = outDir.appendingPathComponent(name)
+        do {
+            try data.write(to: tmp)
+            _ = try FileManager.default.replaceItemAt(dst, withItemAt: tmp)
+            return true
+        } catch {
+            log("write \(name) error: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    func writeMeta(now: CFAbsoluteTime) {
+        let elapsed = max(0.05, now - lastLog)
+        var modeNow = mode
+        if let cap = maxWidthCap, lastFullDims.0 > cap { modeNow = "capped_\(cap)" }
+        var meta: [String: Any] = [
+            "ts": Date().timeIntervalSince1970,
+            "width": lastFullDims.0, "height": lastFullDims.1, "bytes": lastFullBytes,
+            "preview_width": lastPreviewDims.0, "preview_height": lastPreviewDims.1, "preview_bytes": lastPreviewBytes,
+            "device": deviceName, "device_id": deviceID, "device_type": deviceType,
+            "selected_auto": selectedAuto,
+            "fps": Double(fullFrames) / elapsed,
+            "preview_fps": Double(previewFrames) / elapsed,
+            "target_fps": targetFullFPS,
+            "target_preview_fps": targetPreviewFPS,
+            "quality": quality,
+            "preview_quality": previewQuality,
+            "max_supported": "\(bestInfo.w)x\(bestInfo.h)",
+            "max_supported_width": bestInfo.w, "max_supported_height": bestInfo.h,
+            "mode": modeNow,
+            "format": "\(lastFullDims.0)x\(lastFullDims.1)@\(String(format: "%.1f", bestInfo.maxFPS))",
+            "preset": session.sessionPreset.rawValue,
+            "photo_mode": "video_max_format",
+            "photo_note": "supportedMaxPhotoDimensions == video format dims; no higher still mode on this camera"
+        ]
+        meta["active_width"] = bestInfo.w
+        meta["active_height"] = bestInfo.h
+        if let data = try? JSONSerialization.data(withJSONObject: meta, options: [.sortedKeys]), let s = String(data: data, encoding: .utf8) {
+            _ = atomicWrite(Data(s.utf8), name: "meta.json")
+        }
+        fullFrames = 0; previewFrames = 0; lastLog = now
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         let now = CFAbsoluteTimeGetCurrent()
-        if now - lastWrite < 1.0 / targetFPS { return }
-        lastWrite = now
-        guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        var ci = CIImage(cvPixelBuffer: pb)
-        let extent = ci.extent
-        if extent.width > CGFloat(maxWidth) {
-            let scale = CGFloat(maxWidth) / extent.width
-            ci = ci.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        }
-        guard let cg = ctx.createCGImage(ci, from: ci.extent) else { return }
-        let rep = NSBitmapImageRep(cgImage: cg)
-        guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: quality]) else { return }
-        let tmp = outDir.appendingPathComponent("latest.jpg.tmp")
-        let dst = outDir.appendingPathComponent("latest.jpg")
-        do {
-            try data.write(to: tmp)
-            _ = try FileManager.default.replaceItemAt(dst, withItemAt: tmp)
-            frames += 1
-            if now - lastLog >= 1.0 {
-                let meta: [String: Any] = [
-                    "ts": Date().timeIntervalSince1970,
-                    "width": Int(cg.width), "height": Int(cg.height),
-                    "device": deviceName, "device_id": deviceID, "device_type": deviceType,
-                    "selected_auto": selectedAuto,
-                    "fps": Double(frames) / (now - lastLog),
-                    "bytes": data.count
-                ]
-                let metaTmp = outDir.appendingPathComponent("meta.json.tmp")
-                let metaDst = outDir.appendingPathComponent("meta.json")
-                try? JSONSerialization.data(withJSONObject: meta).write(to: metaTmp)
-                _ = try? FileManager.default.replaceItemAt(metaDst, withItemAt: metaTmp)
-                frames = 0; lastLog = now
+        // 提问瞬间：board 只需 touch capture.request，这里下一帧立刻强制写一张全分辨率（不受 1fps 节流限制）
+        var forceFull = false
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: triggerURL.path),
+           let mt = attrs[.modificationDate] as? Date {
+            if lastTriggerMTime == nil || mt > lastTriggerMTime! {
+                lastTriggerMTime = mt
+                forceFull = true
             }
-        } catch { log("write error: \(error.localizedDescription)") }
+        }
+        let dueFull = forceFull || (now - lastFullWrite >= 1.0 / targetFullFPS)
+        let duePreview = (now - lastPreviewWrite >= 1.0 / targetPreviewFPS)
+        if !dueFull && !duePreview { return }
+        guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let base = CIImage(cvPixelBuffer: pb)
+        let extent = base.extent
+        guard extent.width > 1, extent.height > 1 else { return }
+
+        if dueFull {
+            let pbw = CVPixelBufferGetWidth(pb), pbh = CVPixelBufferGetHeight(pb)
+            if !firstFullLogged { log("sample buffer dims: \(pbw)x\(pbh)") }
+            var full = base
+            if let cap = maxWidthCap, extent.width > CGFloat(cap) {
+                let scale = CGFloat(cap) / extent.width
+                full = base.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            }
+            if let data = jpegData(full, quality: quality), atomicWrite(data, name: "latest.jpg") {
+                lastFullWrite = now
+                fullFrames += 1
+                lastFullDims = (Int(full.extent.width), Int(full.extent.height))
+                lastFullBytes = data.count
+                if !firstFullLogged {
+                    firstFullLogged = true
+                    log("first full frame: \(lastFullDims.0)x\(lastFullDims.1) bytes=\(data.count) quality=\(quality)")
+                }
+            }
+        }
+        if duePreview {
+            var prev = base
+            if extent.width > CGFloat(previewWidth) {
+                let scale = CGFloat(previewWidth) / extent.width
+                prev = base.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            }
+            if let data = jpegData(prev, quality: previewQuality), atomicWrite(data, name: "latest_preview.jpg") {
+                lastPreviewWrite = now
+                previewFrames += 1
+                lastPreviewDims = (Int(prev.extent.width), Int(prev.extent.height))
+                lastPreviewBytes = data.count
+            }
+        }
+        if now - lastLog >= 1.0 {
+            writeMeta(now: now)
+        }
     }
 }
-let sink = FrameSink(session: session, deviceName: device.localizedName, deviceID: device.uniqueID, deviceType: typeLabel(device))
+let sink = FrameSink(session: session, deviceName: device.localizedName, deviceID: device.uniqueID,
+                     deviceType: typeLabel(device), selectedAuto: selectedAuto, bestInfo: bestInfo)
 output.setSampleBufferDelegate(sink, queue: DispatchQueue(label: "camera.frames", qos: .userInitiated))
 guard session.canAddOutput(output) else { log("session.canAddOutput=false"); exit(4) }
-session.addOutput(output); session.commitConfiguration(); log("output added, configuration committed")
+session.addOutput(output); session.commitConfiguration()
+let afAfter = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
+log("output added, configuration committed; device.activeFormat=\(afAfter.width)x\(afAfter.height) preset=\(session.sessionPreset.rawValue)")
 
 NotificationCenter.default.addObserver(forName: .AVCaptureSessionRuntimeError, object: session, queue: .main) { n in
     log("runtime error: \(String(describing: n.userInfo))")
