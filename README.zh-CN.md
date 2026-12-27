@@ -7,7 +7,7 @@
 **AI 巡光伴学 · 一款本地优先的开源 AI 学习伴学助手：对着你的作业本，用苏格拉底式提问引导你自己想出来。**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r5--audited-7c3aed?style=flat-square" alt="版本" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r6--audited-7c3aed?style=flat-square" alt="版本" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.md"><img src="https://img.shields.io/badge/English-README-0ea5e9?style=flat-square" alt="English" /></a>
@@ -38,7 +38,7 @@
 
 ![板上讲解完成的题目](docs/screenshots/aitutorair_r5_answered_20261227.png)
 
-*五阶段状态机（接收 → 转换 → 处理 → 下发 → 执行）：待机、各阶段进行中、已完成耗时与失败态：*
+*五阶段状态机（接收 → 转换 → 处理 → 下发 → 执行）：定制 SVG 图标、可见连线、双上行指示（↑ 指令式 / ↻ 静默 60s/关）与 本机 → 云端 → 模型 → 白板 拓扑；含待机、各阶段进行中、已完成耗时、失败态与静默上行开启态：*
 
 ![五阶段状态机各状态](docs/screenshots/aitutorair_r5_stageflow_states_20261227.png)
 

@@ -3891,18 +3891,6 @@ def run_gui(cfg: dict[str, Any]) -> int:
             p.end()
             self._icon = QIcon(pm)
 
-        def resizeEvent(self, event) -> None:  # type: ignore[override]
-            try:
-                super().resizeEvent(event)
-                # 按窗口高度自适应上方三卡高度：常用屏(≥860)给 290px 让区域图/状态流完整可见；
-                # 小窗口(如 720 离屏)压到 226px，保证下方白板始终 ≥50% 高度。
-                target = 290 if self.height() >= 860 else 226
-                for w in (getattr(self, "left_card", None), getattr(self, "right_card", None), getattr(self, "rail", None)):
-                    if w is not None:
-                        w.setMaximumHeight(target)
-            except Exception:
-                pass
-
         def _build_ui(self) -> None:
             """第四轮版面（Apple 风）：矮顶栏（仅品牌+状态+卷面/花费）+ 左视频 + 中缝设置篮
             （摄像头/按钮/内联 checkbox/状态流/提示/静默上行）+ 右题干区域 + 下方大面积白板。"""
@@ -3940,16 +3928,15 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self.app_title.setObjectName("appTitle")
             self.app_sub = QLabel("ATA · AI 巡光伴学")
             self.app_sub.setObjectName("appSub")
+            # 顶栏只保留极简品牌/必要信息；待命/唤醒/提示/状态机统一交给中缝状态机卡片
             self.dot = QLabel("●")
             self.dot.setObjectName("dot")
-            self.dot.setStyleSheet("color:#34c759; font-size:11px;")
+            self.dot.setVisible(False)
             self.status = QLabel("正在启动…")
             self.status.setObjectName("status")
+            self.status.setVisible(False)
             hl.addWidget(self.app_title, 0, Qt.AlignVCenter)
             hl.addWidget(self.app_sub, 0, Qt.AlignVCenter)
-            hl.addSpacing(6)
-            hl.addWidget(self.dot, 0, Qt.AlignVCenter)
-            hl.addWidget(self.status, 0, Qt.AlignVCenter)
             hl.addStretch(1)
 
             # 右：卷面名 + 花费（小字，不抢戏）
@@ -3983,7 +3970,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
             left_card.setObjectName("card")
             self.left_card = left_card
             left_card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
-            left_card.setMaximumHeight(290 if self.height() >= 860 else 226)
+            left_card.setFixedHeight(328 if self.height() >= 860 else 226)
             lv = QVBoxLayout(left_card)
             lv.setContentsMargins(10, 9, 10, 9)
             lv.setSpacing(7)
@@ -4017,26 +4004,41 @@ def run_gui(cfg: dict[str, Any]) -> int:
             rail.setObjectName("rail")
             self.rail = rail
             rail.setFixedWidth(196)
-            rail.setMaximumHeight(290 if self.height() >= 860 else 226)
+            rail.setFixedHeight(328 if self.height() >= 860 else 226)
             rail_scroll = QScrollArea(rail)
             rail_scroll.setWidgetResizable(True)
             rail_scroll.setFrameShape(QFrame.NoFrame)
             rail_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
             rail_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
             rail_scroll.setStyleSheet("QScrollArea{background:transparent;} QScrollArea>QWidget>QWidget{background:transparent;} QScrollBar:vertical{width:4px;background:transparent;} QScrollBar::handle:vertical{background:#d2d2d7;border-radius:2px;min-height:20px;}")
+            self.rail_scroll = rail_scroll
             rail_inner = QWidget()
             rail_inner.setObjectName("railInner")
+            self.rail_inner = rail_inner
             rv = QVBoxLayout(rail_inner)
-            rv.setContentsMargins(8, 6, 8, 6)
-            rv.setSpacing(3)
+            rv.setContentsMargins(8, 5, 8, 5)
+            rv.setSpacing(2)
+            # 第一行：左“摄像头”，右“模型 / 语言…”入口（无需滚动即可见）
             self.cam_label = QLabel("摄像头")
             self.cam_label.setObjectName("railCap")
-            self.cam_label.setAlignment(Qt.AlignCenter)
+            self.cam_label.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+            self.btn_settings_link = ClickableLabel("模型 / 语言…")
+            self.btn_settings_link.setObjectName("settingsLink")
+            self.btn_settings_link.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            self.btn_settings_link.setToolTip("服务商预设、API Key、Base URL、模型名、界面语言（⌘,）")
+            self.btn_settings_link.clicked.connect(self._open_config_dialog)
+            cam_row = QHBoxLayout()
+            cam_row.setContentsMargins(0, 0, 0, 0)
+            cam_row.setSpacing(4)
+            cam_row.addWidget(self.cam_label, 0, Qt.AlignVCenter)
+            cam_row.addStretch(1)
+            cam_row.addWidget(self.btn_settings_link, 0, Qt.AlignVCenter)
+            rv.addLayout(cam_row)
             self.cam_combo = QComboBox()
+            self.cam_combo.setFixedHeight(24)
             self.cam_combo.setMinimumWidth(174)
             self.cam_combo.setMaximumWidth(176)
             self.cam_combo.setToolTip("默认自动：外置 USB 优先，其次 iPhone 连续互通/桌上视角（朝下），最后才内建；可在这里切换")
-            rv.addWidget(self.cam_label)
             rv.addWidget(self.cam_combo)
 
             self.btn_pause = QPushButton("暂停")
@@ -4045,19 +4047,22 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self.btn_history = QPushButton("历史")
             self.btn_history.setObjectName("btnGhost")
             self.btn_history.setToolTip("历史回看：回看问过的问题与解答（H）")
+            self.btn_pause.setFixedHeight(26)
+            self.btn_history.setFixedHeight(26)
             btn_row = QHBoxLayout()
             btn_row.setSpacing(6)
             btn_row.addWidget(self.btn_pause, 1)
             btn_row.addWidget(self.btn_history, 1)
             rv.addLayout(btn_row)
 
-            # 内联设置篮（不再有“设置”按钮/下拉菜单）
+            # 内联设置篮（不再有“设置”按钮/下拉菜单；按 Word 第 38/56/73/80–81 段去掉“语音回复”）
             basket = QFrame()
             basket.setObjectName("basket")
+            self.basket = basket
             bv_box = QGridLayout(basket)
-            bv_box.setContentsMargins(5, 3, 5, 3)
-            bv_box.setHorizontalSpacing(4)
-            bv_box.setVerticalSpacing(2)
+            bv_box.setContentsMargins(4, 2, 4, 2)
+            bv_box.setHorizontalSpacing(3)
+            bv_box.setVerticalSpacing(1)
             self.chk_widgets = QCheckBox("互动图")
             self.chk_widgets.setChecked(True)
             self.chk_widgets.setToolTip("允许显示可动手操作的互动图（关闭后只显示文字提示）")
@@ -4067,42 +4072,32 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self.chk_pin = QCheckBox("窗口置顶")
             self.chk_pin.setChecked(bool(cfg.get("always_on_top", False)))
             self.chk_pin.setToolTip("默认不置顶；勾选后让本窗口始终显示在其他窗口前面")
-            self.chk_voice = QCheckBox("语音回复")
-            self.chk_voice.setChecked(bool(cfg.get("voice_reply", False)))
-            self.chk_voice.setToolTip("默认关闭；开启后答完白板会语音讲解（当前不推荐）")
-            # 2×2 紧凑内联设置篮（4 个 checkbox 全部可见，无需滚动）
+            # 2×2 紧凑内联设置篮（互动图 / 唤醒词 / 窗口置顶；默认不置顶，无语音回复）
             bv_box.addWidget(self.chk_widgets, 0, 0)
             bv_box.addWidget(self.chk_wake, 0, 1)
             bv_box.addWidget(self.chk_pin, 1, 0)
-            bv_box.addWidget(self.chk_voice, 1, 1)
+            bv_box.setColumnStretch(0, 1)
+            bv_box.setColumnStretch(1, 1)
             rv.addWidget(basket)
 
-            # 五阶段“上传下达”状态流（真实事件驱动，紧凑纵向；放在设置篮上方显眼位置）
+            # 五阶段“上传下达”状态流（真实事件驱动；含两条上行与 本机→云端→模型→白板 拓扑）
             self.stage_flow = StageFlow(self)
             rv.addWidget(self.stage_flow)
 
-            # 模型 / 语言 / Key 配置对话框入口（角落小链接）
-            self.btn_settings_link = ClickableLabel("模型 / 语言…")
-            self.btn_settings_link.setObjectName("settingsLink")
-            self.btn_settings_link.setToolTip("服务商预设、API Key、Base URL、模型名、界面语言（⌘,）")
-            self.btn_settings_link.clicked.connect(self._open_config_dialog)
-            rv.addWidget(self.btn_settings_link)
-
-            # 关键词 / 下一步提示（移入中缝）
+            # 关键词 / 下一步提示（移入中缝；默认窗口无需滚动可见）
             self.detail = ElidedLabel("正在启动摄像头与语音识别…")
             self.detail.setObjectName("detail")
             self.detail.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-            self.detail.setWordWrap(True)
+            self.detail.setWordWrap(False)
             self.detail.setToolTip("说「加特林」唤醒；说「给提示 / 下一步 / 换个方法 / 多来点互动」按你的意图回应；说「结束」收尾。"
                                    "快捷键：空格 暂停/继续 · H 历史 · ⌘, 配置 · ⌘M 最大化/还原")
-            self.detail.setMaximumHeight(18)
+            self.detail.setFixedHeight(18)
             rv.addWidget(self.detail)
 
-            # 静默式上行状态（后台上下文准备，不主动回答）
+            # 静默式上行状态已内嵌进状态机卡片（↻ 静默上行 60s/关）；保留隐藏标签兼容旧代码
             self.silent_label = QLabel("静默上行：未开启")
             self.silent_label.setObjectName("silentHint")
-            self.silent_label.setAlignment(Qt.AlignCenter)
-            rv.addWidget(self.silent_label)
+            self.silent_label.setVisible(False)
 
             rail.setToolTip("快捷键：空格 暂停/继续 · H 历史 · ⌘, 模型/语言配置 · ⌘M 最大化/还原")
             rail_scroll.setWidget(rail_inner)
@@ -4116,7 +4111,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
             right_card.setObjectName("card")
             self.right_card = right_card
             right_card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
-            right_card.setMaximumHeight(290 if self.height() >= 860 else 226)
+            right_card.setFixedHeight(328 if self.height() >= 860 else 226)
             rr = QVBoxLayout(right_card)
             rr.setContentsMargins(12, 9, 12, 9)
             rr.setSpacing(7)
@@ -4196,7 +4191,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 QLabel#appTitle { font-size:15px; font-weight:700; color:#1d1d1f; }
                 QLabel#appSub { color:#86868b; font-size:10.5px; }
                 QLabel#status { font-size:12px; font-weight:600; color:#1d1d1f; }
-                QLabel#detail { color:#6e6e73; font-size:11px; }
+                QLabel#detail { color:#6e6e73; font-size:10px; }
+                QCheckBox { font-family:"PingFang SC"; font-size:10.5px; color:#1d1d1f; spacing:3px; padding:0px; margin:0px; }
+                QCheckBox::indicator { width:12px; height:12px; }
                 QLabel#capTitle { color:#6e6e73; font-size:12px; font-weight:600; }
                 QLabel#liveBadge { color:#34c759; font-size:11px; font-weight:600; }
                 QLabel#capHint { color:#aeaeb2; font-size:10.5px; }
@@ -4250,7 +4247,6 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self.chk_widgets.toggled.connect(self._on_widgets_toggled)
             self.chk_pin.toggled.connect(self._toggle_pin)
             self.chk_wake.toggled.connect(self._toggle_wake)
-            self.chk_voice.toggled.connect(self._on_voice_toggled)
             self.btn_clear.clicked.connect(self._clear_board)
             # 快捷键：空格 暂停/继续 · H 历史 · ⌘, 配置 · ⌘M 最大化/还原
             self.sc_pause = QShortcut(QKeySequence("Space"), self)
@@ -4404,6 +4400,15 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     self._last_preview_key = None
             except Exception:
                 pass
+            # 按窗口高度自适应上方三卡高度：常用屏(≥860)给 304px 让中缝所有控件/状态机完整可见；
+            # 小窗口(如 720 离屏)压到 226px，保证下方白板始终 ≥50% 高度。
+            try:
+                target = 328 if self.height() >= 860 else 226
+                for w in (getattr(self, "left_card", None), getattr(self, "right_card", None), getattr(self, "rail", None)):
+                    if w is not None and w.height() != target:
+                        w.setFixedHeight(target)
+            except Exception:
+                pass
 
         def _toggle_pause(self) -> None:
             paused = not self.engine.paused
@@ -4428,9 +4433,6 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self.chk_pin.blockSignals(False)
             self.setWindowFlag(Qt.WindowStaysOnTopHint, bool(self.engine.cfg.get("always_on_top", False)))
             self.show()
-            self.chk_voice.blockSignals(True)
-            self.chk_voice.setChecked(bool(self.engine.cfg.get("voice_reply", False)))
-            self.chk_voice.blockSignals(False)
             self._refresh_header()
 
         def _open_history(self) -> None:
@@ -4605,7 +4607,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     if not self.engine.asr_ready:
                         self.detail.setText("语音识别模型加载中…")
                     else:
-                        self.detail.setText("说「加特林」唤醒 · 给提示 / 下一步 / 换个方法 / 多来点互动 · 说「结束」收尾")
+                        self.detail.setText("说「加特林」唤醒 · 给提示 / 下一步")
                 elif wake_mode and active:
                     self.status.setText("已唤醒 · 等待提问")
                     rec = None
@@ -4645,9 +4647,12 @@ def run_gui(cfg: dict[str, Any]) -> int:
                                        getattr(self.engine, "last_silent_upload_at", 0.0))
 
         def _refresh_silent_label(self, status: str = "", at: float = 0.0) -> None:
+            enabled = bool(self.engine.cfg.get("silent_upload_enabled", False))
+            interval = int(self.engine.cfg.get("silent_upload_interval_s", 60) or 60)
+            if hasattr(self, "stage_flow"):
+                self.stage_flow.set_silent_upload(enabled, status, at, interval)
             if not hasattr(self, "silent_label"):
                 return
-            enabled = bool(self.engine.cfg.get("silent_upload_enabled", False))
             if not enabled:
                 self.silent_label.setText("静默上行：未开启")
                 self.silent_label.setToolTip("后台定时把卷面截图作上下文准备，不主动回答；可在“模型 / 语言…”里开启")
@@ -4974,6 +4979,11 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     win._refresh_header()
                 except Exception:
                     pass
+            if demo.get("camera_label"):
+                try:
+                    win.cam_combo.setItemText(0, str(demo.get("camera_label")))
+                except Exception:
+                    pass
             try:
                 win._on_state("idle", "待命中 · 说「加特林」唤醒")
             except Exception:
@@ -5005,13 +5015,33 @@ def run_gui(cfg: dict[str, Any]) -> int:
     if _dump_path and _smoke_ms > 0:  # 仅离线界面自检用：导出顶部栏文本与窗口截图
         def _dump_ui() -> None:
             try:
-                chk_attrs = ("chk_widgets", "chk_wake", "chk_pin", "chk_voice")
+                chk_attrs = ("chk_widgets", "chk_wake", "chk_pin")
                 inline = [(getattr(win, a).text(), bool(getattr(win, a).isChecked())) for a in chk_attrs]
                 header = win.findChild(QFrame, "header")
                 silent_enabled = bool(win.engine.cfg.get("silent_upload_enabled", False))
                 silent_at = float(getattr(win.engine, "last_silent_upload_at", 0.0) or 0.0)
                 silent_age = max(0.0, time.time() - silent_at) if silent_at else None
                 win_h = max(1, win.height())
+                def _vis_in_rail(w) -> bool:
+                    try:
+                        vp = win.rail_inner
+                        g = w.geometry()
+                        if w.parent() is vp:
+                            x0, y0 = g.x(), g.y()
+                        else:
+                            tl = w.mapTo(vp, QPoint(0, 0))
+                            x0, y0 = tl.x(), tl.y()
+                        return bool(x0 >= -1 and y0 >= -1 and x0 + w.width() <= vp.width() + 1
+                                    and y0 + w.height() <= vp.height() + 1)
+                    except Exception:
+                        return False
+                rail_vis = {
+                    "settings_link": _vis_in_rail(win.btn_settings_link),
+                    "cam_combo": _vis_in_rail(win.cam_combo),
+                    "basket": _vis_in_rail(win.basket) if hasattr(win, "basket") else _vis_in_rail(win.chk_pin),
+                    "stage_flow": _vis_in_rail(win.stage_flow),
+                    "detail": _vis_in_rail(win.detail),
+                }
                 info = {
                     "title": win.windowTitle(),
                     "app_name": getattr(win, "_app_name", ""),
@@ -5037,6 +5067,18 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     "stage_elapsed": dict(win.stage_flow.elapsed),
                     "stage_icons": win.stage_flow.icon_paths(),
                     "stage_reduced_motion": win.stage_flow.reduced_motion,
+                    "stageflow_height": win.stage_flow.height(),
+                    "stageflow_row_h": round(win.stage_flow._row_geometry(win.stage_flow.width(), win.stage_flow.height())[1], 2),
+                    "stage_silent": {"enabled": win.stage_flow.silent_enabled,
+                                     "status": win.stage_flow.silent_status,
+                                     "interval_s": win.stage_flow.silent_interval_s,
+                                     "view": win.stage_flow._silent_view()[0]},
+                    "rail_viewport": [win.rail_scroll.viewport().width(), win.rail_scroll.viewport().height()],
+                    "rail_inner_size": [win.rail_inner.width(), win.rail_inner.height()],
+                    "stageflow_size": [win.stage_flow.width(), win.stage_flow.height()],
+                    "rail_scroll_max": win.rail_scroll.verticalScrollBar().maximum(),
+                    "rail_visibility": rail_vis,
+                    "header_status_visible": bool(win.status.isVisible()),
                     "stages": [s[1] for s in win.stage_flow.STAGES],
                     "stage_order": win.stage_flow.ORDER,
                     "region_badge": win.region_badge.text(),

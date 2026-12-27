@@ -7,7 +7,7 @@
 **AI 巡光伴学 · An open-source, local-first AI study companion that watches your notebook and coaches you Socratically.**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r5--audited-7c3aed?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r6--audited-7c3aed?style=flat-square" alt="Version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/中文-简体中文-d64292?style=flat-square" alt="简体中文" /></a>
@@ -47,7 +47,7 @@ own machine with their own model key.
 
 ![Answered question on the board](docs/screenshots/aitutorair_r5_answered_20261227.png)
 
-*Five-stage pipeline widget (Receive → Convert → Process → Downlink → Execute): idle, each active stage, completed timings, and failure state:*
+*Five-stage pipeline widget (Receive → Convert → Process → Downlink → Execute) with custom SVG icons, visible connectors, dual uplink pills (↑ direct / ↻ silent 60s/off), and 本机 → 云端 → 模型 → 白板 topology: idle, each active stage, completed timings, failure, and silent-upload-on states:*
 
 ![Five-stage pipeline states](docs/screenshots/aitutorair_r5_stageflow_states_20261227.png)
 

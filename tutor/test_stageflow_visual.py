@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import time
 import sys
 from pathlib import Path
 
@@ -48,9 +49,13 @@ for k in flow.ORDER:
     pm = flow.icon_pixmap(k, "#0071e3", 14)
     check(not pm.isNull() and pm.width() > 0, f"SVG 着色渲染为非空 pixmap：{k}")
 
-# 2) 紧凑尺寸约束（不撑大中缝）
-check(flow.minimumHeight() <= 90 and flow.sizeHint().height() <= 92,
-      f"StageFlow 紧凑高度 min={flow.minimumHeight()} hint={flow.sizeHint().height()}")
+# 2) 尺寸约束：够高露出清晰连接线与 24px 行距，但仍适配 196px 中缝
+top, row_h, x_node = flow._row_geometry(178, 168)
+r_node = flow._node_radius(row_h)
+check(flow.height() == 168 and flow.sizeHint().height() == 168,
+      f"StageFlow 168px 竖向时间线：h={flow.height()} hint={flow.sizeHint().height()}")
+check(row_h >= 24.0 and 8.6 <= r_node <= 9.4,
+      f"行高≥24、节点半径≈9：row_h={row_h:.2f} r={r_node:.2f} 图标≈{r_node*1.4:.1f}px")
 
 # 3) 各状态像素差异 + 状态契约
 digests = {}
@@ -58,9 +63,90 @@ for st in ["idle", "receive", "convert", "process", "downlink", "execute"]:
     flow.set_stage(st, "测试事件")
     check(flow.current == st, f"set_stage({st}) 当前阶段正确")
     pm = flow.grab()
-    check(not pm.isNull() and pm.width() == 180, f"{st} 离屏绘制成功 {pm.width()}x{pm.height()}")
+    check(not pm.isNull() and pm.width() >= 150, f"{st} 离屏绘制成功 {pm.width()}x{pm.height()}")
     digests[st] = _digest(flow)
 check(len(set(digests.values())) == len(digests), "idle 与五个阶段的画面两两不同")
+
+
+def _gap_colors(img, i: int) -> list[tuple[int, int, int]]:
+    """相邻两行节点之间、节点 x 中心列附近非背景像素（像素级连线证据）。"""
+    top, rh, xn = flow._row_geometry(flow.width(), flow.height())
+    y1 = top + rh * (i + 0.5)
+    y2 = top + rh * (i + 1.5)
+    mid = int(round((y1 + y2) / 2.0))
+    out: list[tuple[int, int, int]] = []
+    for yy in range(mid - 4, mid + 5):
+        for xx in range(int(round(xn)) - 3, int(round(xn)) + 4):
+            c = img.pixelColor(xx, yy)
+            r, g, b = c.red(), c.green(), c.blue()
+            if not (r > 232 and g > 236 and b > 242):  # 排除卡片底 #f7f9fc / 行高亮 #eaf3ff
+                out.append((r, g, b))
+    return out
+
+
+def _has_gray(cs):
+    return any(abs(r - g) < 22 and abs(g - b) < 34 and 130 < r < 232 for r, g, b in cs)
+
+
+def _has_green(cs):
+    return any(g > r + 35 and g > b + 20 for r, g, b in cs)
+
+
+def _has_blue(cs):
+    return any(b > r + 45 and b >= g - 25 and b > 150 for r, g, b in cs)
+
+
+def _has_red(cs):
+    return any(r > 190 and r > g + 45 and r > b + 55 for r, g, b in cs)
+
+
+# 3b) 连线像素级回归：节点间隙中心列必须出现对应连接色（不是只断言方法存在）
+flow.resize(178, 168)
+flow.set_stage("idle")
+gaps = [_gap_colors(flow.grab().toImage(), i) for i in range(4)]
+check(all(len(cs) > 0 and _has_gray(cs) for cs in gaps), f"idle 四段连线为灰色可见：{[(len(c), _has_gray(c)) for c in gaps]}")
+
+flow.set_stage("receive")
+gaps = [_gap_colors(flow.grab().toImage(), i) for i in range(4)]
+check(_has_blue(gaps[0]) and all(_has_gray(gaps[i]) for i in (1, 2, 3)),
+      f"receive：当前→下一段蓝线，其余灰线：{[(_has_blue(c), _has_gray(c)) for c in gaps]}")
+
+flow.set_stage("process")
+gaps = [_gap_colors(flow.grab().toImage(), i) for i in range(4)]
+check(_has_green(gaps[0]), "process：已完成段（接收→转换）绿色连线像素")
+check(_has_blue(gaps[1]) or _has_green(gaps[1]), "process：绿→蓝渐变段（转换→处理）可见非灰连线像素")
+check(_has_blue(gaps[2]), "process：当前段（处理→下发）蓝色连线像素")
+check(_has_gray(gaps[3]), "process：未开始段（下发→执行）灰色连线像素")
+
+flow.set_stage("downlink")
+gaps = [_gap_colors(flow.grab().toImage(), i) for i in range(4)]
+check(_has_green(gaps[0]) and _has_green(gaps[1]), "downlink：前两段已完成绿色连线")
+check(_has_blue(gaps[2]) or _has_green(gaps[2]), "downlink：转换→下发渐变连线可见")
+check(_has_blue(gaps[3]), "downlink：下发→执行蓝色连线像素")
+
+flow.set_stage("execute")
+for s_name, sec in [("receive", 0.4), ("convert", 0.3), ("process", 1.8), ("downlink", 0.2)]:
+    flow.elapsed[s_name] = sec
+gaps = [_gap_colors(flow.grab().toImage(), i) for i in range(4)]
+check(_has_green(gaps[0]) and _has_green(gaps[1]) and _has_green(gaps[2]), "execute：接收/转换/处理三完成段绿色连线")
+check(_has_blue(gaps[3]) or _has_green(gaps[3]), "execute：下发→执行（当前段）蓝绿渐变连线可见")
+
+# 3c) 双上行指示 + 本机/云端/模型/白板 拓扑
+check(flow._silent_view()[0] == "关", "静默上行默认显示“关”（卡片内直接可见）")
+flow.set_silent_upload(True, "idle", 0.0, 60)
+check(flow._silent_view()[0] == "60s", f"静默上行开启显示间隔 60s：{flow._silent_view()[0]}")
+flow.set_silent_upload(True, "ok", time.time(), 60)
+check(flow._silent_view()[0] == "就绪", "静默上行成功后显示就绪")
+flow.set_silent_upload(False, "off", 0.0, 60)
+flow.set_stage("process")
+marks = flow._topology_marks()
+check(marks["本机"] == "done" and marks["云端"] == "on" and marks["模型"] == "on" and marks["白板"] == "off",
+      f"拓扑高亮（处理）：{marks}")
+flow.set_stage("execute")
+marks = flow._topology_marks()
+check(marks["本机"] == marks["云端"] == marks["模型"] == "done" and marks["白板"] == "on",
+      f"拓扑高亮（执行）：{marks}")
+check("↑ 指令式上行" in flow.toolTip() or "两条上行" in flow.toolTip(), "tooltip 说明双上行路径")
 
 # 4) 已完成阶段有真实耗时（按事件时间记录）
 flow.set_stage("process", "AI 解读")
@@ -83,12 +169,17 @@ for y in range(0, img.height(), 2):
             red += 1
 check(red > 12, f"失败态渲染出红色节点/行（红色像素 {red}）")
 check(_digest(flow) != dig_ok, "失败态画面与正常态不同")
+flow.resize(178, 168)
+fgaps = [_gap_colors(flow.grab().toImage(), i) for i in range(4)]
+check(_has_green(fgaps[0]), "失败态：失败前的完成段仍为绿色连线")
+check(_has_red(fgaps[1]), f"失败态：指向失败阶段的连线为红色像素：{fgaps[1][:4]}")
+check(flow._topology_marks().get("云端") == "fail", "失败态：拓扑条云端/模型标红")
 flow.set_stage("execute", "执行")
 check(flow.failed_stage is None and flow.current == "execute", "下一次真实事件清除失败红态")
 
 # 6) prefers-reduced-motion
 flow2 = ui_stageflow.StageFlow()
-flow2.resize(180, 110)
+flow2.resize(178, 168)
 flow2.set_reduced_motion(True)
 flow2.set_stage("process")
 check(flow2.reduced_motion and not flow2._anim.isActive(), "reduced-motion：不启动脉冲动画计时器")
@@ -99,7 +190,7 @@ check(flow2._anim.isActive(), "恢复正常动效后重新启用脉冲动画")
 
 # 7) 悬停命中阶段
 flow.set_stage("convert")
-top, row_h, _ = flow._row_geometry(180, 110)
+top, row_h, _ = flow._row_geometry(flow.width(), flow.height())
 check(flow.stage_at(top + row_h * 1.5) == "convert", "按 y 坐标命中对应阶段（tooltip）")
 check(flow.stage_at(top + row_h * 4.5) == "execute", "末行命中 execute")
 

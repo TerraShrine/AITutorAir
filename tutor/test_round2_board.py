@@ -194,7 +194,9 @@ if ran:
     info = json.loads(dump.read_text(encoding="utf-8"))
     check(info.get("title") == "AITutorAir", f"窗口标题为 AITutorAir：{info.get('title')}")
     check(info.get("settings_button_present") is False, "已去掉设置按钮，改用内联 checkbox")
-    check(int(info.get("inline_checkbox_count", 0)) >= 4, f"内联设置 checkbox 至少 4 项：{info.get('inline_checkbox_count')}")
+    check(info.get("inline_checkbox_count") == 3
+          and [c[0] for c in info.get("inline_checkboxes", [])] == ["互动图", "唤醒词", "窗口置顶"],
+          f"内联设置 checkbox 3 项（互动图/唤醒词/窗口置顶，无语音回复）：{info.get('inline_checkboxes')}")
     check(info.get("always_on_top") is False, "默认不窗口置顶")
     check(int(info.get("header_height", 999)) <= 40, f"顶部压缩为矮条：{info.get('header_height')}px")
     check(float(info.get("whiteboard_height_ratio", 0)) >= 0.5, f"下方白板占主高度：{info.get('whiteboard_height_ratio')}")

@@ -166,14 +166,24 @@ if ran:
     check(isinstance(hdr, int) and 0 < hdr <= 40, f"顶部矮栏高度 ≤40px：{hdr}")
     check(info.get("settings_button_present") is False, "不再有“设置”按钮/下拉菜单（btn_more/settings_menu 已移除）")
     checks = info.get("inline_checkboxes", [])
-    check(info.get("inline_checkbox_count") == 4, f"中缝内联 checkbox 共 4 个：{len(checks)}")
-    check([c[0] for c in checks] == ["互动图", "唤醒词", "窗口置顶", "语音回复"],
-          f"四个内联 checkbox 顺序/文案：{[c[0] for c in checks]}")
+    check(info.get("inline_checkbox_count") == 3, f"中缝内联 checkbox 共 3 个（无语音回复）：{len(checks)}")
+    check([c[0] for c in checks] == ["互动图", "唤醒词", "窗口置顶"],
+          f"三个内联 checkbox 顺序/文案：{[c[0] for c in checks]}")
     by_name = {c[0]: c[1] for c in checks}
     check(by_name.get("窗口置顶") is False, "默认不勾选“窗口置顶”")
-    check(by_name.get("语音回复") is False, "默认不勾选“语音回复”")
+    check(all(c[0] != "语音回复" for c in checks), "主界面不再出现“语音回复”选项（按 Word 38/56/73/80–81 段）")
     check(info.get("always_on_top") is False and info.get("always_on_top_flag") is False,
           f"运行时也不置顶：cfg={info.get('always_on_top')} flag={info.get('always_on_top_flag')}")
+    check(info.get("header_status_visible") is False, "顶栏只留极简品牌/必要信息，不再重复“待命中（未唤醒）”（Word 第 90 段）")
+    rv_vis = info.get("rail_visibility", {})
+    check(info.get("rail_scroll_max") == 0 and bool(rv_vis) and all(rv_vis.values()),
+          f"默认 1000×1068 中缝无需滚动即可见：scroll_max={info.get('rail_scroll_max')} vis={rv_vis}")
+    check(info.get("rail_inner_size", [999, 999])[0] <= info.get("rail_viewport", [0, 0])[0] + 1,
+          f"中缝无横向裁切：inner={info.get('rail_inner_size')} viewport={info.get('rail_viewport')}")
+    check(info.get("stageflow_height", 0) >= 160 and info.get("stageflow_row_h", 0) >= 24.0,
+          f"状态机行高/尺寸足够显露连线：h={info.get('stageflow_height')} row_h={info.get('stageflow_row_h')}")
+    check(info.get("stage_silent", {}).get("view") == "关",
+          f"状态机卡片内直接显示静默上行 60s/关：{info.get('stage_silent')}")
     ratio = info.get("whiteboard_height_ratio", 0)
     check(isinstance(ratio, float) and ratio >= 0.5, f"白板高度占比 ≥50%：{ratio}")
     sh = info.get("shortcuts", [])
