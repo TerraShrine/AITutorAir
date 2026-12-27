@@ -28,7 +28,7 @@ Use this as a working list. **Check each project's current contribution guidelin
 - **Hacker News Show HN:** use `launch_kit_en.md`; best posted mid-week morning US Eastern time; reply to every technical question.
 - **Reddit:** r/edtech, r/selfhosted, r/LocalLLaMA, r/macapps — read each subreddit’s self-promotion rules first; use the tailored draft in `launch_kit_en.md`.
 - **Product Hunt:** schedule for a Tuesday/Wednesday; use the 1280×640 social preview and the Product Hunt draft.
-- **Chinese communities:** 知乎、小红书、B 站、即刻；use `launch_kit_zh.md` and include the 406 ms benchmark table.
+- **Chinese communities:** 知乎、小红书、B 站、即刻；use `launch_kit_zh.md` and include the 324.9 ms benchmark table.
 
 ## PR description template
 
@@ -40,7 +40,7 @@ workbook at any angle, the vision model returns the question region plus its
 rotation angle, and a local projection estimator fuses the angle and crops the
 full question into a right-hand card. A Socratic whiteboard then guides the
 pupil with staged hints. Local wake-gate, capture request and status update
-measured 406 ms median on a four-core Intel i7 Mac.
+measured 324.9 ms median on a four-core Intel i7 Mac.
 
 - Repo: https://github.com/TerraShrine/AITutorAir
 - Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7
@@ -69,4 +69,4 @@ measured 406 ms median on a four-core Intel i7 Mac.
 
 Do not lead with “please star my repo”. Lead with the specific problem solved and the evidence:
 
-> If you know a pupil or parent who revises from printed worksheets, AITutorAir might be useful: it reads the page at 4K, fixes the angle, and gives Socratic hints instead of the answer. It is Apache-2.0 and runs locally with your own key. If the deskew or the 406 ms local benchmark is interesting, a star helps others find it; issues on what breaks for real worksheets are even more valuable.
+> If you know a pupil or parent who revises from printed worksheets, AITutorAir might be useful: it reads the page at 4K, fixes the angle, and gives Socratic hints instead of the answer. It is Apache-2.0 and runs locally with your own key. If the deskew or the 324.9 ms local benchmark is interesting, a star helps others find it; issues on what breaks for real worksheets are even more valuable.

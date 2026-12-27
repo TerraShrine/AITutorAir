@@ -746,11 +746,12 @@ class BoardEngine:
         self.asr = None
         self.asr_ready = False
         self.asr_lock = threading.Lock()
-        self._final_asr_pending: tuple[bytes, int, float, float] | None = None
+        self._final_asr_pending: deque[tuple[bytes, int, float, float]] = deque()
         self._final_asr_lock = threading.Lock()
         self._final_asr_draining = False
         self._utterance_gen = 0
         self._speech_t0 = 0.0
+        self._speech_capture_requested_at = 0.0
         self._partial_busy = False
         self._partial_last_at = 0.0
         self._partial_last_text = ""
@@ -1590,11 +1591,44 @@ class BoardEngine:
             log(f"模型上传缩放失败（发送原图）：{exc}")
         return b64
 
+    def _prefetch_frame_for_speech(self) -> bool:
+        """语音起音即写 capture.request，让 4K 抓拍与 ASR 并行；只写请求文件，不阻塞音频回调。"""
+        jpg = CAMDIR / "latest.jpg"
+        trig = CAMDIR / "capture.request"
+        self._speech_capture_requested_at = 0.0
+        try:
+            now = time.time()
+            if jpg.exists() and (now - jpg.stat().st_mtime) < 0.25:
+                return True
+            trig.parent.mkdir(parents=True, exist_ok=True)
+            trig.write_text(str(now), encoding="utf-8")
+            self._speech_capture_requested_at = now
+            log("语音起音抓拍预取：已请求新 4K 帧（与语音识别并行）")
+            return True
+        except Exception as exc:
+            log(f"语音起音抓拍预取失败（忽略）：{exc}")
+            return False
+
+    def _begin_listening_reply(self) -> None:
+        """有声达到阈值：进入接收态并立刻预取 4K 帧（与 ASR 并行，不阻塞音频回调）。"""
+        self._emit("transcript", text="", final=False)
+        self.set_state("listening", "正在听…")
+        self._stage("receive", "听到声音，正在接收")
+        self._prefetch_frame_for_speech()
+
     def _request_fresh_frame(self, timeout: float = 1.4) -> bool:
         """提问瞬间 touch capture.request，让 CameraBridge 下一帧立刻写一张最新 4K（不等 1fps 节拍）。"""
         jpg = CAMDIR / "latest.jpg"
         trig = CAMDIR / "capture.request"
         try:
+            # 语音起音阶段已预取且新帧已落盘：直接复用，不再等第二次抓拍（把 0.4s 藏在 ASR 期间）
+            req_at = float(getattr(self, "_speech_capture_requested_at", 0.0) or 0.0)
+            if req_at and self._speech_t0 and jpg.exists():
+                mt = jpg.stat().st_mtime
+                if mt >= req_at - 0.05 and (time.time() - self._speech_t0) <= 15.0:
+                    self._speech_capture_requested_at = 0.0  # 只消费一次，避免后续打字/新问题误用旧帧
+                    log("复用语音起音阶段预取的 4K 帧（跳过二次等待）")
+                    return True
             before = jpg.stat().st_mtime if jpg.exists() else 0.0
             trig.parent.mkdir(parents=True, exist_ok=True)
             trig.write_text(str(time.time()), encoding="utf-8")
@@ -1827,7 +1861,7 @@ class BoardEngine:
         self._emit("silent", status=self.last_silent_status, at=self.last_silent_upload_at)
 
     def apply_settings(self, updates: dict[str, Any], api_key: str = "") -> None:
-        """应用配置对话框设置：非敏感字段落 board_config.json；API Key 落项目 .env.local（不写进配置文件、不打印）。"""
+        """应用配置对话框设置：普通配置字段落 board_config.json；API Key 落项目 .env.local（不写进配置文件、不打印）。"""
         for k, v in updates.items():
             self.cfg[k] = v
         self.api_url = str(self.cfg.get("api_base_url", "")).rstrip("/") + "/chat/completions"
@@ -2129,9 +2163,7 @@ class BoardEngine:
                                                 self._speech_t0 = time.time()
                                                 self._partial_last_text = ""
                                                 if self.session_active or not bool(self.cfg.get("wake_mode", True)):
-                                                    self._emit("transcript", text="", final=False)
-                                                    self.set_state("listening", "正在听…")
-                                                    self._stage("receive", "听到声音，正在接收")
+                                                    self._begin_listening_reply()
                                             elif ev.kind == "speech_partial":
                                                 self._maybe_partial_asr(ev.pcm, self._utterance_gen)
                                             elif ev.kind == "speech_end":
@@ -2176,9 +2208,7 @@ class BoardEngine:
                                 self._partial_last_text = ""
                                 # 待命区间（未唤醒）不闪状态、不显示旁听到的话
                                 if self.session_active or not bool(self.cfg.get("wake_mode", True)):
-                                    self._emit("transcript", text="", final=False)
-                                    self.set_state("listening", "正在听…")
-                                    self._stage("receive", "听到声音，正在接收")
+                                    self._begin_listening_reply()
                             elif ev.kind == "speech_partial":
                                 self._maybe_partial_asr(ev.pcm, self._utterance_gen)
                             elif ev.kind == "speech_end":
@@ -2224,12 +2254,13 @@ class BoardEngine:
                 break
 
     def _enqueue_final_asr(self, pcm: bytes, gen: int, speech_t0: float) -> None:
-        """final ASR 队列只保留最新一段待识别音频，避免旧任务排队拖慢后续提问。"""
+        """final ASR 待处理队列：最多保留 2 段，避免排队积压拖慢，同时不轻易丢掉相邻的追问。"""
         with self._final_asr_lock:
-            if self._final_asr_pending is not None:
-                old = self._final_asr_pending
-                log(f"ASR 队列积压：丢弃过期待识别段（gen={old[1]}），只保留最新 gen={gen}")
-            self._final_asr_pending = (pcm, gen, speech_t0, time.time())
+            q = self._final_asr_pending
+            while len(q) >= 2:
+                old = q.popleft()
+                log(f"ASR 队列积压：丢弃最旧待识别段（gen={old[1]}），保留最近 2 段（新 gen={gen}）")
+            q.append((pcm, gen, speech_t0, time.time()))
             if self._final_asr_draining:
                 return
             self._final_asr_draining = True
@@ -2242,12 +2273,15 @@ class BoardEngine:
     def _drain_final_asr(self) -> None:
         while True:
             with self._final_asr_lock:
-                item = self._final_asr_pending
-                self._final_asr_pending = None
-                if item is None:
+                q = self._final_asr_pending
+                if not q:
                     self._final_asr_draining = False
                     return
-            self._final_asr_job(*item)
+                item = q.popleft()
+            try:
+                self._final_asr_job(*item)
+            except Exception as exc:
+                log(f"ASR 队列任务异常（继续处理后续段）：{exc}")
 
     def _maybe_partial_asr(self, pcm: bytes, gen: int) -> None:
         now = time.time()
@@ -2257,7 +2291,7 @@ class BoardEngine:
         # 待命（未唤醒）阶段不做 partial ASR：只等句尾 final 识别出“加特林”，显著省 CPU/GPU
         if not self.session_active and bool(self.cfg.get("wake_mode", True)):
             return
-        if (self._final_asr_draining or self._final_asr_pending is not None or self._partial_busy
+        if (self._final_asr_draining or bool(self._final_asr_pending) or self._partial_busy
                 or not self.asr_ready or now - self._partial_last_at < float(self.cfg.get("asr_partial_interval_s", 1.8))
                 or len(pcm) < 12000):
             return
@@ -2587,6 +2621,7 @@ class BoardEngine:
                     self._emit("transcript", text="", final=True)
                     self.set_state("listening", "已唤醒 · 直接说问题，停顿约 1.5 秒自动解答")
                     self._stage("receive", "听到「加特林」，已唤醒正在接收")
+                    self._prefetch_frame_for_speech()
                     return
                 text = rest
             elif not self.session_active:
@@ -3754,8 +3789,19 @@ class BoardEngine:
                     model_angle = None
                 if model_angle is None:
                     model_angle = parse_model_orientation(raw_answer)
-                if region and vr is not None and hasattr(vr, "estimate_skew_angle"):
-                    # 模型若给的是粗方向（±90/180），先按四档整体旋转；其余情况本地+模型融合精修
+                if region and vr is not None and im0 is not None and hasattr(vr, "estimate_skew_with_model"):
+                    # 任意角度：小角度做本地+模型融合；大角度/换向用模型角粗转缩小图后本地投影精修残余
+                    fu = vr.estimate_skew_with_model(im0, model_angle, 0.65)
+                    skew_final = float(fu.get("final", fu.get("angle", 0.0)) or 0.0)
+                    rot_apply = 0
+                    angle_meta = {"source": fu.get("source"), "local": fu.get("local"),
+                                  "local_conf": fu.get("local_conf"), "model": model_angle,
+                                  "residual": fu.get("residual"), "fused": fu.get("fused"),
+                                  "refined": fu.get("refined"), "final": skew_final, "rot": 0}
+                    log(f"角度融合：本地 {fu.get('local')}°(conf {fu.get('local_conf')}) + 模型 {model_angle}° "
+                        f"→ 最终 {skew_final}°（{fu.get('source')}）")
+                elif region and vr is not None and hasattr(vr, "estimate_skew_angle"):
+                    # 兼容旧版 vision_region：模型若给的是粗方向（±90/180），先按四档整体旋转
                     if model_angle is not None and abs(model_angle) >= 45:
                         rot_apply = int(round(float(model_angle) / 90.0)) * 90 % 360
                         skew_final = 0.0
@@ -3768,7 +3814,6 @@ class BoardEngine:
                         ref = {"angle": base_angle, "confidence": 0.0}
                         if im0 is not None and hasattr(vr, "refine_skew_angle"):
                             ref = vr.refine_skew_angle(im0, base_angle, search=3.0, step=0.1)
-                        # 精修只在融合角 ±3° 内找更高投影峰；若精修幅度过大（可能被别的行带偏）则保留融合角
                         ra = float(ref.get("angle", base_angle))
                         skew_final = ra if abs(((ra - base_angle + 180) % 360) - 180) <= 3.0 else base_angle
                         angle_meta = {"source": fu.get("source"), "local": loc.get("angle"),

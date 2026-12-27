@@ -25,7 +25,7 @@ Acceptance: script runs to completion on Windows 11 and the README explains expe
 **Labels:** `good first issue`, `help wanted`, `benchmark`
 
 **Body:**
-`tools/bench_local_500ms.py` reproduces our 406 ms median on a four-core Intel i7 Mac. We need independent runs from other machines to know how this varies.
+`tools/bench_local_500ms.py` reproduces our 324.9 ms median on a four-core Intel i7 Mac. We need independent runs from other machines to know how this varies.
 
 Task:
 - Run the script on your hardware.

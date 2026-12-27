@@ -6,10 +6,12 @@
 
 ### Performance and local responsiveness
 
-- **Local first-response benchmark:** voice energy-gate → 4K capture request → stage-status update measured **406 ms median** on a four-core Intel i7 Mac (macOS 15.7.9, UGREEN FineCam 4K CM973). The cloud model's first token is additional (2.5–6.4 s observed with a low-cost DeepSeek flash tier). Raw data: `docs/launch/local_500ms_benchmark.json`; reproduce with `tools/bench_local_500ms.py`.
+- **Local first-response benchmark:** voice energy-gate → 4K capture request → stage-status update measured **324.9 ms median** on a four-core Intel i7 Mac (macOS 15.7.9, UGREEN FineCam 4K CM973). The cloud model's first token is additional (2.5–6.4 s observed with a low-cost DeepSeek flash tier). Raw data: `docs/launch/local_500ms_benchmark.json`; reproduce with `tools/bench_local_500ms.py`.
 - **Lighter 4K camera load:** CameraBridge default preview reduced to 800 px / 2 fps, full-resolution stream 0.5 fps when idle (4K frames remain 3840×2160); a `capture.request` still forces an immediate 4K frame.
-- **Lighter ASR load:** partial ASR disabled by default (`asr_partial_enabled=false`), optional 1.8 s interval; the pending final-ASR slot keeps only the newest utterance so stale queued speech is dropped; wake-standby gate requires 300 ms of speech while an active session keeps the 60 ms gate.
-- **Faster local deskew:** skew estimation runs on a 480 px working copy (coarse step 2°), region expansion on a 1400 px working copy, then maps coordinates back to the 4K frame; OpenCV threads capped at 2. Synthetic 4K: block expansion ~380 ms median, deskew + crop ~487 ms median; skew estimate on a 15° page ~431 ms median.
+- **Speech-onset capture prefetch:** the 4K capture request is written the moment speech is detected and the solver reuses that frame, so capture overlaps ASR instead of adding a second wait (typed questions still force a fresh frame).
+- **Lighter ASR load:** partial ASR disabled by default (`asr_partial_enabled=false`), optional 1.8 s interval; the pending final-ASR queue holds up to two utterances and preserves their order, dropping only the oldest when a third arrives; wake-standby gate requires 300 ms of speech while an active session keeps the 60 ms gate.
+- **Arbitrary-angle deskew in the model-plus-local pipeline:** large rotations (45°/90°/180°/270° and arbitrary angles) use the model angle as a coarse correction, then local projection refines the residual; multi-line question blocks are kept whole (a 180° page previously collapsed to a single row).
+- **Faster local deskew:** skew estimation runs on a 480 px working copy (coarse step 2°), region expansion on a 1400 px working copy, then maps coordinates back to the 4K frame; OpenCV threads capped at 2. Synthetic 4K: block expansion ~141 ms median, deskew + crop ~531 ms median (cubic rotation on a pre-scaled working copy); skew estimate on a 15° page ~241 ms median.
 - **Model vision input capped at 1800 px** on the long side (was 2200) to reduce upload time and token cost while keeping the local crop at full 4K resolution.
 
 ### Documentation and launch assets

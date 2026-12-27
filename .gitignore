@@ -125,7 +125,6 @@ tests/
 docs/*.md
 !docs/License审计报告.md
 !docs/个人故事与项目简介_中英.md
-!docs/发布流程与敏感信息扫描清单.md
 !docs/分块上传与OCR拼接说明.md
 docs/*.state.json
 docs/read_instructions.py

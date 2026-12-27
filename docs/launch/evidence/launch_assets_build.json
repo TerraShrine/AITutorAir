@@ -14,5 +14,5 @@
     "docs/screenshots/aitutorair_r7_wide_2400x1080_20261227.png",
     "docs/screenshots/aitutorair_r5_stageflow_states_20261227.png"
   ],
-  "notes": "Uses self-written synthetic demo paper and real r7 screenshots; 406 ms is the local first response, cloud model first token is additional."
+  "notes": "Uses self-written synthetic demo paper and real r7 screenshots; 324.9 ms is the local first response, cloud model first token is additional."
 }

@@ -63,16 +63,18 @@ A chat window waits for the cloud before it can react. AITutorAir does not: its
 local pipeline wakes on speech, requests a 4K frame and updates the stage
 display **before** any network call is made. On our four-core Intel i7 Mac
 (macOS 15.7.9) with a UGREEN FineCam 4K CM973, the measured median is
-**406 ms** — comfortably inside half a second.
+**324.9 ms** — comfortably inside half a second. The 4K capture request is
+issued at speech onset, so it overlaps speech recognition instead of waiting
+for it.
 
 | Local stage | Median |
 | :--- | ---: |
-| Wake-gate activation | 0.2 ms |
-| 4K frame capture request | 405.9 ms |
+| Speech energy-gate activation (60 ms audio window + processing) | 60.2 ms |
+| 4K frame capture request (issued at speech onset, overlaps ASR) | 264.6 ms |
 | Stage-status update | 0.1 ms |
-| **Local first-response total** | **406.2 ms** |
-| Optional preview decode (1024×576) | 45.1 ms |
-| 4K deskew + question crop (synthetic page) | ~487 ms |
+| **Local first-response total** | **324.9 ms** |
+| Optional preview decode (800×450) | 18.0 ms |
+| 4K deskew + question crop (synthetic page) | ~531 ms |
 
 The cloud model's first token is additional and depends on your provider; we
 observed roughly **2.5–6.4 s** with a low-cost DeepSeek flash tier. The point is
@@ -130,7 +132,7 @@ it on their own machines, with their own model key.
 ## Why AITutorAir?
 
 - **A local first response in under 500 ms.** The wake-gate, 4K capture request
-  and stage display react locally in a measured 406 ms median; cloud reasoning
+  and stage display react locally in a measured 324.9 ms median; cloud reasoning
   sits on top and never blocks the room.
 - **4K capture, straightened automatically.** The model returns a rotation
   angle; local projection refinement fuses it, straightens any tilt and crops

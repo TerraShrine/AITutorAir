@@ -208,7 +208,7 @@ if ran:
     usrc = src[src.find("def _update_region"):src.find("def _refresh_region_view")]
     check("rc = str(info.get(\"region_crop\")" in usrc and "src = rc or cp" in usrc, "_update_region 优先用只含本题的 region_crop 放大显示")
 
-# ---------- 4) 配置写入：不落真实 Key，非敏感字段可读写 ----------
+# ---------- 4) 配置写入：不落真实 Key，普通字段可读写 ----------
 tmp_cfg = tmp / "board_config.json"
 orig_cfg_path = board.BOARD_CONFIG_PATH
 board.BOARD_CONFIG_PATH = tmp_cfg

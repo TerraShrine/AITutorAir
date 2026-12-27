@@ -1,6 +1,6 @@
 # AITutorAir launch assets
 
-Everything here is derived from the real AITutorAir r7 app and self-written synthetic demo paper. The 406 ms figure is the **local first response** (wake-gate + 4K capture request + stage-status update); cloud model generation is additional (2.5–6.4 s observed with a low-cost DeepSeek flash tier).
+Everything here is derived from the real AITutorAir r7 app and self-written synthetic demo paper. The 324.9 ms figure is the **local first response** (wake-gate + 4K capture request + stage-status update); cloud model generation is additional (2.5–6.4 s observed with a low-cost DeepSeek flash tier).
 
 | File | What it is |
 | :--- | :--- |

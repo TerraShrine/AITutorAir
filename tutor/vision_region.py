@@ -725,6 +725,53 @@ def fuse_skew_angles(local_angle: float | None, local_conf: float,
     return {"angle": round(ang, 2), "source": src, "local": la, "model": ma}
 
 
+def estimate_skew_with_model(im_bgr: np.ndarray, model_angle: float | None,
+                             model_conf: float = 0.65) -> dict:
+    """结合模型语义粗角度与本地投影精修，覆盖 0–360° 任意角度。
+
+    本地投影只在 ±28° 内搜索，无法判断 90°/180°/270° 这类朝向，也不能正确
+    覆盖 45° 以上的倾斜。这里以模型给出的顺时针校正角作为粗朝向，先把缩小图
+    按模型角度转正，再在转正图上估计残余倾斜；最终角度 = 模型角 + 残余角。
+    对 ≤28° 的常规小角度仍保留“本地+模型”融合，兼顾稳定性与精度。
+    """
+    if im_bgr is None or getattr(im_bgr, "size", 0) == 0:
+        return {"angle": 0.0, "confidence": 0.0, "source": "none", "local": None,
+                "model": model_angle, "final": 0.0}
+    loc = estimate_skew_angle(im_bgr)
+    if model_angle is None:
+        la = float(loc.get("angle") or 0.0)
+        return {"angle": la, "confidence": float(loc.get("confidence") or 0.0),
+                "source": "local", "local": la, "model": None, "final": la,
+                "rot": 0, "refined": la}
+    ma = _norm_deg(float(model_angle))
+    la = float(loc.get("angle") or 0.0)
+    lc = float(loc.get("confidence") or 0.0)
+    diff = _norm_deg(ma - la)
+    # 常规小角度：沿用加权融合 + ±3° 精修
+    if abs(ma) < 32.0 and abs(diff) < 25.0:
+        fu = fuse_skew_angles(la, lc, ma, model_conf)
+        base_angle = float(fu.get("angle") or 0.0)
+        ra = float(refine_skew_angle(im_bgr, base_angle, search=3.0, step=0.1).get("angle", base_angle))
+        final = ra if abs(((ra - base_angle + 180) % 360) - 180) <= 3.0 else base_angle
+        return {"angle": final, "confidence": max(lc, 0.65), "source": fu.get("source"),
+                "local": la, "local_conf": lc, "model": ma, "fused": base_angle,
+                "refined": ra, "final": final, "rot": 0}
+    # 大角度/换向：按模型角粗转缩小图 → 估计残余 → 相加
+    h, w = im_bgr.shape[:2]
+    sc = min(1.0, 480.0 / max(h, w))
+    small = im_bgr if sc >= 0.999 else cv2.resize(
+        im_bgr, (max(1, int(w * sc)), max(1, int(h * sc))), interpolation=cv2.INTER_AREA)
+    corr = rotate_bound(small, ma)
+    res = estimate_skew_angle(corr)
+    total = _norm_deg(ma + float(res.get("angle") or 0.0))
+    final = float(total)
+    return {"angle": final, "confidence": max(float(res.get("confidence") or 0.0), 0.5),
+            "source": "model_coarse+local_refine", "local": la, "local_conf": lc,
+            "model": ma, "residual": float(res.get("angle") or 0.0),
+            "residual_conf": float(res.get("confidence") or 0.0),
+            "fused": final, "refined": final, "final": final, "rot": 0}
+
+
 def _row_blocks(mask: np.ndarray, min_gap: int, min_h: int = 3):
     """按水平投影把文字掩码切成连续行块（行间空白 >= min_gap 才切块）。"""
     h, w = mask.shape[:2]
@@ -878,24 +925,34 @@ def expand_region_to_block(im_bgr: np.ndarray, region, pad_frac: float = 0.03) -
         best = max(candidates, key=lambda c: c["score"])
         # 若相邻题块与 best 的行间隙很小（<=2*min_gap）且也大量覆盖模型框，则并入（多行题被切成多块的情况）
         bx1, by1, bx2, by2 = best["x0"], best["y0"], best["x1"], best["y1"]
-        remaining = [c for c in candidates if c is not best]
-        while True:
-            merged_i = None
-            for ci, c in enumerate(remaining):
-                gap = max(by1 - c["y1"], c["y0"] - by2, 0)
-                overlap_seed = not (c["y1"] <= seed_cy1 or c["y0"] >= seed_cy2)
-                gap_ok = max(2 * min_gap, int(round(h * 0.012)))
-                if gap <= gap_ok and (overlap_seed or (by1 <= c["y0"] <= by2)):
-                    bx1, by1 = min(bx1, c["x0"]), min(by1, c["y0"])
-                    bx2, by2 = max(bx2, c["x1"]), max(by2, c["y1"])
-                    merged_i = ci
-                    break
-            if merged_i is None:
-                break
-            remaining.pop(merged_i)
-        # 模型框已经是“整道题+安全边距”：限制向上/向下合并范围，避免把上一题的手写区黏进来
+        # 先把所有与模型框显著重叠的行块并入（一道题通常由多行构成，行间距可能远大于
+        # 2*min_gap；旧逻辑只合并极小间隙，导致一次只裁到一行）。
         top_limit = max(0, sy1 - int(round(h * 0.03)))
         bottom_limit = min(h, sy2 + int(round(h * 0.08)))
+        gap_ok = max(2 * min_gap, int(round(h * 0.012)))
+        neighbor_gap = max(gap_ok, int(round(h * 0.03)))
+        selected_ys = {(by1, by2)}
+        for b in blocks:
+            y0, y1 = b
+            ov = max(0, min(y1, seed_cy2) - max(y0, seed_cy1))
+            ov_frac = ov / max(1.0, float(y1 - y0))
+            if ov_frac >= 0.25:
+                selected_ys.add((y0, y1))
+        # 再向上下吸收与已选题块相邻的续行（限制在模型框上下安全范围内，避免黏到上一题）
+        changed = True
+        while changed:
+            changed = False
+            cur_y1 = min(v[0] for v in selected_ys)
+            cur_y2 = max(v[1] for v in selected_ys)
+            for y0, y1 in blocks:
+                if (y0, y1) in selected_ys:
+                    continue
+                gap = max(cur_y1 - y1, y0 - cur_y2, 0)
+                if gap <= neighbor_gap and y0 >= top_limit and y1 <= bottom_limit:
+                    selected_ys.add((y0, y1))
+                    changed = True
+        by1 = min(v[0] for v in selected_ys)
+        by2 = max(v[1] for v in selected_ys)
         by1 = max(by1, top_limit)
         by2 = max(by1 + 1, min(by2, bottom_limit))
         # 在合并后的 y 范围内，重新取文字列外沿（忽略 3% 以下零星污点/纸边）
@@ -966,11 +1023,19 @@ def deskew_question_image(im_bgr: np.ndarray, region, angle_clockwise: float = 0
     if x2 - x1 < 24 or y2 - y1 < 24:
         return None, {"error": "region_too_small", **bmeta}
     crop = im_bgr[y1:y2, x1:x2].copy()
+    # 性能：旋转前先把工作副本限制在目标输出高度以内（4K 大块用 LANCZOS 旋转 0.9s→约 0.3s），
+    # 输出本来最多 max_height，提前缩放不损失交付清晰度。
+    _ch0, _cw0 = crop.shape[:2]
+    _pre = min(1.0, float(max_height) / float(max(1, max(_ch0, _cw0))))
+    if _pre < 0.98:
+        crop = cv2.resize(crop, (max(1, int(round(_cw0 * _pre))), max(1, int(round(_ch0 * _pre)))),
+                          interpolation=cv2.INTER_AREA)
     ang = _norm_deg(angle_clockwise or 0.0)
     # 无文字/纯色测试图：保持旧版“按框裁剪 + 旋转”的行为（不 trim，避免把几何题图形裁坏）
     no_text = bmeta.get("method") == "fallback_pad"
     if abs(ang) >= 0.05:
-        rot = rotate_bound(crop, ang)
+        # 旋转用 INTER_CUBIC：文字边缘足够锐利，较 LANCZOS4 在 Intel 4 核上约快 2 倍
+        rot = rotate_bound(crop, ang, flags=cv2.INTER_CUBIC)
     else:
         rot = crop
     if not no_text:

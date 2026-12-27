@@ -6,7 +6,7 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 
 - [x] Repository description, homepage (Release link) and 20 topics set on GitHub.
 - [x] Author avatar (Tu Di Wen) and project icon (AR Turtle) in place.
-- [x] README: British-English hero, Fudan Affiliated High School author note, 406 ms local-response table.
+- [x] README: British-English hero, Fudan Affiliated High School author note, 324.9 ms local-response table.
 - [x] r7 release published with 4K capture, any-angle deskew, wide whiteboard.
 - [x] Performance round 8 committed: lighter camera preview/idle ASR, 480/1400 px deskew working copies.
 - [x] Issue templates and CI workflow.
@@ -17,14 +17,14 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 ## Day 1 — Show HN + GitHub topics
 
 - Post Show HN (08:00–10:00 US Eastern, Tuesday/Wednesday; see `launch_kit_en.md`). Title: “Show HN: AITutorAir – a local-first AI tutor that reads your workbook at 4K”.
-- Reply to every technical comment within 24 h, especially benchmark questions: be explicit that 406 ms is the **local first response**, while the cloud model first token is extra (2.5–6.4 s observed).
+- Reply to every technical comment within 24 h, especially benchmark questions: be explicit that 324.9 ms is the **local first response**, while the cloud model first token is extra (2.5–6.4 s observed).
 - Share the 1280×640 social preview and 20 s demo clip in the first comment.
 - Metric to watch: referrers to the r7 Release and number of substantive questions.
 
 ## Day 2 — Chinese technical communities
 
 - Publish the 知乎 article (adapted from `blog_01_local_first_tutor_under_500ms.md`, in Chinese if time allows).
-- Post a short 即刻/微博 update with the 406 ms table and a link to the release.
+- Post a short 即刻/微博 update with the 324.9 ms table and a link to the release.
 - Reply to comments with links to the benchmark JSON and `tools/bench_local_500ms.py` so people can reproduce.
 
 ## Day 3 — Product Hunt
@@ -43,7 +43,7 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 
 - Publish `docs/launch/demo_aitutorair_r7.mp4` / `.gif` (20 s walkthrough of real screens achieved).
 - B 站: technical walkthrough (4K capture → model angle → local deskew → whiteboard → hint).
-- 小红书: parent-facing story “只给提示不给答案的 4K AI 家教”, with two screenshots and the 406 ms figure.
+- 小红书: parent-facing story “只给提示不给答案的 4K AI 家教”, with two screenshots and the 324.9 ms figure.
 
 ## Day 6 — Awesome-list PRs and teacher outreach
 
@@ -71,5 +71,5 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 ## Guardrails
 
 - Never buy stars, use vote rings, or post the same text across communities.
-- Never claim the whole answer is generated in 406 ms; say “local first response” and show the breakdown.
+- Never claim the whole answer is generated in 324.9 ms; say “local first response” and show the breakdown.
 - Ask for feedback and issues before asking for stars; stars follow usefulness.

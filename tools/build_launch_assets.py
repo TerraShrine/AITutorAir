@@ -110,7 +110,7 @@ def make_social_preview():
     d.text((x, 252), "A local-first AI tutor that reads your notebook", font=font(32, True), fill=(255, 255, 255, 255))
     d.text((x, 296), "4K capture · any-angle deskew · Socratic whiteboard", font=font(25), fill=(203, 213, 225, 255))
     w1 = pill(d, (x, 355), "Local first response  < 500 ms", (6, 40, 26), (110, 231, 183), font(24, True))
-    d.text((x, 424), "406 ms median · local wake · 4K capture · status", font=font(20), fill=(167, 243, 208, 255))
+    d.text((x, 424), "324.9 ms median · 60 ms energy gate · 4K prefetch · status", font=font(20), fill=(167, 243, 208, 255))
     d.text((x, 452), "Cloud model first token is additional (2.5–6.4 s observed)", font=font(19), fill=(203, 213, 225, 255))
     d.text((x, 548), "Open source · Apache-2.0 · github.com/TerraShrine/AITutorAir", font=font(22, True), fill=(226, 232, 240, 255))
     d.text((x, 584), "Founded at Fudan Affiliated High School, Shanghai", font=font(19), fill=(148, 163, 184, 255))
@@ -170,7 +170,7 @@ def make_demo():
     d.text((W // 2, 360), "AITutorAir", font=font(84, True), fill=(255, 255, 255, 255), anchor="mm")
     d.text((W // 2, 430), "AI 巡光伴学 · local-first AI tutor", font=font(30, zh=True), fill=(196, 181, 253, 255), anchor="mm")
     d.text((W // 2, 488), "4K capture · any-angle deskew · Socratic whiteboard", font=font(25), fill=(203, 213, 225, 255), anchor="mm")
-    d.text((W // 2, 540), "Local first response: 406 ms median (< 500 ms)", font=font(25, True), fill=(110, 231, 183, 255), anchor="mm")
+    d.text((W // 2, 540), "Local first response: 324.9 ms median (< 500 ms)", font=font(25, True), fill=(110, 231, 183, 255), anchor="mm")
     d.text((W // 2, 676), "Self-written synthetic demo paper · real AITutorAir r7 screens", font=font(18), fill=(148, 163, 184, 255), anchor="mm")
     s1r = s1.convert("RGB")
     slides.append((s1r, 3.2))
@@ -199,7 +199,7 @@ def make_demo():
     d.rounded_rectangle([0, 0, W, 12], fill=(16, 185, 129))
     d.text((64, 60), "4 · Local first response under 500 ms", font=font(48, True), fill=(255, 255, 255))
     d.text((64, 128), "Measured median on a four-core Intel i7 Mac (macOS 15.7.9)", font=font(25), fill=(203, 213, 225))
-    bars = [("Wake-gate activation", 0.2, 0.0), ("4K capture request", 405.9, 0.0), ("Stage-status update", 0.1, 0.0), ("Local first-response total", 406.2, 1.0)]
+    bars = [("Speech energy gate (60 ms + 0.2)", 60.2, 0.0), ("4K capture prefetch (overlaps ASR)", 264.6, 0.0), ("Stage-status update", 0.1, 0.0), ("Local first-response total", 324.9, 1.0)]
     y = 215
     maxv = 500
     for label, val, hl in bars:
@@ -285,7 +285,7 @@ def main():
             "docs/screenshots/aitutorair_r7_wide_2400x1080_20261227.png",
             "docs/screenshots/aitutorair_r5_stageflow_states_20261227.png",
         ],
-        "notes": "Uses self-written synthetic demo paper and real r7 screenshots; 406 ms is the local first response, cloud model first token is additional.",
+        "notes": "Uses self-written synthetic demo paper and real r7 screenshots; 324.9 ms is the local first response, cloud model first token is additional.",
     }
     (OUT / "evidence" / "launch_assets_build.json").write_text(json.dumps(info, indent=2, ensure_ascii=False))
     print(json.dumps(info, indent=2, ensure_ascii=False))
