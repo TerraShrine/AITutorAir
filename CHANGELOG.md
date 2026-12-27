@@ -46,9 +46,10 @@
   - 离线单测 41 项全过；真实 API 验收：DeepSeek 接受 4K 整张（HTTP 200，1.051s，关键词召回 1.0，整张 vs 分块文本相似度 1.0），超限回退路径由 413/400 单测覆盖。
 - [x] **⑦ CHANGELOG + tag + GitHub Release**
   - 新增本 `CHANGELOG.md`；发布 tag `v0.1.0-r7`。
-- [x] **⑧ 品牌矢量素材入库（不改应用名/图标/头像）**
+- [x] **⑧ 品牌矢量素材入库**
   - 新增 `assets/branding/avatar_tudiwen.svg`、`icon_ar_turtle.svg` 及预览/512 PNG；`tools/build_brand_assets.py` 一并入库。
-  - README / README.zh-CN 新增“品牌素材候选（待确认）”，明确 AITutorAir 应用名、图标、头像保持不变，等待用户确认 AR Turtle 与 AITutorAir 的关系。
+  - README / README.zh-CN 顶部展示：土地文头像作为作者头像，AR Turtle 图标作为项目图标。
+  - App 图标已替换为 AR Turtle（`tutor/assets/app_icon.icns`，AITutorAir.app 2.5.0）。
 
 ### Tests
 
@@ -64,7 +65,7 @@
 - 当前摄像头最高只支持 3840×2160（静态拍照与视频格式同尺寸），不存在更高分辨率模式。
 - 密集手写区紧贴下一题时，题块二次校正可能带入上一题末尾 1 行手写（已通过模型框垂直边界约束收紧；不影响本题完整性）。
 - DeepSeek 视觉接口当前接受 4K 整张；overlap 分块回退仅在接口真正返回尺寸/413 类错误时触发，其正确性由离线单测与验收脚本保证。
-- 品牌候选素材尚未替换 AITutorAir 现有应用名、图标与头像。
+- 应用名称与 bundle id 当前保持 AITutorAir，后续如调整可另开版本说明。
 
 ---
 

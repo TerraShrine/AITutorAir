@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/tutor/build/AITutorAir.app"
 INSTALL_APP="/Applications/AITutorAir.app"
-ICON="$ROOT/tutor/build/AppIcon.icns"
+ICON="$ROOT/tutor/assets/app_icon.icns"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -37,8 +37,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleName</key><string>AITutorAir</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>2.4.0</string>
-	<key>CFBundleVersion</key><string>24</string>
+	<key>CFBundleShortVersionString</key><string>2.5.0</string>
+	<key>CFBundleVersion</key><string>25</string>
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>LSMultipleInstancesProhibited</key><true/>
 	<key>NSHighResolutionCapable</key><true/>

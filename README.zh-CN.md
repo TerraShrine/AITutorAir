@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="assets/avatar/avatar_preview.png" width="120" alt="AITutorAir 头像" />
+<p>
+  <img src="assets/branding/avatar_tudiwen_512.png" width="88" alt="土地文 — 作者头像" />
+  &nbsp;&nbsp;
+  <img src="assets/branding/icon_ar_turtle_512.png" width="112" alt="AR Turtle — AITutorAir 项目图标" />
+</p>
 
 # AITutorAir <sup>ATA</sup>
 
@@ -56,18 +60,6 @@
 </div>
 
 ---
-
-
-### 品牌素材候选（待确认）
-
-`assets/branding/` 收录两套纯矢量原创品牌方案（SVG + 预览/512 PNG，由 `tools/build_brand_assets.py` 生成）：
-
-| 方案 | 矢量源文件 | 预览 |
-| :--- | :--- | :--- |
-| 土地文头像 | [`assets/branding/avatar_tudiwen.svg`](assets/branding/avatar_tudiwen.svg) | ![avatar_tudiwen](assets/branding/avatar_tudiwen_512.png) |
-| AR Turtle 图标 | [`assets/branding/icon_ar_turtle.svg`](assets/branding/icon_ar_turtle.svg) | ![icon_ar_turtle](assets/branding/icon_ar_turtle_512.png) |
-
-> 目前仅作为**候选素材**入库；AITutorAir 当前应用名、图标与头像保持不变，待确认 AR Turtle 与 AITutorAir 的关系后再决定是否采用。
 
 
 ## 为什么做 AITutorAir？

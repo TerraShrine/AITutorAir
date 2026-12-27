@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="assets/avatar/avatar_preview.png" width="120" alt="AITutorAir avatar" />
+<p>
+  <img src="assets/branding/avatar_tudiwen_512.png" width="88" alt="Tu Di Wen — author avatar" />
+  &nbsp;&nbsp;
+  <img src="assets/branding/icon_ar_turtle_512.png" width="112" alt="AR Turtle — AITutorAir project icon" />
+</p>
 
 # AITutorAir <sup>ATA</sup>
 
@@ -73,18 +77,6 @@ own machine with their own model key.
 </div>
 
 ---
-
-
-### Brand asset candidates (pending confirmation)
-
-Two original fully-vector branding proposals are included under `assets/branding/` (SVG + preview/512 PNG, built by `tools/build_brand_assets.py`):
-
-| Proposal | Vector source | Preview |
-| :--- | :--- | :--- |
-| Tu Di Wen avatar | [`assets/branding/avatar_tudiwen.svg`](assets/branding/avatar_tudiwen.svg) | ![avatar_tudiwen](assets/branding/avatar_tudiwen_512.png) |
-| AR Turtle icon | [`assets/branding/icon_ar_turtle.svg`](assets/branding/icon_ar_turtle.svg) | ![icon_ar_turtle](assets/branding/icon_ar_turtle_512.png) |
-
-> These are **candidate assets only**. The current AITutorAir app name, icon and avatar are intentionally unchanged until the relationship between AR Turtle and AITutorAir is confirmed.
 
 
 ## Why AITutorAir?
