@@ -44,8 +44,8 @@
   - 新增 `tutor/vision_upload.py`：`plan_uploads`（整张/分块阈值 + overlap 0.15–0.25 钳制 + 边缘全覆盖）、`merge_tile_texts`（块边界保守去重）、`ocr_tiles_with`、`extract_whole_or_tiles`（413/400 尺寸超限自动回退分块）。
   - `board.py::_tile_ocr_fallback()` 已接入：接口若拒绝大图，按 1800×1200 / overlap 0.20 分块 OCR → 去重拼接 → 替换图片为文字重发同一问题。
   - 离线单测 41 项全过；真实 API 验收：DeepSeek 接受 4K 整张（HTTP 200，1.051s，关键词召回 1.0，整张 vs 分块文本相似度 1.0），超限回退路径由 413/400 单测覆盖。
-- [x] **⑦ CHANGELOG + tag + GitHub Release + 发布流程**
-  - 新增本 `CHANGELOG.md`；`docs/发布流程与敏感信息扫描清单.md` 增补 tag / Release 步骤；发布 tag `v0.1.0-r7`。
+- [x] **⑦ CHANGELOG + tag + GitHub Release**
+  - 新增本 `CHANGELOG.md`；发布 tag `v0.1.0-r7`。
 - [x] **⑧ 品牌矢量素材入库（不改应用名/图标/头像）**
   - 新增 `assets/branding/avatar_tudiwen.svg`、`icon_ar_turtle.svg` 及预览/512 PNG；`tools/build_brand_assets.py` 一并入库。
   - README / README.zh-CN 新增“品牌素材候选（待确认）”，明确 AITutorAir 应用名、图标、头像保持不变，等待用户确认 AR Turtle 与 AITutorAir 的关系。

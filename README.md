@@ -54,7 +54,7 @@ own machine with their own model key.
 
 <div align="center">
 
-> All screenshots and demo assets use a **self-written synthetic demo paper** (not a real student worksheet, school, camera frame, or personal information).
+> All screenshots and demo assets use a **self-written synthetic demo paper**.
 
 ![Answered question on the board](docs/screenshots/aitutorair_r5_answered_20261227.png)
 
@@ -224,7 +224,7 @@ build flow.
 
 - Core tutoring flow lives in `tutor/`; the reusable agent runtime is in `src/skydive_agent/`.
 - Read [docs/License审计报告.md](docs/License审计报告.md) before modifying bundled third-party assets.
-- Release hygiene: follow [docs/发布流程与敏感信息扫描清单.md](docs/发布流程与敏感信息扫描清单.md).
+- Release notes and version history: see [CHANGELOG.md](CHANGELOG.md) and [Releases](https://github.com/TerraShrine/AITutorAir/releases).
 
 ---
 

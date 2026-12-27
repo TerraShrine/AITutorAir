@@ -37,7 +37,7 @@
 
 <div align="center">
 
-> 截图与演示素材使用**自编合成模拟题纸**（非真实学生作业/学校/摄像头画面，不含个人信息）。
+> 截图与演示素材使用**自编合成模拟题纸**。
 
 ![板上讲解完成的题目](docs/screenshots/aitutorair_r5_answered_20261227.png)
 
@@ -49,7 +49,7 @@
 
 ![识别区域裁剪](docs/screenshots/demo_region_synthetic_20261227.png)
 
-*r7 — 宽屏（2400×1080）：白板左右满屏铺开，右侧显示摆正后的完整清晰题块（自编合成题纸，非真实作业）：*
+*r7 — 宽屏（2400×1080）：白板左右满屏铺开，右侧显示摆正后的完整清晰题块（自编合成题纸）：*
 
 ![r7 宽屏满屏](docs/screenshots/aitutorair_r7_wide_2400x1080_20261227.png)
 
@@ -186,7 +186,7 @@ python tutor/app.py
 
 - 伴学流程在 `tutor/`；可复用的 agent 运行时在 `src/skydive_agent/`。
 - 修改打包的第三方资产前，请先阅读 [docs/License审计报告.md](docs/License审计报告.md)。
-- 发布前请按 [docs/发布流程与敏感信息扫描清单.md](docs/发布流程与敏感信息扫描清单.md) 做扫描核验。
+- 版本记录见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/TerraShrine/AITutorAir/releases)。
 
 ---
 
