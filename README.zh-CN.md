@@ -9,11 +9,11 @@
 **AI 巡光伴学 · 一款本地优先的开源 AI 家教：读懂你的作业本，用苏格拉底式提问陪你一步步想出答案——本地首响低于 500 毫秒。**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r7-7c3aed?style=flat-square" alt="版本" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir"><img src="https://img.shields.io/badge/version-v0.1.0--r8-7c3aed?style=flat-square" alt="版本" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/更新日志-v0.1.0--r7-0ea5e9?style=flat-square" alt="更新日志" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/更新日志-v0.1.0--r8-0ea5e9?style=flat-square" alt="更新日志" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.md"><img src="https://img.shields.io/badge/English-README-0ea5e9?style=flat-square" alt="English" /></a>
   <br />
@@ -66,7 +66,7 @@ AITutorAir 最初是作者自用的复习工具，如今开源出来，希望让
 
 *22 秒演示（GIF；MP4 见 [`docs/launch/demo_aitutorair_r7.mp4`](docs/launch/demo_aitutorair_r7.mp4)）：*
 
-![AITutorAir r7 演示](docs/launch/demo_aitutorair_r7.gif)
+![AITutorAir r8 演示](docs/launch/demo_aitutorair_r7.gif)
 
 ![板上讲解完成的题目](docs/screenshots/aitutorair_r5_answered_20261227.png)
 

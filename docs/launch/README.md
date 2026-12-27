@@ -1,9 +1,10 @@
 # AITutorAir launch assets
 
-Everything here is derived from the real AITutorAir r7 app and self-written synthetic demo paper. The 324.9 ms figure is the **local first response** (wake-gate + 4K capture request + stage-status update); cloud model generation is additional (2.5–6.4 s observed with a low-cost DeepSeek flash tier).
+Everything here is derived from the real AITutorAir r8 app and self-written synthetic demo paper. The 324.9 ms figure is the **local first response** (wake-gate + 4K capture request + stage-status update); cloud model generation is additional (2.5–6.4 s observed with a low-cost DeepSeek flash tier).
 
 | File | What it is |
 | :--- | :--- |
+| `release_notes_v0.1.0-r8.md` | Bilingual release notes for v0.1.0-r8 (highlights, feature checklist, upgrade notes, media pack) |
 | `press_kit.md` | Press kit hub: quick facts, soundbites, assets, story angles |
 | `press_release.md` | Bilingual press release (EN + ZH) |
 | `faq.md` / `faq.zh-CN.md` | Frequently asked questions for readers and search snippets |

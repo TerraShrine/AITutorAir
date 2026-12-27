@@ -62,4 +62,4 @@ AITutorAir 换了顺序。先用本地唤醒门控和 4K 抓拍把现场反应�
 
 ## 首条评论（置顶）
 
-项目是 Apache-2.0 开源，代码和 r7 发布页都在 GitHub：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7 。它先在 macOS（Intel）上验证，欢迎提 issue 说你在课堂或家里最想要什么功能；也欢迎 star / fork 一起改。
+项目是 Apache-2.0 开源，代码和 r7 发布页都在 GitHub：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8 。它先在 macOS（Intel）上验证，欢迎提 issue 说你在课堂或家里最想要什么功能；也欢迎 star / fork 一起改。

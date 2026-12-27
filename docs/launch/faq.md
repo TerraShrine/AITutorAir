@@ -12,7 +12,7 @@ Secondary-school pupils, parents and teachers working from printed worksheets, a
 Yes. The source code is released under Apache-2.0. You bring your own model key; if you use a cloud provider such as DeepSeek, that provider bills you directly for model calls. There is no subscription or account system.
 
 **Is AITutorAir a finished product?**  
-It is an early public release (`v0.1.0-r7`), tested primarily on macOS with an Intel Mac. Windows and Linux support is on the roadmap.
+It is an early public release (`v0.1.0-r8`), tested primarily on macOS with an Intel Mac. Windows and Linux support is on the roadmap.
 
 ## Speed and the sub-500 ms claim
 
@@ -39,7 +39,7 @@ The block-expansion step merges all text lines overlapping the model box, then a
 **Does it handle severe perspective?**  
 Rotation and axis-aligned cropping handle ordinary tilts. Strong perspective from a steep side angle is not fully corrected yet; a four-point perspective warp is planned.
 
-## Models, privacy and platforms
+## Models, local data and platforms
 
 **Which models can I use?**  
 DeepSeek or any OpenAI-compatible `/v1/chat/completions` endpoint. Add your key to a gitignored `.env.local` or enter it in the app settings. On-device wake-word ASR uses SenseVoiceSmall + Silero VAD locally.

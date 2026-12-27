@@ -36,4 +36,4 @@ Classical skew estimation works well on clean text, but a page with diagrams, mi
 - **Extreme perspective (photographed at a steep side angle):** pure rotation is not enough; a future release will add a four-point perspective warp.
 - **Very dark or glossy paper:** line-mask contrast threshold needs care; round 8’s 480/1400 px working copies keep CPU cost low at the expense of some fine-line detail, which is why the final crop still comes from the 4K frame.
 
-*AITutorAir is Apache-2.0 open source: https://github.com/TerraShrine/AITutorAir · r7 release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7*
+*AITutorAir is Apache-2.0 open source: https://github.com/TerraShrine/AITutorAir · r7 release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8*

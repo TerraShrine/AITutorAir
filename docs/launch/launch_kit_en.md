@@ -26,7 +26,7 @@ Two things I cared about:
 - **Local responsiveness.** The wake-gate, 4K capture request and stage display complete in a measured 324.9 ms median on a four-core Intel i7 Mac. That is the local first response; the cloud model’s first token adds 2.5–6.4 s in my tests with a cheap DeepSeek tier.
 - **Any-angle deskew.** The model returns `【角度】θ`; a local projection estimator fuses it and crops the full block, rather than guessing 90° steps.
 
-Everything runs from Python + PySide6. Wake word and speech recognition are on-device (SenseVoiceSmall + Silero VAD); you bring your own OpenAI-compatible key. Source and release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7
+Everything runs from Python + PySide6. Wake word and speech recognition are on-device (SenseVoiceSmall + Silero VAD); you bring your own OpenAI-compatible key. Source and release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8
 
 I would value feedback on the deskew pipeline, the local latency benchmark, and what would make it useful for a real classroom or revision session.
 
@@ -44,7 +44,7 @@ I would value feedback on the deskew pipeline, the local latency benchmark, and 
 2. The vision model is asked for two things: the question region **and its rotation angle** (`【角度】θ`). A local projection estimator fuses the angle, then the 4K frame is straightened and the complete question is cropped into the right-hand card — no clipped lines, no tilted text.
 3. Why “under 500 ms” matters: a chat window makes you wait for the network before anything happens. AITutorAir’s wake-gate, 4K capture request and stage display react locally in 324.9 ms median. The cloud model’s first token is extra (2.5–6.4 s observed with a cheap DeepSeek tier).
 4. Local-first by design: wake-word ASR, session memory and image processing stay on your Mac. You choose which frame or text reaches DeepSeek or any OpenAI-compatible model. Bring your own key, no subscription.
-5. Founded by a mathematics enthusiast at Fudan University High School (Fudan Affiliated High School), Shanghai. Apache-2.0. If you teach, parent or revise, try the r7 release and tell me what breaks: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7
+5. Founded by a mathematics enthusiast at Fudan University High School (Fudan Affiliated High School), Shanghai. Apache-2.0. If you teach, parent or revise, try the r7 release and tell me what breaks: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8
 
 ## Reddit draft (r/edtech, r/selfhosted, r/LocalLLaMA — adapt rules per community)
 

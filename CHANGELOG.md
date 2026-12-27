@@ -2,7 +2,7 @@
 
 本项目的正式版本记录。版本号与 Git tag / GitHub Release 一一对应。
 
-## Unreleased — 2026-12-27
+## v0.1.0-r8 — 2026-12-27
 
 ### Performance and local responsiveness
 
@@ -19,6 +19,21 @@
 - README (English and Chinese) rewritten in a British-English register; added the Fudan Affiliated High School / mathematics author note, the local `<500 ms` response table, the any-angle deskew explanation and a 22-second walkthrough GIF.
 - Added `docs/launch/`: English and Chinese launch kits, awesome-list and PR targets, a seven-day launch plan, two technical write-ups, six good-first-issue drafts, a 1280×640 social preview, and the demo GIF/MP4.
 - Added `.github/ISSUE_TEMPLATE/` and CI workflow.
+
+
+### Feature checklist
+
+- [x] **Local first response under 500 ms** — measured median **324.9 ms** for the local perception/feedback path: speech energy-gate activation 60.2 ms (60 ms audio window + processing), 4K capture request/prefetch 264.6 ms (issued at speech onset and overlapped with ASR), stage-status update 0.1 ms. Methodology and raw runs: `docs/launch/local_500ms_benchmark.json`; reproduce with `.venv/bin/python tools/bench_local_500ms.py`. This is a local first-response figure, **not** a cloud-model generation time: the first token from the chosen cloud/local LLM is additional (2.5–6.4 s observed with a low-cost DeepSeek flash tier).
+- [x] **4K capture, automatically straightened** — camera selects its highest resolution (UGREEN FineCam 4K CM973: 3840×2160) and corrects any tilt via a model angle fused with local projection refinement; full question blocks are cropped upright at up to 4K for the right-hand card.
+- [x] **Socratic guidance, not ready-made answers** — leading questions and next-step prompts take priority over handing over a solution; interactive whiteboard shows formulas, graphs and STEM widgets.
+- [x] **Local-first by design** — on-device wake-word ASR, image processing and session history remain local; bring your own DeepSeek or OpenAI-compatible key, and choose which frame or text leaves the machine.
+- [x] **Round-8 performance hardening** — camera preview 2 fps at 800 px, idle 4K stream 0.5 fps (forced capture on question), partial ASR off by default, wake gate 300 ms in standby / 60 ms in session, final-ASR queue keeps the newest pending utterance, OpenCV capped at 2 threads, skew estimation on a 480 px copy, model vision upload capped at 1800 px; before/after data in `docs/launch/perf_round8_before_after.json`.
+- [x] **Documentation and launch pack** — British-English README (English) and matching Chinese README, bilingual launch kits, press kit, FAQ, blog drafts, good-first-issue drafts, issue/PR templates, 1280×640 social preview, 22-second demo GIF/MP4 and downloadable press-kit bundle through `docs/launch/`.
+
+### Upgrade notes
+
+- Close and reopen AITutorAir so the new `board.py` and CameraBridge arguments take effect; keep your existing `.env.local` and `tutor/board_config.json` or merge the new keys from `tutor/board_config.example.json` (`camera_full_fps=0.5`, `camera_preview_fps=2`, `camera_preview_width=800`, `vision_model_max_side=1800`, `asr_partial_enabled=false`, `audio_gate_wake_start_ms=300`).
+- No data migration is required; existing session history and keys remain in place. If preview feels too low-frame-rate on your machine, raise `camera_preview_fps` to 3–4 in `tutor/board_config.json`.
 
 ## v0.1.0-r7 — 2026-12-27
 

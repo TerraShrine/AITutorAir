@@ -9,11 +9,11 @@
 **AI 巡光伴学 · An open-source, local-first AI tutor that reads your notebook and guides you towards the answer — with a local first response in under 500 ms.**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7"><img src="https://img.shields.io/badge/version-v0.1.0--r7-7c3aed?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8"><img src="https://img.shields.io/badge/version-v0.1.0--r8-7c3aed?style=flat-square" alt="Version" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r7-0ea5e9?style=flat-square" alt="Changelog" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r8-0ea5e9?style=flat-square" alt="Changelog" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/中文-简体中文-d64292?style=flat-square" alt="简体中文" /></a>
   <br />
@@ -99,7 +99,7 @@ readable, upright question on the right.
 
 *22-second walkthrough (GIF; MP4 in [`docs/launch/demo_aitutorair_r7.mp4`](docs/launch/demo_aitutorair_r7.mp4)):*
 
-![AITutorAir r7 walkthrough](docs/launch/demo_aitutorair_r7.gif)
+![AITutorAir r8 walkthrough](docs/launch/demo_aitutorair_r7.gif)
 
 ![Answered question on the board](docs/screenshots/aitutorair_r5_answered_20261227.png)
 

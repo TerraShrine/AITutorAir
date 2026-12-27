@@ -1,19 +1,19 @@
 ## Summary / 改动摘要
-<!-- Briefly describe what this PR changes and why. -->
+<!-- Briefly describe what this pull request changes and why. -->
 
-## Related Issue / 关联 Issue
+## Related issue / 关联 Issue
 <!-- Use `Fixes #123` or `Refs #123` on its own line. -->
 
-## Affected Modules / 涉及模块
-- [ ] `src/skydive_agent/` (Core / Backend — note: changes to `agent/`, `context/`, `parser.py`, `llm/` require maintainer review)
-- [ ] `app/` (macOS SwiftUI App)
-- [ ] `windows/` (Windows Companion & Launcher)
-- [ ] `linux/` (Linux Companion & Launcher)
-- [ ] `android/` (Android Kotlin App)
-- [ ] `skydive-arena/` (Benchmark)
-- [ ] `docs/` / `README` / CI
+## Affected areas / 涉及模块
+- [ ] `tutor/` (board, camera bridge, vision pipeline, Socratic tutor)
+- [ ] `src/skydive_agent/` (agent runtime)
+- [ ] `tools/` (benchmarks, asset builders)
+- [ ] `docs/` / README / launch kit
+- [ ] `.github/` templates or CI
 
 ## Verification / 测试与验证
-<!-- List platforms tested and commands run (e.g. `pytest -q`, `swift test`, `go test ./...`). -->
-- [ ] Local tests pass (`pytest -q`)
-- [ ] Zero API keys, tokens, or personal endpoints included
+<!-- List the commands you ran and your platform. -->
+- [ ] `tutor/test_round7_4k.py` passes when camera/vision code changes
+- [ ] `pytest tests -q` passes
+- [ ] Public screenshots use the self-written synthetic paper only
+- [ ] No API keys, tokens or local file paths are included

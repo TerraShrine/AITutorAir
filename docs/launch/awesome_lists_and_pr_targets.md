@@ -43,7 +43,7 @@ pupil with staged hints. Local wake-gate, capture request and status update
 measured 324.9 ms median on a four-core Intel i7 Mac.
 
 - Repo: https://github.com/TerraShrine/AITutorAir
-- Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7
+- Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8
 - License: Apache-2.0
 - Platform: macOS (Intel tested); Python 3.11+/PySide6
 - Author: independent project founded by a mathematics enthusiast at Fudan

@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Contributing Guide / 贡献指南
-    url: https://github.com/MiG-NJU/MiniSkydive/blob/main/CONTRIBUTING.md
-    about: Read branch, testing, and PR guidelines before contributing.
+  - name: Contributing guide / 贡献指南
+    url: https://github.com/TerraShrine/AITutorAir/blob/main/CONTRIBUTING.md
+    about: Read the contribution notes and test commands before opening a pull request.
+  - name: Questions and ideas / 问题与想法
+    url: https://github.com/TerraShrine/AITutorAir/discussions
+    about: Ask a question or share a setup in GitHub Discussions.

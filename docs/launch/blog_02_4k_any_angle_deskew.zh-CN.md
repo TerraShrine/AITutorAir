@@ -36,4 +36,4 @@ AITutorAir 让视觉模型参与测量。除了题目文字和区域，还会要
 - **大透视（从很斜的侧面拍）：** 只靠旋转不够；后续版本会加四点透视校正。
 - **很暗或反光的纸：** 行掩码对比度阈值要小心；480/1400 px 工作副本降低 CPU 开销，代价是细线细节，所以最终裁切仍由 4K 原图完成。
 
-*AITutorAir 以 Apache-2.0 开源：https://github.com/TerraShrine/AITutorAir · r7 发布页：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7*
+*AITutorAir 以 Apache-2.0 开源：https://github.com/TerraShrine/AITutorAir · r7 发布页：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8*

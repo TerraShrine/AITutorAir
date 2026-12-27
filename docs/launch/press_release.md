@@ -1,10 +1,10 @@
-# Press release — AITutorAir v0.1.0-r7
+# Press release — AITutorAir v0.1.0-r8
 
 **For immediate release · Shanghai · 27 December 2026**
 
 ## Student-founded open-source project launches AITutorAir, a local-first AI tutor that reads worksheets at 4K and responds in under half a second
 
-**SHANGHAI —** AITutorAir (ATA, 中文名 **AI 巡光伴学**), an open-source, local-first AI tutor for macOS, is now publicly available with release `v0.1.0-r7`. Founded by an independent student mathematics enthusiast at Fudan University High School (Fudan Affiliated High School) in Shanghai, the project turns a Mac and a 4K webcam into a notebook-reading tutor that straightens any tilted worksheet, crops the complete question, and coaches pupils through Socratic hints on an interactive whiteboard.
+**SHANGHAI —** AITutorAir (ATA, 中文名 **AI 巡光伴学**), an open-source, local-first AI tutor for macOS, is now publicly available with release `v0.1.0-r8`. Founded by an independent student mathematics enthusiast at Fudan University High School (Fudan Affiliated High School) in Shanghai, the project turns a Mac and a 4K webcam into a notebook-reading tutor that straightens any tilted worksheet, crops the complete question, and coaches pupils through Socratic hints on an interactive whiteboard.
 
 ### A local first response in 324.9 milliseconds
 
@@ -23,7 +23,7 @@ The left side of the window is a full-width interactive whiteboard. Instead of p
 AITutorAir is released under the Apache-2.0 licence. Source code, release notes, screenshots, a 22-second demo clip and a reproducible local-latency benchmark are available on GitHub:
 
 - Repository: https://github.com/TerraShrine/AITutorAir
-- Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7
+- Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8
 - Benchmark: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/local_500ms_benchmark.json
 
 The project is tested primarily on macOS (Intel x86_64); Windows and Linux packaging is on the roadmap. Contributions and classroom feedback are welcome through GitHub issues.
@@ -42,7 +42,7 @@ AITutorAir began as a personal revision tool and is published openly so that oth
 
 ### 复旦附中学生发起开源项目 AITutorAir：本地优先 AI 家教，4K 读题、半秒内响应
 
-**上海讯** —— 开源、本地优先的 macOS AI 家教 **AITutorAir（简称 ATA，中文名 AI 巡光伴学）** 正式公开发布 `v0.1.0-r7`。项目由就读于上海复旦大学附属中学（复旦附中）的一位热爱数学的学生独立发起，把 Mac 与 4K 摄像头变成一本会读题的作业本：任意倾斜的题纸自动摆正，完整题干裁进右侧题目卡，互动白板再用苏格拉底式提示陪学生自己把题想明白。
+**上海讯** —— 开源、本地优先的 macOS AI 家教 **AITutorAir（简称 ATA，中文名 AI 巡光伴学）** 正式公开发布 `v0.1.0-r8`。项目由就读于上海复旦大学附属中学（复旦附中）的一位热爱数学的学生独立发起，把 Mac 与 4K 摄像头变成一本会读题的作业本：任意倾斜的题纸自动摆正，完整题干裁进右侧题目卡，互动白板再用苏格拉底式提示陪学生自己把题想明白。
 
 **本地首响 324.9 毫秒。** 多数 AI 学习工具要等远端服务器返回，界面才开始变化。AITutorAir 换了顺序：本地管线先被语音唤醒、发出 4K 抓拍请求并更新阶段状态，**然后**才调用云端模型。在一台四核 Intel i7 Mac（macOS 15.7.9）配 UGREEN FineCam 4K CM973 上，实测本地首响中位数 **324.9 毫秒**，稳定低于半秒。云端模型生成另计：使用低价 DeepSeek flash 档位实测首 token 约 2.5–6.4 秒。
 
@@ -53,7 +53,7 @@ AITutorAir began as a personal revision tool and is published openly so that oth
 **Apache-2.0 开源。** 源码、发布说明、截图、22 秒演示视频与可复现的本地延迟基准都在 GitHub：
 
 - 仓库：https://github.com/TerraShrine/AITutorAir
-- 发布页：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7
+- 发布页：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8
 - 基准数据：https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/local_500ms_benchmark.json
 
 项目主要在 macOS（Intel x86_64）验证，Windows / Linux 打包已列入路线图，欢迎通过 GitHub Issues 提交建议与课堂反馈。

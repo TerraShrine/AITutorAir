@@ -10,12 +10,12 @@ Everything a writer, teacher or community moderator needs in one place. All figu
 | What it is | Open-source, local-first AI tutor for macOS with 4K worksheet reading, any-angle deskew and a Socratic interactive whiteboard |
 | Founder | A mathematics enthusiast at Fudan University High School (Fudan Affiliated High School), Shanghai |
 | Licence | Apache-2.0 |
-| Release | `v0.1.0-r7`, 27 December 2026 |
+| Release | `v0.1.0-r8`, 27 December 2026 |
 | Local first response | 324.9 ms median (energy gate 60.2 ms + 4K capture prefetch 264.6 ms + stage update 0.1 ms) |
 | Cloud model latency | Additional: 2.5–6.4 s to first token observed with a low-cost DeepSeek flash tier |
 | Hardware tested | Four-core Intel i7 Mac, macOS 15.7.9, UGREEN FineCam 4K CM973 |
 | Models | DeepSeek or any OpenAI-compatible `/v1/chat/completions` endpoint, bring your own key |
-| Links | Repo: https://github.com/TerraShrine/AITutorAir · Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7 |
+| Links | Repo: https://github.com/TerraShrine/AITutorAir · Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8 |
 
 ## Soundbites
 
