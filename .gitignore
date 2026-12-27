@@ -1,0 +1,129 @@
+# ==========================================================================
+# AITutorAir (ATA) — Git ignore rules for the public open-source repository
+# Keep secrets, runtime data, model weights, caches and build artifacts out
+# of the repo. Only *.example / *.template files are meant to be committed.
+# ==========================================================================
+
+# ---- Secrets / local credentials (NEVER commit real keys) ----------------
+.env
+.env.local
+.env.*.local
+credentials.json
+*.secret
+config.toml
+tutor/board_config.json
+tutor/config.json
+
+# ---- Python caches / virtualenvs / packaging -----------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+wheels/
+
+# ---- Runtime sessions, logs, screenshots, recordings ----------------------
+runs/
+voice_samples/
+*.log
+*.jsonl
+tutor/screenshots/
+tutor/README.md
+tutor/test_mic_routing.py
+tutor/build/
+tutor/camera/*.app
+tutor/camera/*.authorized-backup
+docs/instruction_assets/
+
+# ---- Old upstream marketing assets kept locally, not redistributed ------
+assets/banner.png
+assets/demo.gif
+assets/logo.png
+assets/framework.svg
+assets/framework.zh-CN.svg
+assets/method.svg
+assets/method.zh-CN.svg
+assets/skydive-arena-overview.png
+assets/wechat-assistant.png
+assets/wechat-group-4.png
+assets/wechat-group.jpg
+MiniSkydive_Technical_Report.pdf
+
+# ---- Local knowledge base (textbook excerpts are NOT redistributed) -------
+knowledge/chunks.jsonl
+knowledge/catalog.json
+knowledge/.index_cache.pkl
+knowledge/sources/
+
+# ---- Model weights / ASR / TTS / VAD bundles -----------------------------
+*.onnx
+*.onnxdata
+*.bin
+*.model
+models/
+tutor/assets/models/
+
+# ---- Build artifacts (Swift / Android / packages) -------------------------
+app/.build/
+app/build/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/libs/*.aar
+android/app/src/main/assets/models/
+android/keystore/
+*.zip
+*.dmg
+*.apk
+*.jks
+*.ipa
+
+# ---- macOS / editor noise -------------------------------------------------
+.DS_Store
+.DS_Store?
+.AppleDouble
+.LSOverride
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# ---- Excluded from this public release (kept locally only) ----------------
+# Upstream platform launchers / benchmark / tooling not part of the tutor release
+.github/
+android/
+app/
+linux/
+windows/
+plugin/
+scripts/
+tools/
+skydive-arena/
+assets/platforms/
+install.sh
+start_app.sh
+start_phone.sh
+tests/
+
+# Internal working docs, review reports and state files (kept locally)
+docs/*.md
+!docs/License审计报告.md
+!docs/个人故事与项目简介_中英.md
+!docs/发布流程与敏感信息扫描清单.md
+docs/*.state.json
+docs/read_instructions.py
+
+# Screenshots: keep only the images referenced in the README
+docs/screenshots/*.png
+!docs/screenshots/aitutorair_r4_answered_20261227.png
+docs/screenshots/*.jpg
+!docs/screenshots/demo_region_synthetic_20261227.png
+!docs/screenshots/demo_question_paper_20261227.png

@@ -1,0 +1,1591 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<script src="assets/katex/katex.min.js"></script>
+<script src="assets/katex/auto-render.min.js"></script>
+<script>
+/* 互动组件注册表：widgets/*.js 各自 register 自己的 type，纯离线本地脚本，不引 CDN */
+window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register: function (name, factory) { this.defs[name] = factory; this.order.push(name); } };
+</script>
+<script src="widgets/geometry3d.js"></script>
+<script src="widgets/circuit.js"></script>
+<script src="widgets/chemistry_lab.js"></script>
+<script src="widgets/periodic_table.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #f5f5f7; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Songti SC", sans-serif;
+    color: #1d1d1f;
+    -webkit-font-smoothing: antialiased;
+  }
+  #wrap { padding: 12px 16px; height: 100%; box-sizing: border-box; }
+  #paper {
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.07);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  /* 唯一滚动容器：题干块 + 引导正文 + 互动图全部在下方解题思路区里上下滚动 */
+  #scroll {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+    padding: 22px 24px 30px 24px; box-sizing: border-box;
+    scrollbar-width: thin; scrollbar-color: #c9c9cf #f2f2f7;
+  }
+  #scroll::-webkit-scrollbar { width: 10px; }
+  #scroll::-webkit-scrollbar-track { background: #f2f2f7; border-radius: 5px; }
+  #scroll::-webkit-scrollbar-thumb { background: #c9c9cf; border-radius: 5px; border: 2px solid #f2f2f7; }
+  #scroll::-webkit-scrollbar-thumb:hover { background: #aeaeb4; }
+  #placeholder {
+    color: #86868b; padding: 80px 20px 20px 20px; text-align: center;
+  }
+  #placeholder .ph-main { font-size: 19px; line-height: 1.7; }
+  #placeholder .ph-sub { display: block; font-size: 13px; color: #aeaeb2; margin-top: 10px; line-height: 1.6; }
+  #thinking {
+    display: none; color: #1d1d1f; font-size: 16px; padding: 60px 10px;
+    text-align: center; letter-spacing: .3px;
+  }
+  #thinking .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: #2f6bff; margin: 0 3px; animation: bounce 1.2s infinite ease-in-out; }
+  #thinking .dot:nth-child(2) { animation-delay: .15s; }
+  #thinking .dot:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-5px); opacity: 1; } }
+  #answer { font-size: 17px; line-height: 1.8; word-break: break-word; max-width: 860px; margin: 0 auto; }
+  /* 题干块：浅灰底、圆角、克制不抢眼 */
+  .qblock { background: #f5f5f7; border-radius: 16px; padding: 18px 20px 16px 20px; margin: 0 0 16px 0; }
+  .qblock-label { font-size: 12px; color: #86868b; letter-spacing: .2px; margin-bottom: 8px; }
+  .qblock-body { font-size: 17px; line-height: 1.75; }
+  .body-block { font-size: 17px; line-height: 1.8; }
+  /* 小节标题：纯粗体深色，无胶囊标签 */
+  .sec {
+    margin: 14px 0 4px 0;
+    font-size: 15px; font-weight: 700; color: #1d1d1f;
+    display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; line-height: 1.35;
+  }
+  .sec:first-child { margin-top: 2px; }
+  .tag { font-weight: 700; color: #1d1d1f; }
+  .sec-rest { font-weight: 400; }
+  p { margin: 3px 0; }
+  ul { margin: 2px 0 2px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  strong { color: #10224a; }
+  .gap { display: none; height: 0; }
+  code { background: #f1f4fb; padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+  .katex { font-size: 1.02em; }
+  .katex-display { margin: 3px 0; overflow-x: auto; overflow-y: hidden; padding: 0; }
+  /* 纯公式行并排排布：两条短公式可共用一行，给完整解答腾出纵向空间 */
+  p.formula-line { display: inline-block; vertical-align: middle; margin: 2px 14px 2px 0; max-width: 100%; }
+  p.formula-line .katex-display { display: inline-block; margin: 0; }
+  #answer.streaming > *:last-child::after {
+    content: "▍"; color: #2f6bff; margin-left: 2px; font-weight: 400;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  #error {
+    display: none; background: #fff5f5; border: 1px solid #ffd9d9; color: #b43c3c;
+    border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.6; margin: 12px 0 4px 0;
+  }
+  #footer-note { flex: 0 0 auto; color: #a4aec1; font-size: 11.5px; text-align: center; padding: 3px 18px 8px 18px; }
+  /* 互动图直接嵌在讲解正文的对应位置（同一个对话框内），不再单独摆到外面 */
+  .widget-host { margin: 7px 0 9px 0; }
+  .widget-host:empty { display: none; }
+  #widgets { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+  #widgets:empty { display: none; }
+  .widget { border: 1px solid #dbe4f7; background: #f8faff; border-radius: 10px; padding: 6px 8px 4px 8px; }
+  .wtitle { font-size: 12.5px; font-weight: 700; color: #1c2c55; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .whint { font-weight: 400; color: #7b8aa6; font-size: 11.5px; }
+  .wcanvas { display: block; width: 100%; height: 220px; touch-action: none; border-radius: 6px; background: #ffffff; border: 1px solid #e6ecf8; cursor: default; }
+  .wreadout { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; color: #25406f; padding: 3px 2px 1px 2px; min-height: 18px; }
+  .wreadout b { color: #2f6bff; font-weight: 600; }
+  .wrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: #3a4f78; padding: 3px 2px 1px 2px; }
+  .wreset { border: 1px solid #c9d6f2; background: #fff; color: #254fc7; border-radius: 6px; padding: 1px 9px; font-size: 12px; cursor: pointer; }
+  .wreset.active { background: #eef4ff; border-color: #2f6bff; color: #2f6bff; font-weight: 600; }
+  .wrow label { display: inline-flex; align-items: center; gap: 5px; margin-right: 8px; }
+  .wrow input[type=range] { width: 116px; }
+  .werr { color: #b43c3c; font-size: 12px; padding: 4px; }
+  .flowwrap { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 2px 3px 2px; align-items: stretch; }
+  .fstep { flex: 1 1 168px; min-width: 140px; background: #ffffff; border: 1px solid #dfe7f8; border-left: 4px solid var(--fc, #2f6bff);
+           border-radius: 8px; padding: 6px 8px 5px 8px; cursor: pointer; transition: box-shadow .15s, background .15s; }
+  .fstep:hover { background: #f7f9ff; }
+  .fstep.active { background: #eef4ff; box-shadow: 0 0 0 2px rgba(47,107,255,.22); }
+  .fstep .fh { font-size: 12.5px; font-weight: 700; color: #1c2c55; line-height: 1.35; }
+  .fstep .fd { font-size: 12px; color: #4b5d7d; line-height: 1.45; margin-top: 2px; }
+  .fstep .ff { font-size: 12.5px; color: #16213a; margin-top: 3px; overflow-x: auto; }
+  .fstep .ff .katex-display { margin: 1px 0; }
+  .flow-num { display: inline-block; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 9px;
+              background: var(--fc, #2f6bff); color: #fff; font-size: 11px; font-weight: 700; margin-right: 4px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="paper">
+    <div id="scroll">
+      <div id="placeholder">
+        <div class="ph-main">把试卷放到镜头前，直接说。</div>
+        <span class="ph-sub">说「加特林」唤醒 · 例如：给提示 / 下一步 / 换个方法 / 多来点互动 · 说「结束」收尾</span>
+      </div>
+      <div id="thinking"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="th-text">正在思考…</span></div>
+      <div id="error"></div>
+      <div id="answer"></div>
+      <div id="widgets"></div>
+    </div>
+    <div id="footer-note"></div>
+  </div>
+</div>
+<script>
+(function () {
+  var pending = null;
+  var timer = null;
+  var fitTimer = null;
+  var lastQuestion = "";
+  var lastStatus = "";
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function inlineMd(s) {
+    var h = escapeHtml(s);
+    h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    h = h.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+    h = h.replace(/`([^`]+)`/g, "<code>$1</code>");
+    return h;
+  }
+
+  function mdToHtml(text) {
+    var clean = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    clean = clean.replace(/^```[^\n]*\n?/gm, "").replace(/^```\s*$/gm, "");
+    var lines = clean.split("\n");
+    var html = "";
+    var inList = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/\s+$/, "");
+      if (!line.trim()) {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += '<div class="gap"></div>';
+        continue;
+      }
+      var m = line.match(/^\s{0,3}#{1,6}\s*(.+?)\s*$/) || line.match(/^\s*【([^】]+)】\s*(.*)$/);
+      if (m) {
+        if (inList) { html += "</ul>"; inList = false; }
+        var title = m[1].trim();
+        var rest = (m[2] || "").trim();
+        html += '<div class="sec"><span class="tag">' + escapeHtml(title) + "</span>";
+        if (rest) html += '<span class="sec-rest">' + inlineMd(rest) + "</span>";
+        html += "</div>";
+        continue;
+      }
+      var wm = line.trim().match(/^@@SKYDIVE_WIDGET_(\d+)@@$/);
+      if (wm) {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += '<div class="widget-host" data-widget="' + wm[1] + '"></div>';
+        continue;
+      }
+      if (/^\s*[-*•]\s+/.test(line)) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += "<li>" + inlineMd(line.replace(/^\s*[-*•]\s+/, "")) + "</li>";
+        continue;
+      }
+      if (inList) { html += "</ul>"; inList = false; }
+      html += "<p>" + inlineMd(line) + "</p>";
+    }
+    if (inList) html += "</ul>";
+    return html;
+  }
+
+  function renderMath(root) {
+    if (typeof window.renderMathInElement !== "function") return;
+    try {
+      window.renderMathInElement(root, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "\\[", right: "\\]", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        throwOnError: false,
+        strict: "ignore"
+      });
+    } catch (e) { /* 保持原始文本可读 */ }
+  }
+
+  function markFormulaLines(root) {
+    try {
+      root.querySelectorAll(".katex-display").forEach(function (el) {
+        var p = el.parentElement;
+        if (p && p.tagName === "P" && !p.classList.contains("formula-line")) {
+          if (p.textContent.trim() === el.textContent.trim()) {
+            p.classList.add("formula-line");
+          }
+        }
+      });
+    } catch (e) {}
+  }
+
+  // 兜底清洗：剥离后台隐藏行 / 旧标签 / 独立 K-L 编号；截断“### 答案”之后的最终答案段
+  function cleanAdminText(text) {
+    var s = String(text || "").replace(/\r\n?/g, "\n");
+    var lines = s.split("\n");
+    var kept = [];
+    var adminLine = /^\s*【(区域|诊断|口播)\s*】/;
+    for (var i = 0; i < lines.length; i++) {
+      if (adminLine.test(lines[i])) continue;
+      kept.push(lines[i]);
+    }
+    s = kept.join("\n");
+    // 禁止渲染“### 答案 / ### 最终答案”之后的最终答案段（可截断）
+    s = s.replace(/\n?#{2,4}\s*(?:最终)?答案[\s\S]*$/m, "");
+    // 剥掉旧标签 token（题干标记单独解析为题干块，其余一律不留胶囊标签）
+    s = s.replace(/【题干\s*[^\n】]*】/g, "");
+    s = s.replace(/【提示\s*[^\n】]*】/g, "");
+    s = s.replace(/【停顿\s*[^\n】]*】/g, "");
+    s = s.replace(/【口播\s*[^\n】]*】/g, "");
+    s = s.replace(/【诊断\s*[^\n】]*】/g, "");
+    s = s.replace(/【区域\s*[^\n】]*】/g, "");
+    // 独立 K1~K6 / L0~L3 编号残留
+    s = s.replace(/\bK[1-6]\b/g, "");
+    s = s.replace(/\bL(?:0|1a|1b|1c|2b|2|3)\b/g, "");
+    return s.replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  // 拆分题干块与引导正文：存在【题干】时抽出该段，其后文字为正文；无标记则全部作为正文
+  function splitQuestionBody(text) {
+    var s = String(text || "").replace(/\r\n?/g, "\n");
+    var qIdx = s.indexOf("【题干】");
+    if (qIdx < 0) return { question: "", body: s };
+    var rest = s.slice(qIdx + 4);
+    var stopRe = /【(提示|停顿|口播|诊断|区域)\s*[^\n】]*】/;
+    var m = rest.match(stopRe);
+    if (m) {
+      var q = rest.slice(0, m.index);
+      var b = rest.slice(m.index).replace(/^\s*【(提示|停顿|口播|诊断|区域)\s*[^\n】]*】/, "");
+      return { question: q.trim(), body: b.trim() };
+    }
+    // 无旧标签：按首个空行把题干段与引导正文分开
+    var blank = rest.search(/\n\s*\n/);
+    if (blank >= 0) {
+      return { question: rest.slice(0, blank).trim(), body: rest.slice(blank).trim() };
+    }
+    return { question: rest.trim(), body: "" };
+  }
+
+  function scrollEl() { return document.getElementById("scroll") || document.body; }
+  function scrollToTop() { var s = scrollEl(); try { s.scrollTop = 0; } catch (e) {} }
+  function scrollToBottom() { var s = scrollEl(); try { s.scrollTop = s.scrollHeight; } catch (e) {} }
+
+  // 统一对话框模式：长内容保持 17px 可读字号、自然延长并可上下滚动；
+  // 只有内容很短时才略微放大字号，尽量利用空白。
+  function fitAnswer() {
+    var answer = document.getElementById("answer");
+    var sc = document.getElementById("scroll");
+    if (!answer || !sc || !answer.textContent.trim()) return;
+    var avail = Math.max(160, (sc.clientHeight || window.innerHeight) - 6);
+    var fs = 17;
+    var guard = 0;
+    answer.style.fontSize = fs + "px";
+    while (fs < 19 && guard++ < 8) {
+      var old = fs;
+      fs += 0.5;
+      answer.style.fontSize = fs + "px";
+      if (answer.scrollHeight > avail * 0.90) {
+        answer.style.fontSize = old + "px";
+        break;
+      }
+    }
+  }
+
+  function scheduleFit() {
+    if (fitTimer) cancelAnimationFrame(fitTimer);
+    fitTimer = requestAnimationFrame(function () {
+      fitTimer = requestAnimationFrame(fitAnswer);
+    });
+  }
+
+  window.addEventListener("resize", function () {
+    var answer = document.getElementById("answer");
+    if (answer && answer.textContent.trim()) {
+      widgetInstances.forEach(function (w) { try { w.resize(); } catch (e) {} });
+      scheduleFit();
+    }
+  });
+
+  // ===================== 互动图形（可拖拽几何 / 函数滑杆） =====================
+  var widgetInstances = [];
+  var WIDGET_RE = /```widget[ \t]*\r?\n([\s\S]*?)```/g;
+  var WIDGET_TYPES = ["geometry", "function_slider", "function_graph", "number_line", "flowchart",
+                      "geometry3d", "circuit", "chemistry_lab", "periodic_table"];
+
+  function extractWidgets(text) {
+    var specs = [];
+    var cleaned = String(text || "").replace(WIDGET_RE, function (_, body) {
+      try {
+        var obj = JSON.parse(String(body || "").trim());
+        if (obj && WIDGET_TYPES.indexOf(String(obj.type || "")) >= 0) {
+          var idx = specs.length;
+          specs.push(obj);
+          return "\n@@SKYDIVE_WIDGET_" + idx + "@@\n";
+        }
+      } catch (e) { /* 模型给出的互动数据格式不对时直接忽略，不影响正文 */ }
+      return "";
+    });
+    return { text: cleaned, specs: specs };
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
+  function fmt(v, n) { return (Math.round(v * Math.pow(10, n)) / Math.pow(10, n)).toFixed(n); }
+
+  // 暴露给 widgets/*.js 的公共 API（每个扩展示例：window.SkydiveWidgets.register("circuit", function(spec, host, api){...})）
+  window.SkydiveWidget = {
+    shell: widgetShell, setupCanvas: setupCanvas, resizeCanvas: resizeCanvas,
+    esc: esc, num: num, fmt: fmt
+  };
+
+  function widgetShell(host, title, hintText) {
+    var box = document.createElement("div");
+    box.className = "widget";
+    var head = document.createElement("div");
+    head.className = "wtitle";
+    var t = document.createElement("span");
+    t.textContent = title || "互动图形";
+    var hint = document.createElement("span");
+    hint.className = "whint";
+    hint.textContent = hintText || "";
+    head.appendChild(t); head.appendChild(hint);
+    box.appendChild(head);
+    host.appendChild(box);
+    return box;
+  }
+
+  function setupCanvas(box, height) {
+    var canvas = document.createElement("canvas");
+    canvas.className = "wcanvas";
+    box.appendChild(canvas);
+    var w = Math.max(220, canvas.clientWidth || box.clientWidth - 16 || 560);
+    canvas.style.height = height + "px";
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(height * dpr);
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { canvas: canvas, ctx: ctx, w: w, h: height };
+  }
+
+  function resizeCanvas(cv, height) {
+    var parent = cv.parentElement;
+    var w = Math.max(220, (parent && parent.clientWidth ? parent.clientWidth - 16 : 0) || cv.clientWidth || 560);
+    var dpr = window.devicePixelRatio || 1;
+    cv.style.height = height + "px";
+    // 重新设置 width/height 会清空位图并把上下文状态（含变换）复位，
+    // 必须重新设置 dpr 变换，否则 retina 下后续绘制只挤在左上角、画布大面积空白。
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(height * dpr);
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: w, h: height, ctx: ctx, dpr: dpr };
+  }
+
+  function drawAxes(ctx, box, X, Y, x0, x1, y0, y1) {
+    ctx.save();
+    var step = Math.max(1, Math.ceil((x1 - x0) / 12));
+    ctx.strokeStyle = "#eef2fa"; ctx.lineWidth = 1;
+    ctx.font = "10px -apple-system, PingFang SC, sans-serif"; ctx.fillStyle = "#9aa7bd";
+    for (var gx = Math.ceil(x0); gx <= x1; gx += step) {
+      ctx.beginPath(); ctx.moveTo(X(gx), box.top); ctx.lineTo(X(gx), box.top + box.h); ctx.stroke();
+      if (gx !== 0) ctx.fillText(String(gx), X(gx) + 2, Math.min(box.top + box.h - 2, Y(0) + 11));
+    }
+    for (var gy = Math.ceil(y0); gy <= y1; gy += step) {
+      ctx.beginPath(); ctx.moveTo(box.left, Y(gy)); ctx.lineTo(box.left + box.w, Y(gy)); ctx.stroke();
+      if (gy !== 0) ctx.fillText(String(gy), Math.max(box.left + 2, X(0) + 4), Y(gy) - 2);
+    }
+    ctx.strokeStyle = "#8b99b3"; ctx.lineWidth = 1.2;
+    if (y0 <= 0 && y1 >= 0) { ctx.beginPath(); ctx.moveTo(box.left, Y(0)); ctx.lineTo(box.left + box.w, Y(0)); ctx.stroke(); }
+    if (x0 <= 0 && x1 >= 0) { ctx.beginPath(); ctx.moveTo(X(0), box.top); ctx.lineTo(X(0), box.top + box.h); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function evalCurveY(c, x) {
+    if (!c) return null;
+    if (c.kind === "parabola") return num(c.a, 0) * x * x + num(c.b, 0) * x + num(c.c, 0);
+    if (c.kind === "line") return num(c.k, 0) * x + num(c.b, 0);
+    return null;
+  }
+
+  function createGeometry(spec, host) {
+    var box = widgetShell(host, spec.title || "拖动图形观察变化", "按住蓝色圆点拖动");
+    var cv = setupCanvas(box, Math.max(170, Math.min(250, Math.round(window.innerHeight * 0.20))));
+    var readout = document.createElement("div");
+    readout.className = "wreadout";
+    box.appendChild(readout);
+    var row = document.createElement("div");
+    row.className = "wrow";
+    var reset = document.createElement("button");
+    reset.className = "wreset"; reset.textContent = "复位";
+    var btnAux = document.createElement("button");
+    btnAux.className = "wreset"; btnAux.textContent = "连辅助线";
+    var btnMid = document.createElement("button");
+    btnMid.className = "wreset"; btnMid.textContent = "中点";
+    var btnClear = document.createElement("button");
+    btnClear.className = "wreset"; btnClear.textContent = "清除辅助线";
+    var btnGrid = document.createElement("button");
+    btnGrid.className = "wreset"; btnGrid.textContent = "网格";
+    row.appendChild(reset); row.appendChild(btnAux); row.appendChild(btnMid);
+    row.appendChild(btnClear); row.appendChild(btnGrid);
+    box.appendChild(row);
+
+    var xr = Array.isArray(spec.xrange) && spec.xrange.length === 2 ? spec.xrange.map(Number) : [-5, 5];
+    var yr = Array.isArray(spec.yrange) && spec.yrange.length === 2 ? spec.yrange.map(Number) : [-4, 6];
+    var xmin = num(xr[0], -5), xmax = num(xr[1], 5), ymin = num(yr[0], -4), ymax = num(yr[1], 6);
+    if (xmax - xmin < 0.5) xmax = xmin + 5;
+    if (ymax - ymin < 0.5) ymax = ymin + 5;
+    var points = (spec.points || []).filter(function (p) { return p && typeof p.id === "string"; }).slice(0, 10).map(function (p) {
+      return { id: p.id, x: num(p.x, 0), y: num(p.y, 0), drag: !!p.drag, on: p.on || null, color: p.color || null };
+    });
+    var initial = points.map(function (p) { return { x: p.x, y: p.y }; });
+    var curves = (spec.curves || []).filter(function (c) { return c && typeof c === "object"; });
+    var segs = (spec.segments || []).filter(function (sg) { return Array.isArray(sg) && sg.length >= 2; });
+    var measures = (spec.measures || []).filter(function (m) { return typeof m === "string"; });
+    // 辅助线 / 中点：spec.aux 初始画橙色虚线；手画辅助线与中点随原点实时跟随
+    var aux = (Array.isArray(spec.aux) ? spec.aux : []).filter(function (p) {
+      return Array.isArray(p) && p.length >= 2;
+    }).map(function (p) { return { a: String(p[0]), b: String(p[1]) }; });
+    var midpoints = [];
+    var midCounter = 0;
+    var mode = null;   // null | "aux" | "mid"
+    var pending = null;
+    var showGrid = spec.grid !== false;
+    var geom = { left: 8, top: 8, w: cv.w - 16, h: cv.h - 16 };
+    var sScale = 1, ox = 0, oy = 0;
+    function computeMap(w, h) {
+      geom.left = 6; geom.top = 6; geom.w = Math.max(40, w - 12); geom.h = Math.max(40, h - 12);
+      sScale = Math.min(geom.w / (xmax - xmin), geom.h / (ymax - ymin));
+      ox = geom.left + (geom.w - (xmax - xmin) * sScale) / 2 - xmin * sScale;
+      oy = geom.top + (geom.h + (ymax - ymin) * sScale) / 2 + ymin * sScale;
+    }
+    function X(x) { return ox + x * sScale; }
+    function Y(y) { return oy - y * sScale; }
+    function invX(px) { return (px - ox) / sScale; }
+    function invY(py) { return (oy - py) / sScale; }
+    function byId(id) { for (var i = 0; i < points.length; i++) if (points[i].id === id) return points[i]; return null; }
+    function byIdAll(id) {
+      var p = byId(id);
+      if (p) return p;
+      for (var i = 0; i < midpoints.length; i++) if (midpoints[i].id === id) return midpoints[i];
+      return null;
+    }
+    function addAux(a, b) {
+      if (!byIdAll(a) || !byIdAll(b) || a === b) return false;
+      var dup = aux.some(function (l) { return (l.a === a && l.b === b) || (l.a === b && l.b === a); });
+      if (!dup) aux.push({ a: a, b: b });
+      return true;
+    }
+    function addMid(a, b) {
+      var pa = byIdAll(a), pb = byIdAll(b);
+      if (!pa || !pb || a === b) return null;
+      midCounter += 1;
+      var m = { id: "M" + midCounter, a: a, b: b, x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2,
+                drag: false, color: "#e07a2f" };
+      midpoints.push(m);
+      return m;
+    }
+    function refreshMidpoints() {
+      midpoints.forEach(function (m) {
+        var pa = byIdAll(m.a), pb = byIdAll(m.b);
+        if (pa && pb) { m.x = (pa.x + pb.x) / 2; m.y = (pa.y + pb.y) / 2; }
+      });
+    }
+    function setMode(next) {
+      mode = next; pending = null;
+      btnAux.classList.toggle("active", mode === "aux");
+      btnMid.classList.toggle("active", mode === "mid");
+      draw();
+    }
+    btnAux.addEventListener("click", function () { setMode(mode === "aux" ? null : "aux"); });
+    btnMid.addEventListener("click", function () { setMode(mode === "mid" ? null : "mid"); });
+    btnClear.addEventListener("click", function () { aux.length = 0; midpoints.length = 0; pending = null; draw(); });
+    btnGrid.addEventListener("click", function () { showGrid = !showGrid; btnGrid.classList.toggle("active", showGrid); draw(); });
+    btnGrid.classList.toggle("active", showGrid);
+
+    // 按已知点 id 贪心切分（支持 A1、M1 等多字符 id）；最长 id 优先
+    function tokenizeIds2(s) {
+      var rest = String(s).replace(/[^A-Za-z0-9]/g, "");
+      var all = points.concat(midpoints).map(function (p) { return p.id; })
+        .sort(function (a, b) { return b.length - a.length; });
+      var out = [];
+      while (rest.length) {
+        var matched = null;
+        for (var i = 0; i < all.length; i++) {
+          if (rest.indexOf(all[i]) === 0) { matched = all[i]; break; }
+        }
+        if (!matched) return null;
+        out.push(matched); rest = rest.slice(matched.length);
+      }
+      return out;
+    }
+    function parseIds2(arg, count) {
+      var parts = String(arg).split("-").map(function (s) { return s.trim(); }).filter(Boolean);
+      var ids;
+      if (parts.length >= count) {
+        ids = parts.slice(0, count);
+      } else {
+        ids = tokenizeIds2(arg);
+        if (ids && ids.length >= count) ids = ids.slice(0, count);
+      }
+      if (!ids || ids.length !== count) return null;
+      var ps = ids.map(byIdAll).filter(Boolean);
+      return ps.length === count ? ps : null;
+    }
+
+    function measureItem(m) {
+      var idx = m.indexOf(":");
+      var kind = (idx >= 0 ? m.slice(0, idx) : m).trim().toLowerCase();
+      var arg = idx >= 0 ? m.slice(idx + 1) : m;
+      if (kind === "coord") {
+        var pc = parseIds2(arg, 1);
+        if (!pc) return null;
+        return { label: "坐标 " + pc[0].id, value: "(" + fmt(pc[0].x, 2) + ", " + fmt(pc[0].y, 2) + ")" };
+      }
+      if (kind === "distance" || kind === "length") {
+        var pd = parseIds2(arg, 2);
+        if (!pd) return null;
+        var d = Math.hypot(pd[1].x - pd[0].x, pd[1].y - pd[0].y);
+        return { label: "|" + pd[0].id + pd[1].id + "|", value: fmt(d, 2) };
+      }
+      if (kind === "slope") {
+        var psl = parseIds2(arg, 2);
+        if (!psl) return null;
+        var dx = psl[1].x - psl[0].x;
+        return { label: "斜率 " + psl[0].id + psl[1].id, value: Math.abs(dx) < 1e-9 ? "不存在" : fmt((psl[1].y - psl[0].y) / dx, 2) };
+      }
+      if (kind === "area") {
+        var pa = parseIds2(arg, 3);
+        if (!pa) return null;
+        var a = pa[0], b = pa[1], c = pa[2];
+        var ar = Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2;
+        return { label: "S△" + a.id + b.id + c.id, value: fmt(ar, 2) };
+      }
+      if (kind === "angle") {
+        var pg = parseIds2(arg, 3);
+        if (!pg) return null;
+        var v = pg[0], p1 = pg[1], p2 = pg[2];
+        var ux = p1.x - v.x, uy = p1.y - v.y, wx = p2.x - v.x, wy = p2.y - v.y;
+        var nu = Math.hypot(ux, uy), nw = Math.hypot(wx, wy);
+        if (nu < 1e-9 || nw < 1e-9) return { label: "∠" + p1.id + v.id + p2.id, value: "—" };
+        var cosv = Math.max(-1, Math.min(1, (ux * wx + uy * wy) / (nu * nw)));
+        return { label: "∠" + p1.id + v.id + p2.id, value: fmt(Math.acos(cosv) * 180 / Math.PI, 1) + "°" };
+      }
+      return null;
+    }
+
+    function draw() {
+      var ctx = cv.ctx, w = cv.w, h = cv.h;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+      computeMap(w, h);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(geom.left, geom.top, geom.w, geom.h); ctx.clip();
+      if (showGrid) drawAxes(ctx, geom, X, Y, xmin, xmax, ymin, ymax);
+      // 曲线
+      curves.forEach(function (c, ci) {
+        ctx.strokeStyle = ci === 0 ? "#e08a2e" : "#8b5cf6"; ctx.lineWidth = 1.8; ctx.beginPath();
+        if (c.kind === "parabola" || c.kind === "line") {
+          var started = false;
+          for (var i = 0; i <= 240; i++) {
+            var x = xmin + (xmax - xmin) * i / 240;
+            var y = evalCurveY(c, x);
+            if (y == null || !isFinite(y)) continue;
+            var px = X(x), py = Y(y);
+            if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+          }
+        } else if (c.kind === "circle") {
+          ctx.arc(X(num(c.cx, 0)), Y(num(c.cy, 0)), Math.max(1, num(c.r, 1) * sScale), 0, Math.PI * 2);
+        }
+        ctx.stroke();
+      });
+      // 线段
+      ctx.strokeStyle = "#2f6bff"; ctx.lineWidth = 1.5;
+      segs.forEach(function (sg) {
+        var a = byId(sg[0]), b = byId(sg[1]);
+        if (!a || !b) return;
+        ctx.beginPath(); ctx.moveTo(X(a.x), Y(a.y)); ctx.lineTo(X(b.x), Y(b.y)); ctx.stroke();
+      });
+      // 辅助线（橙色虚线）
+      ctx.strokeStyle = "#e07a2f"; ctx.lineWidth = 1.6; ctx.setLineDash([6, 4]);
+      aux.forEach(function (l) {
+        var a = byIdAll(l.a), b = byIdAll(l.b);
+        if (!a || !b) return;
+        ctx.beginPath(); ctx.moveTo(X(a.x), Y(a.y)); ctx.lineTo(X(b.x), Y(b.y)); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      // 点
+      points.forEach(function (p, pi) {
+        var px = X(p.x), py = Y(p.y);
+        ctx.beginPath(); ctx.arc(px, py, p.drag ? 6.5 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = p.drag ? (p.color || "#2f6bff") : (p.color || "#44567a"); ctx.fill();
+        if (p.drag) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke(); }
+        ctx.fillStyle = "#16213a"; ctx.font = "bold 12.5px -apple-system, PingFang SC, sans-serif";
+        ctx.fillText(p.id, px + 8, py - 7);
+      });
+      // 中点（橙色小圆点，不可拖动）
+      midpoints.forEach(function (m) {
+        var px = X(m.x), py = Y(m.y);
+        ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = m.color || "#e07a2f"; ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = "#16213a"; ctx.font = "bold 12.5px -apple-system, PingFang SC, sans-serif";
+        ctx.fillText(m.id, px + 8, py - 7);
+      });
+      ctx.restore();
+      updateReadout();
+    }
+
+    function updateReadout() {
+      readout.innerHTML = "";
+      measures.forEach(function (m) {
+        var item = measureItem(m);
+        if (!item) return;
+        var span = document.createElement("span");
+        span.innerHTML = esc(item.label) + " = <b>" + esc(item.value) + "</b>";
+        readout.appendChild(span);
+      });
+      midpoints.forEach(function (m) {
+        var s = document.createElement("span");
+        s.innerHTML = "中点 " + esc(m.id) + " = (<b>" + fmt(m.x, 2) + "</b>, <b>" + fmt(m.y, 2) + "</b>)";
+        readout.appendChild(s);
+      });
+      if (aux.length) {
+        var as = document.createElement("span");
+        as.innerHTML = "辅助线 <b>" + aux.length + "</b> 条";
+        readout.appendChild(as);
+      }
+      if (mode === "aux") {
+        var h = document.createElement("span");
+        h.textContent = pending ? "再点第二个点" : "依次点两个点画辅助线";
+        readout.appendChild(h);
+      } else if (mode === "mid") {
+        var h2 = document.createElement("span");
+        h2.textContent = pending ? "再点第二个点" : "依次点两个点取中点";
+        readout.appendChild(h2);
+      }
+    }
+
+    function resize() {
+      var r = resizeCanvas(cv.canvas, Math.max(170, Math.min(250, Math.round(window.innerHeight * 0.20))));
+      cv.w = r.w; cv.h = r.h; cv.ctx = r.ctx;
+      draw();
+    }
+
+    var dragging = null;
+    function evPos(e) {
+      var r = cv.canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (cv.w / r.width), y: (e.clientY - r.top) * (cv.h / r.height) };
+    }
+    cv.canvas.addEventListener("pointerdown", function (e) {
+      var pos = evPos(e);
+      if (mode) {
+        var hit = null, bd = 14;
+        points.concat(midpoints).forEach(function (p) {
+          var d = Math.hypot(X(p.x) - pos.x, Y(p.y) - pos.y);
+          if (d < bd) { bd = d; hit = p; }
+        });
+        if (hit) {
+          if (!pending) { pending = hit.id; }
+          else if (pending !== hit.id) {
+            if (mode === "aux") addAux(pending, hit.id);
+            else addMid(pending, hit.id);
+            pending = null;
+          }
+        } else { pending = null; }
+        draw();
+        e.preventDefault();
+        return;
+      }
+      var best = null, bd = 20;
+      points.forEach(function (p) {
+        if (!p.drag) return;
+        var d = Math.hypot(X(p.x) - pos.x, Y(p.y) - pos.y);
+        if (d < bd) { bd = d; best = p; }
+      });
+      if (best) {
+        dragging = best;
+        try { cv.canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      }
+    });
+    cv.canvas.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      var pos = evPos(e);
+      var x = Math.max(xmin, Math.min(xmax, invX(pos.x)));
+      var y = Math.max(ymin, Math.min(ymax, invY(pos.y)));
+      if (dragging.on === "x") {
+        y = 0;
+      } else if (typeof dragging.on === "string" && dragging.on.indexOf("curve:") === 0) {
+        var ci = parseInt(dragging.on.slice(6), 10);
+        var c = curves[isFinite(ci) ? ci : 0];
+        if (c && c.kind === "circle") {
+          var dx = x - num(c.cx, 0), rr = num(c.r, 1) * num(c.r, 1) - dx * dx;
+          if (rr >= 0) { var sy = Math.sqrt(rr); y = num(c.cy, 0) + (dragging.y >= num(c.cy, 0) ? sy : -sy); }
+          else { x = num(c.cx, 0) + (x >= num(c.cx, 0) ? num(c.r, 1) : -num(c.r, 1)); y = num(c.cy, 0); }
+        } else if (c) {
+          var cy = evalCurveY(c, x);
+          if (cy != null) y = Math.max(ymin, Math.min(ymax, cy));
+        }
+      }
+      dragging.x = x; dragging.y = y;
+      refreshMidpoints();
+      draw();
+      e.preventDefault();
+    });
+    function endDrag(e) { if (dragging) { dragging = null; e.preventDefault(); } }
+    cv.canvas.addEventListener("pointerup", endDrag);
+    cv.canvas.addEventListener("pointercancel", endDrag);
+    reset.addEventListener("click", function () {
+      points.forEach(function (p, i) { p.x = initial[i].x; p.y = initial[i].y; });
+      refreshMidpoints();
+      draw();
+    });
+    draw();
+    box.__geo = { points: points, X: X, Y: Y, cv: cv };
+    box.__geometry = {
+      points: points, auxLines: aux, midpoints: midpoints,
+      addAux: addAux, clearAux: function () { aux.length = 0; midpoints.length = 0; draw(); },
+      X: X, Y: Y, cv: cv
+    };
+    return { resize: resize, dispose: function () {} };
+  }
+
+  function createFunctionSlider(spec, host) {
+    var box = widgetShell(host, spec.title || "拖动滑块观察函数图像", "拖动滑块看曲线怎么变");
+    var cv = setupCanvas(box, Math.max(170, Math.min(250, Math.round(window.innerHeight * 0.20))));
+    var row = document.createElement("div");
+    row.className = "wrow";
+    box.appendChild(row);
+    var err = document.createElement("div");
+    err.className = "werr"; box.appendChild(err);
+    var xr = Array.isArray(spec.xrange) && spec.xrange.length === 2 ? spec.xrange.map(Number) : [-6, 6];
+    var yr = Array.isArray(spec.yrange) && spec.yrange.length === 2 ? spec.yrange.map(Number) : [-6, 6];
+    var xmin = num(xr[0], -6), xmax = num(xr[1], 6), ymin = num(yr[0], -6), ymax = num(yr[1], 6);
+    if (xmax - xmin < 0.5) xmax = xmin + 6;
+    if (ymax - ymin < 0.5) ymax = ymin + 6;
+    var defs = (spec.params || []).filter(function (p) { return p && /^[A-Za-z_][A-Za-z0-9_]*$/.test(String(p.name || "")) && p.name !== "x"; }).slice(0, 5).map(function (p) {
+      return { name: String(p.name), min: num(p.min, -5), max: num(p.max, 5), step: Math.abs(num(p.step, 0.1)) || 0.1, value: num(p.value, 0) };
+    });
+    var values = {};
+    defs.forEach(function (p) { values[p.name] = p.value; });
+    var fn = null;
+    try {
+      var expr = String(spec.expr || "").replace(/\^/g, "**");
+      if (!expr || !/^[0-9A-Za-z_+\-*/().,\s]+$/.test(expr)) throw new Error("表达式含不支持的字符");
+      var argNames = defs.map(function (p) { return p.name; }).concat(["x"]);
+      fn = Function.apply(null, argNames.concat(['"use strict"; return (' + expr + ');']));
+      var testVals = defs.map(function (p) { return p.value; }).concat([0]);
+      var testOut = fn.apply(null, testVals);
+      if (typeof testOut !== "number") throw new Error("表达式不是数值函数");
+    } catch (e) { fn = null; err.textContent = "互动图形暂时画不出来：" + (e && e.message ? e.message : e); }
+
+    var sliders = [];
+    defs.forEach(function (p) {
+      var lab = document.createElement("label");
+      var nm = document.createElement("span"); nm.textContent = p.name + " = ";
+      var inp = document.createElement("input");
+      inp.type = "range"; inp.min = p.min; inp.max = p.max; inp.step = p.step; inp.value = p.value;
+      inp.dataset.param = p.name;
+      var out = document.createElement("b"); out.textContent = fmt(p.value, 2);
+      lab.appendChild(nm); lab.appendChild(inp); lab.appendChild(out);
+      row.appendChild(lab);
+      sliders.push({ inp: inp, out: out, def: p });
+      inp.addEventListener("input", function () {
+        var v = Number(inp.value); values[p.name] = v; out.textContent = fmt(v, 2);
+        draw();
+      });
+    });
+    var reset = document.createElement("button");
+    reset.className = "wreset"; reset.textContent = "复位";
+    row.appendChild(reset);
+    reset.addEventListener("click", function () {
+      sliders.forEach(function (sl) { sl.inp.value = sl.def.value; values[sl.def.name] = sl.def.value; sl.out.textContent = fmt(sl.def.value, 2); });
+      draw();
+    });
+
+    var geom = { left: 26, top: 8, w: 100, h: 100 };
+    function computeMap(w, h) {
+      geom.left = 30; geom.top = 8; geom.w = Math.max(40, w - 38); geom.h = Math.max(40, h - 18);
+    }
+    function X(x, w) { return geom.left + (x - xmin) / (xmax - xmin) * geom.w; }
+    function Y(y) { return geom.top + (ymax - y) / (ymax - ymin) * geom.h; }
+
+    function draw() {
+      var ctx = cv.ctx, w = cv.w, h = cv.h;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+      computeMap(w, h);
+      var Xf = function (x) { return X(x, w); };
+      drawAxes(ctx, geom, Xf, Y, xmin, xmax, ymin, ymax);
+      if (!fn) return;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(geom.left, geom.top, geom.w, geom.h); ctx.clip();
+      ctx.strokeStyle = "#2f6bff"; ctx.lineWidth = 2; ctx.beginPath();
+      var started = false, prevY = null;
+      var N = 360;
+      for (var i = 0; i <= N; i++) {
+        var x = xmin + (xmax - xmin) * i / N;
+        var y;
+        try {
+          var args = defs.map(function (p) { return values[p.name]; }).concat([x]);
+          y = fn.apply(null, args);
+        } catch (e) { y = NaN; }
+        if (typeof y !== "number" || !isFinite(y)) { started = false; prevY = null; continue; }
+        if (prevY !== null && Math.abs(y - prevY) > (ymax - ymin) * 3) started = false;
+        var px = Xf(x), py = Y(y);
+        py = Math.max(geom.top - 2000, Math.min(geom.top + geom.h + 2000, py));
+        if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+        prevY = y;
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    function resize() {
+      var r = resizeCanvas(cv.canvas, Math.max(170, Math.min(250, Math.round(window.innerHeight * 0.20))));
+      cv.w = r.w; cv.h = r.h; cv.ctx = r.ctx;
+      draw();
+    }
+    draw();
+    return { resize: resize, dispose: function () {} };
+  }
+
+
+  // ===================== 数轴组件（不等式解集 / 动点检验） =====================
+  function createNumberLine(spec, host) {
+    var box = widgetShell(host, spec.title || "拖动数轴上的点检验解集", "拖住橙色点，看它落没落在解集里");
+    var cv = setupCanvas(box, Math.max(80, Math.min(112, Math.round(window.innerHeight * 0.12))));
+    var readout = document.createElement("div");
+    readout.className = "wreadout";
+    box.appendChild(readout);
+    var row = document.createElement("div");
+    row.className = "wrow";
+    var reset = document.createElement("button");
+    reset.className = "wreset"; reset.textContent = "复位";
+    row.appendChild(reset);
+    box.appendChild(row);
+
+    var xmin = num(spec.min, -4), xmax = num(spec.max, 4);
+    if (xmax - xmin < 0.5) xmax = xmin + 8;
+    var tick = Math.abs(num(spec.tick, 1)) || 1;
+    var intervals = (spec.intervals || []).filter(function (it) { return Array.isArray(it) && it.length >= 2; }).map(function (it) {
+      var a = Math.min(num(it[0], 0), num(it[1], 0)), b = Math.max(num(it[0], 0), num(it[1], 0));
+      return { a: a, b: b, openA: !!it[2], openB: !!it[3] };
+    });
+    var pts = (spec.points || []).filter(function (p) { return p && isFinite(Number(p.x)); }).slice(0, 3).map(function (p, i) {
+      var x0 = Math.max(xmin, Math.min(xmax, num(p.x, 0)));
+      return { x: x0, x0: x0, label: String(p.label || ("x" + (i || ""))), drag: p.drag !== false };
+    });
+    if (!pts.length) pts.push({ x: Math.max(xmin, Math.min(xmax, 0)), x0: Math.max(xmin, Math.min(xmax, 0)), label: "x", drag: true });
+
+    var pad = 30, axisY = 38;
+    function X(x, w) { return pad + (x - xmin) / (xmax - xmin) * Math.max(40, w - 2 * pad); }
+    function fromX(px, w) { return xmin + (Math.max(pad, Math.min(w - pad, px)) - pad) / Math.max(40, w - 2 * pad) * (xmax - xmin); }
+    function inSet(x) {
+      for (var i = 0; i < intervals.length; i++) {
+        var it = intervals[i];
+        var okA = it.openA ? x > it.a : x >= it.a;
+        var okB = it.openB ? x < it.b : x <= it.b;
+        if (okA && okB) return true;
+      }
+      return false;
+    }
+    function fmtX(v) { var s = v.toFixed(2); return s.replace(/0+$/, "").replace(/\.$/, ""); }
+    function updateReadout() {
+      var parts = [];
+      pts.forEach(function (p) {
+        if (intervals.length) {
+          var yes = inSet(p.x);
+          parts.push("<span>" + esc(p.label) + " = <b>" + fmtX(p.x) + "</b> · " +
+                     (yes ? "在解集内 ✓" : "不在解集内 ✗") + "</span>");
+        } else {
+          parts.push("<span>" + esc(p.label) + " = <b>" + fmtX(p.x) + "</b></span>");
+        }
+      });
+      if (spec.note) parts.push("<span>" + esc(String(spec.note)) + "</span>");
+      readout.innerHTML = parts.join("");
+    }
+    var drag = null;
+    function draw() {
+      var ctx = cv.ctx, w = cv.w, h = cv.h, y = Math.min(axisY, h - 18);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      // 数轴主线与箭头
+      ctx.strokeStyle = "#46587a"; ctx.fillStyle = "#46587a"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(pad - 12, y); ctx.lineTo(w - pad + 12, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w - pad + 12, y); ctx.lineTo(w - pad + 3, y - 5); ctx.lineTo(w - pad + 3, y + 5); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(pad - 12, y); ctx.lineTo(pad - 3, y - 5); ctx.lineTo(pad - 3, y + 5); ctx.closePath(); ctx.fill();
+      // 刻度
+      ctx.font = "11px -apple-system, PingFang SC, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#6d7c96";
+      var first = Math.ceil(xmin / tick) * tick;
+      for (var x = first; x <= xmax + 1e-9; x += tick) {
+        var px = X(x, w);
+        ctx.strokeStyle = "#b8c4d8"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(px, y - 5); ctx.lineTo(px, y + 5); ctx.stroke();
+        if (Math.abs(x) < 1e-9) ctx.fillText("0", px, y + 18);
+      }
+      // 解集区间：蓝色粗带 + 端点
+      intervals.forEach(function (it) {
+        var x1 = X(Math.max(xmin, it.a), w), x2 = X(Math.min(xmax, it.b), w);
+        ctx.fillStyle = "rgba(47,107,255,.16)";
+        ctx.fillRect(x1, y - 12, Math.max(0, x2 - x1), 24);
+        ctx.strokeStyle = "#2f6bff"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#2f6bff"; ctx.lineWidth = 2;
+        [it.a, it.b].forEach(function (v, idx) {
+          if (v < xmin - 1e-9 || v > xmax + 1e-9) return;
+          var cx = X(v, w), open = idx === 0 ? it.openA : it.openB;
+          ctx.beginPath(); ctx.arc(cx, y, 4.5, 0, Math.PI * 2);
+          if (open) ctx.fillStyle = "#ffffff"; else ctx.fillStyle = "#2f6bff";
+          ctx.fill(); ctx.stroke();
+        });
+      });
+      // 可拖动点（橙色）
+      pts.forEach(function (p) {
+        var px = X(p.x, w);
+        ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px, y, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#b45309"; ctx.font = "700 12px -apple-system, PingFang SC, sans-serif";
+        ctx.fillText(p.label, px, y - 14);
+      });
+      ctx.restore();
+      cv.canvas.style.cursor = drag ? "grabbing" : "grab";
+      updateReadout();
+    }
+    function localX(ev) {
+      var r = cv.canvas.getBoundingClientRect();
+      return ev.clientX - r.left;
+    }
+    function nearest(py, px) {
+      var y = Math.min(axisY, cv.h - 18);
+      var best = null, bd = 1e9;
+      pts.forEach(function (p) {
+        if (!p.drag) return;
+        var d = Math.abs(X(p.x, cv.w) - px) + Math.abs(y - py);
+        if (d < bd) { bd = d; best = p; }
+      });
+      return best;
+    }
+    cv.canvas.addEventListener("pointerdown", function (ev) {
+      var r = cv.canvas.getBoundingClientRect();
+      var p = nearest(ev.clientY - r.top, ev.clientX - r.left);
+      if (!p) return;
+      drag = p;
+      try { cv.canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      draw();
+    });
+    cv.canvas.addEventListener("pointermove", function (ev) {
+      if (!drag) return;
+      drag.x = Math.round(fromX(localX(ev), cv.w) * 100) / 100;
+      drag.x = Math.max(xmin, Math.min(xmax, drag.x));
+      draw();
+    });
+    function endDrag() { drag = null; draw(); }
+    cv.canvas.addEventListener("pointerup", endDrag);
+    cv.canvas.addEventListener("pointercancel", endDrag);
+    reset.addEventListener("click", function () {
+      pts.forEach(function (p) { p.x = p.x0; });
+      drag = null; draw();
+    });
+    function resize() {
+      var r = resizeCanvas(cv.canvas, Math.max(80, Math.min(112, Math.round(window.innerHeight * 0.12))));
+      cv.w = r.w; cv.h = r.h; cv.ctx = r.ctx;
+      draw();
+    }
+    draw();
+    box.__numberLine = { points: pts, X: function (x) { return X(x, cv.w); }, y: function () { return Math.min(axisY, cv.h - 18); }, cv: cv };
+    return { resize: resize, dispose: function () {} };
+  }
+
+  // ===================== 步骤图组件（解题流程 / 分类讨论，可点选高亮） =====================
+  function createFlowchart(spec, host) {
+    var box = widgetShell(host, spec.title || "解题步骤", "点每一步看重点");
+    var wrap = document.createElement("div");
+    wrap.className = "flowwrap";
+    box.appendChild(wrap);
+    var readout = document.createElement("div");
+    readout.className = "wreadout";
+    box.appendChild(readout);
+    var colors = ["#2f6bff", "#e07a2f", "#2fbf71", "#8b5cf6", "#e0556b", "#0ea5a4"];
+    var steps = (spec.steps || []).filter(function (st) { return st && (st.title || st.detail || st.formula); }).slice(0, 6);
+    var cards = [];
+    function activate(idx) {
+      cards.forEach(function (c, i) { c.classList.toggle("active", i === idx); });
+      var st = steps[idx];
+      if (st) readout.innerHTML = "<span>当前重点：<b>第 " + (idx + 1) + " 步</b> · " + esc(String(st.title || "")) + "</span>";
+    }
+    steps.forEach(function (st, i) {
+      var card = document.createElement("div");
+      card.className = "fstep";
+      card.style.setProperty("--fc", colors[i % colors.length]);
+      card.dataset.step = String(i);
+      var h = document.createElement("div"); h.className = "fh";
+      var numEl = document.createElement("span"); numEl.className = "flow-num"; numEl.textContent = String(i + 1);
+      h.appendChild(numEl);
+      var titleSpan = document.createElement("span"); titleSpan.textContent = String(st.title || ("第 " + (i + 1) + " 步"));
+      h.appendChild(titleSpan); card.appendChild(h);
+      if (st.detail) {
+        var d = document.createElement("div"); d.className = "fd"; d.textContent = String(st.detail); card.appendChild(d);
+      }
+      if (st.formula) {
+        var f = document.createElement("div"); f.className = "ff";
+        var raw = String(st.formula).trim();
+        f.textContent = (raw.indexOf("$") >= 0 || raw.indexOf("\\(") >= 0) ? raw : ("$" + raw + "$");
+        card.appendChild(f);
+      }
+      card.addEventListener("click", function () { activate(i); });
+      wrap.appendChild(card);
+      cards.push(card);
+    });
+    try {
+      cards.forEach(function (c) { renderMath(c); });
+      markFormulaLines(wrap);
+    } catch (e) {}
+    var initial = Math.max(0, Math.min(steps.length - 1, Math.round(num(spec.highlight, 0))));
+    if (steps.length) activate(initial); else readout.innerHTML = "<span>步骤数据为空</span>";
+    return { resize: function () {}, dispose: function () {} };
+  }
+
+
+  // ===================== 函数图像组件（任意函数曲线 / 点 / 渐近线，可平移缩放拖点） =====================
+  function compileGraphExpr(raw) {
+    var s = String(raw == null ? "" : raw).trim();
+    s = s.replace(/^\s*(?:y|f\s*\(\s*x\s*\)|g\s*\(\s*x\s*\))\s*=\s*/i, "");
+    s = s.replace(/\\left|\\right|\\,|\\;|\\!|\\quad|\\qquad/g, "");
+    s = s.replace(/\\cdot|\\times/g, "*").replace(/\\div/g, "/").replace(/\\pi/g, "pi");
+    for (var k = 0; k < 4; k++) {
+      s = s.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "(($1)/($2))");
+      s = s.replace(/\\frac\s*([0-9A-Za-z])\s*([0-9A-Za-z])/g, "(($1)/($2))");
+    }
+    s = s.replace(/\\sqrt\s*\{([^{}]*)\}/g, "sqrt($1)").replace(/\\sqrt\s*([0-9A-Za-z])/g, "sqrt($1)");
+    s = s.replace(/\\ln/g, "ln").replace(/\\log/g, "log").replace(/\\sin/g, "sin").replace(/\\cos/g, "cos").replace(/\\tan/g, "tan").replace(/\\exp/g, "exp");
+    s = s.replace(/\\[a-zA-Z]+/g, "");
+    s = s.replace(/\^\{/g, "^(").replace(/\}/g, ")").replace(/\{/g, "(");
+    s = s.replace(/[×·]/g, "*").replace(/÷/g, "/").replace(/[−–—]/g, "-").replace(/π/g, "pi").replace(/²/g, "^2").replace(/³/g, "^3");
+    s = s.replace(/\s+/g, "");
+    if (!s) throw new Error("函数式为空");
+    if (!/^[0-9A-Za-z_+\-*/().,^]+$/.test(s)) throw new Error("函数式含不支持的字符");
+    var toks = [], i = 0;
+    while (i < s.length) {
+      var ch = s[i];
+      if (/[0-9.]/.test(ch)) {
+        var m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+        if (!m) throw new Error("数字格式不对");
+        toks.push({ t: "num", v: parseFloat(m[0]) }); i += m[0].length; continue;
+      }
+      if (/[A-Za-z_]/.test(ch)) {
+        var m2 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(s.slice(i));
+        toks.push({ t: "id", v: m2[0] }); i += m2[0].length; continue;
+      }
+      if ("+-*/^(),".indexOf(ch) >= 0) { toks.push({ t: "op", v: ch }); i++; continue; }
+      throw new Error("函数式含不支持的字符：" + ch);
+    }
+    var pos = 0;
+    function peek() { return toks[pos] || null; }
+    function eat(v) { var tk = peek(); if (!tk || tk.v !== v) throw new Error("函数式括号或符号不配对"); pos++; return tk; }
+    var FUNCS = {
+      sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
+      sqrt: Math.sqrt, abs: Math.abs, ln: Math.log, log: function (x) { return Math.log(x) / Math.LN10; },
+      lg: function (x) { return Math.log(x) / Math.LN10; }, log2: function (x) { return Math.log(x) / Math.LN2; },
+      exp: Math.exp, floor: Math.floor, ceil: Math.ceil, sign: Math.sign || function (x) { return x > 0 ? 1 : (x < 0 ? -1 : 0); }
+    };
+    var CONSTS = { pi: Math.PI, e: Math.E };
+    function startsPrimary(tk) { return tk && (tk.t === "num" || tk.t === "id" || (tk.t === "op" && tk.v === "(")); }
+    function parseExpr() {
+      var left = parseTerm();
+      while (peek() && peek().t === "op" && (peek().v === "+" || peek().v === "-")) {
+        var op = toks[pos++].v; var right = parseTerm();
+        left = op === "+" ? (function (l, r) { return function (x) { return l(x) + r(x); }; })(left, right)
+                          : (function (l, r) { return function (x) { return l(x) - r(x); }; })(left, right);
+      }
+      return left;
+    }
+    function parseTerm() {
+      var left = parseUnary();
+      while (true) {
+        var tk = peek();
+        if (tk && tk.t === "op" && (tk.v === "*" || tk.v === "/")) {
+          var op = toks[pos++].v; var right = parseUnary();
+          left = op === "*" ? (function (l, r) { return function (x) { return l(x) * r(x); }; })(left, right)
+                            : (function (l, r) { return function (x) { return l(x) / r(x); }; })(left, right);
+        } else if (startsPrimary(tk)) {
+          var right2 = parseUnary();
+          left = (function (l, r) { return function (x) { return l(x) * r(x); }; })(left, right2);
+        } else break;
+      }
+      return left;
+    }
+    function parseUnary() {
+      var tk = peek();
+      if (tk && tk.t === "op" && (tk.v === "-" || tk.v === "+")) {
+        pos++;
+        var inner = parseUnary();
+        return tk.v === "-" ? function (x) { return -inner(x); } : inner;
+      }
+      return parsePower();
+    }
+    function parsePower() {
+      var base = parsePrimary();
+      if (peek() && peek().t === "op" && peek().v === "^") {
+        pos++;
+        var exp = parseUnary();
+        return function (x) { return Math.pow(base(x), exp(x)); };
+      }
+      return base;
+    }
+    function parsePrimary() {
+      var tk = peek();
+      if (!tk) throw new Error("函数式不完整");
+      if (tk.t === "num") { pos++; var v = tk.v; return function () { return v; }; }
+      if (tk.t === "id") {
+        pos++;
+        var name = tk.v;
+        if (peek() && peek().t === "op" && peek().v === "(") {
+          eat("(");
+          var args = [];
+          if (!(peek() && peek().v === ")")) {
+            args.push(parseExpr());
+            while (peek() && peek().t === "op" && peek().v === ",") { pos++; args.push(parseExpr()); }
+          }
+          eat(")");
+          if (name === "x") {
+            if (args.length !== 1) throw new Error("x(...) 不是函数");
+            return args[0];
+          }
+          var fn = FUNCS[name];
+          if (!fn) throw new Error("不支持的函数名：" + name);
+          return (function (f, as) { return function (x) { var vs = as.map(function (a) { return a(x); }); return f.apply(null, vs); }; })(fn, args);
+        }
+        if (name === "x") return function (x) { return x; };
+        if (Object.prototype.hasOwnProperty.call(CONSTS, name)) { var cv = CONSTS[name]; return function () { return cv; }; }
+        throw new Error("不认识的符号：" + name + "（自变量请写 x）");
+      }
+      if (tk.t === "op" && tk.v === "(") {
+        pos++; var inner = parseExpr(); eat(")"); return inner;
+      }
+      throw new Error("函数式写法不对");
+    }
+    var f = parseExpr();
+    if (pos < toks.length) throw new Error("函数式有多余内容");
+    var out = function (x) { try { var y = f(x); return typeof y === "number" && isFinite(y) ? y : NaN; } catch (e) { return NaN; } };
+    out.source = s;
+    return out;
+  }
+
+  function createFunctionGraph(spec, host) {
+    var box = widgetShell(host, spec.title || "函数图像", "拖动平移 · 滚轮缩放 · 双击复位");
+    var cv = setupCanvas(box, Math.max(190, Math.min(290, Math.round(window.innerHeight * 0.24))));
+    var readout = document.createElement("div");
+    readout.className = "wreadout";
+    box.appendChild(readout);
+    var row = document.createElement("div");
+    row.className = "wrow";
+    var reset = document.createElement("button");
+    reset.className = "wreset"; reset.textContent = "复位";
+    row.appendChild(reset);
+    box.appendChild(row);
+    var err = document.createElement("div");
+    err.className = "werr"; box.appendChild(err);
+
+    var colors = ["#2f6bff", "#e07a2f", "#8b5cf6", "#2fbf71", "#e0556b"];
+    var rawFns = Array.isArray(spec.functions) ? spec.functions.slice(0, 4) : [];
+    if (!rawFns.length && spec.expr) rawFns = [{ expr: spec.expr, label: spec.label }];
+    var fns = [], errs = [];
+    rawFns.forEach(function (it, i) {
+      var raw = (it && typeof it === "object") ? (it.expr != null ? it.expr : it.formula) : it;
+      var label = (it && typeof it === "object" && it.label) ? String(it.label) : null;
+      var color = (it && typeof it === "object" && it.color) ? String(it.color) : colors[fns.length % colors.length];
+      try {
+        var fn = compileGraphExpr(raw);
+        fns.push({ fn: fn, raw: fn.source, label: label || ("y = " + fn.source), color: color, dashed: !!(it && it.dashed) });
+      } catch (e) { errs.push(String((e && e.message) || e) + "（原式：" + String(raw) + "）"); }
+    });
+    if (errs.length) err.textContent = "函数式解析失败：" + errs.join("；");
+    if (!fns.length && errs.length) {
+      readout.textContent = "没有可画的函数式";
+    }
+
+    var xr = Array.isArray(spec.xrange) ? spec.xrange : (spec.xmin != null && spec.xmax != null ? [spec.xmin, spec.xmax] : null);
+    var yr = Array.isArray(spec.yrange) ? spec.yrange : (spec.ymin != null && spec.ymax != null ? [spec.ymin, spec.ymax] : null);
+    var hasX = !!xr && isFinite(Number(xr[0])) && isFinite(Number(xr[1])) && Math.abs(Number(xr[1]) - Number(xr[0])) >= 0.5;
+    var xmin0 = hasX ? Number(xr[0]) : -4, xmax0 = hasX ? Number(xr[1]) : 6;
+    if (!hasX) {
+      fns.forEach(function (f) {
+        if (f.raw.indexOf("ln") >= 0 || f.raw.indexOf("log") >= 0 || f.raw.indexOf("sqrt") >= 0) { xmin0 = 0.05; xmax0 = 10; }
+      });
+    }
+    var hasY = !!yr && isFinite(Number(yr[0])) && isFinite(Number(yr[1])) && Math.abs(Number(yr[1]) - Number(yr[0])) >= 0.5;
+
+    var lines = (spec.lines || spec.asymptotes || []).filter(function (l) { return l && (isFinite(Number(l.x)) || isFinite(Number(l.y))); }).slice(0, 6).map(function (l) {
+      return { x: l.x != null && isFinite(Number(l.x)) ? Number(l.x) : null, y: l.y != null && isFinite(Number(l.y)) ? Number(l.y) : null,
+               label: String(l.label || ""), color: l.color || "#9aa7bd", dashed: l.dashed !== false };
+    });
+    var pts = (spec.points || []).filter(function (p) { return p && isFinite(Number(p.x)); }).slice(0, 6).map(function (p, i) {
+      var x = Number(p.x), y = (p.y != null && p.y !== "" && isFinite(Number(p.y))) ? Number(p.y) : NaN;
+      if (!isFinite(y) && fns.length) y = fns[0].fn(x);
+      var onCurve = (p.y == null || p.y === "") && fns.length > 0;
+      return { x: x, y: isFinite(y) ? y : 0, x0: x, y0: isFinite(y) ? y : 0,
+               label: String(p.label || ""), color: p.color || "#f59e0b",
+               drag: p.drag === true || (p.drag === undefined && onCurve) };
+    }).filter(function (p) { return isFinite(p.x) && isFinite(p.y); });
+    if (pts.length && fns.length && !hasX) {
+      var xs = pts.map(function (p) { return p.x; });
+      xmin0 = Math.min(xmin0, Math.min.apply(null, xs) - 1);
+      xmax0 = Math.max(xmax0, Math.max.apply(null, xs) + 1);
+    }
+
+    var ymin0, ymax0;
+    if (hasY) { ymin0 = Number(yr[0]); ymax0 = Number(yr[1]); }
+    else {
+      var ys = [];
+      fns.forEach(function (f) {
+        for (var i = 0; i <= 240; i++) {
+          var xv = xmin0 + (xmax0 - xmin0) * i / 240;
+          var yv = f.fn(xv);
+          if (isFinite(yv) && Math.abs(yv) < 1e4) ys.push(yv);
+        }
+      });
+      lines.forEach(function (l) { if (l.y != null && Math.abs(l.y) < 1e4) ys.push(l.y); });
+      pts.forEach(function (p) { if (Math.abs(p.y) < 1e4) ys.push(p.y); });
+      if (ys.length) {
+        ys.sort(function (a, b) { return a - b; });
+        var lo = ys[0], hi = ys[ys.length - 1];
+        if (hi - lo < 0.5) { hi = lo + 1; }
+        if (ys.length > 30) { lo = ys[Math.floor(ys.length * 0.02)]; hi = ys[Math.floor(ys.length * 0.98)]; }
+        var pad = (hi - lo) * 0.15;
+        ymin0 = lo - pad; ymax0 = hi + pad;
+      } else { ymin0 = -4; ymax0 = 6; }
+    }
+    if (ymax0 - ymin0 < 0.5) ymax0 = ymin0 + 2;
+
+    var view = { xmin: xmin0, xmax: xmax0, ymin: ymin0, ymax: ymax0 };
+    var init = { xmin: xmin0, xmax: xmax0, ymin: ymin0, ymax: ymax0 };
+    var padL = 42, padR = 16, padT = 10, padB = 24;
+    var dragPt = null, pan = null;
+    function geom() { return { left: padL, top: padT, w: Math.max(40, cv.w - padL - padR), h: Math.max(40, cv.h - padT - padB) }; }
+    function X(x) { var g = geom(); return g.left + (x - view.xmin) / (view.xmax - view.xmin) * g.w; }
+    function Y(y) { var g = geom(); return g.top + (view.ymax - y) / (view.ymax - view.ymin) * g.h; }
+    function invX(px) { var g = geom(); return view.xmin + (px - g.left) / g.w * (view.xmax - view.xmin); }
+    function invY(py) { var g = geom(); return view.ymax - (py - g.top) / g.h * (view.ymax - view.ymin); }
+    function niceStep(range) {
+      var raw = Math.abs(range) / 7;
+      if (!(raw > 0)) return 1;
+      var p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+      var n = raw / p;
+      return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+    }
+    function fmtTick(v, step) {
+      var d = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+      var s = v.toFixed(d);
+      return s.replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
+    }
+    function fmtNum(v) { var s = (Math.round(v * 100) / 100).toFixed(2); return s.replace(/\.00$/, "").replace(/(\.\d)0$/, "$1"); }
+    function updateReadout() {
+      var parts = [];
+      if (pts.length) {
+        pts.forEach(function (p) {
+          var nm = (p.label && !/^[（(].*[）)]$/.test(p.label)) ? esc(p.label) + "：" : "";
+          parts.push("<span>" + nm + "点 (<b>" + fmtNum(p.x) + "</b>, <b>" + fmtNum(p.y) + "</b>)" + (p.drag ? " · 可拖动" : "") + "</span>");
+        });
+      }
+      parts.push("<span>拖动平移 · 滚轮缩放 · 双击复位</span>");
+      if (spec.note) parts.push("<span>" + esc(String(spec.note)) + "</span>");
+      readout.innerHTML = parts.join("");
+    }
+    function draw() {
+      var ctx = cv.ctx, w = cv.w, h = cv.h, g = geom();
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+      var sx = niceStep(view.xmax - view.xmin), sy = niceStep(view.ymax - view.ymin);
+      ctx.save();
+      ctx.font = "10px -apple-system, PingFang SC, sans-serif";
+      ctx.lineWidth = 1;
+      var gx = Math.ceil(view.xmin / sx) * sx;
+      for (var i = 0; gx <= view.xmax + sx * 1e-6 && i < 80; gx += sx, i++) {
+        var px = X(gx);
+        ctx.strokeStyle = Math.abs(gx) < sx * 1e-6 ? "#c3ccdc" : "#eef2fa";
+        ctx.beginPath(); ctx.moveTo(px, g.top); ctx.lineTo(px, g.top + g.h); ctx.stroke();
+        if (Math.abs(gx) > sx * 1e-6) { ctx.fillStyle = "#8b99b3"; ctx.textAlign = "center"; ctx.fillText(fmtTick(gx, sx), px, g.top + g.h + 15); }
+      }
+      var gy = Math.ceil(view.ymin / sy) * sy;
+      for (var j = 0; gy <= view.ymax + sy * 1e-6 && j < 80; gy += sy, j++) {
+        var py = Y(gy);
+        ctx.strokeStyle = Math.abs(gy) < sy * 1e-6 ? "#c3ccdc" : "#eef2fa";
+        ctx.beginPath(); ctx.moveTo(g.left, py); ctx.lineTo(g.left + g.w, py); ctx.stroke();
+        if (Math.abs(gy) > sy * 1e-6) { ctx.fillStyle = "#8b99b3"; ctx.textAlign = "right"; ctx.fillText(fmtTick(gy, sy), g.left - 5, py + 3); }
+      }
+      // axes
+      ctx.strokeStyle = "#6d7c96"; ctx.lineWidth = 1.4;
+      if (view.ymin <= 0 && view.ymax >= 0) { ctx.beginPath(); ctx.moveTo(g.left, Y(0)); ctx.lineTo(g.left + g.w, Y(0)); ctx.stroke(); }
+      if (view.xmin <= 0 && view.xmax >= 0) { ctx.beginPath(); ctx.moveTo(X(0), g.top); ctx.lineTo(X(0), g.top + g.h); ctx.stroke(); }
+      ctx.fillStyle = "#6d7c96"; ctx.font = "11px -apple-system, PingFang SC, sans-serif";
+      ctx.textAlign = "right"; ctx.fillText("x", g.left + g.w - 2, (view.ymin <= 0 && view.ymax >= 0 ? Y(0) : g.top + g.h) - 4);
+      ctx.textAlign = "left"; ctx.fillText("y", (view.xmin <= 0 && view.xmax >= 0 ? X(0) : g.left) + 4, g.top + 10);
+      if (view.xmin <= 0 && view.xmax >= 0 && view.ymin <= 0 && view.ymax >= 0) { ctx.textAlign = "right"; ctx.fillText("O", X(0) - 3, Y(0) + 12); }
+      // asymptotes / reference lines
+      (function () {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(g.left, g.top, g.w, g.h); ctx.clip();
+        lines.forEach(function (l) {
+          ctx.save(); ctx.strokeStyle = l.color; ctx.lineWidth = 1.3; ctx.setLineDash(l.dashed ? [5, 5] : []);
+          if (l.y != null) { ctx.beginPath(); ctx.moveTo(g.left, Y(l.y)); ctx.lineTo(g.left + g.w, Y(l.y)); ctx.stroke(); }
+          if (l.x != null) { ctx.beginPath(); ctx.moveTo(X(l.x), g.top); ctx.lineTo(X(l.x), g.top + g.h); ctx.stroke(); }
+          ctx.restore();
+          ctx.fillStyle = l.color; ctx.font = "10px -apple-system, PingFang SC, sans-serif";
+          if (l.label) {
+            if (l.y != null) { ctx.textAlign = "right"; ctx.fillText(l.label, g.left + g.w - 4, Math.max(g.top + 11, Math.min(g.top + g.h - 4, Y(l.y) - 4))); }
+            else if (l.x != null) { ctx.textAlign = "left"; ctx.fillText(l.label, Math.max(g.left + 3, Math.min(g.left + g.w - 60, X(l.x) + 4)), g.top + 22); }
+          }
+        });
+        // functions
+        fns.forEach(function (f) {
+          ctx.save();
+          ctx.strokeStyle = f.color; ctx.lineWidth = 2.2; ctx.setLineDash(f.dashed ? [6, 4] : []);
+          ctx.beginPath();
+          var N = 700, started = false, prevY = null;
+          for (var i = 0; i <= N; i++) {
+            var xv = view.xmin + (view.xmax - view.xmin) * i / N;
+            var yv = f.fn(xv);
+            if (!isFinite(yv)) { started = false; prevY = null; continue; }
+            if (prevY !== null && Math.abs(yv - prevY) > (view.ymax - view.ymin) * 5) started = false;
+            var cxp = X(xv), cyp = Math.max(g.top - 3000, Math.min(g.top + g.h + 3000, Y(yv)));
+            if (!started) { ctx.moveTo(cxp, cyp); started = true; } else ctx.lineTo(cxp, cyp);
+            prevY = yv;
+          }
+          ctx.stroke(); ctx.restore();
+        });
+        // points
+        pts.forEach(function (p) {
+          var cxp = X(p.x), cyp = Y(p.y);
+          ctx.fillStyle = p.color; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cxp, cyp, p.drag ? 7 : 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (p.label) {
+            ctx.font = "700 12px -apple-system, PingFang SC, sans-serif"; ctx.textAlign = "left";
+            var tx = cxp + 10, ty = cyp - 10;
+            ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.strokeText(p.label, tx, ty);
+            ctx.fillStyle = p.color; ctx.fillText(p.label, tx, ty);
+          }
+        });
+        ctx.restore();
+      })();
+      // legend（最多 3 条曲线，放在图内左上角）
+      if (fns.length) {
+        ctx.save();
+        ctx.font = "11px -apple-system, PingFang SC, sans-serif"; ctx.textAlign = "left";
+        var lx = g.left + 6, ly = g.top + 8;
+        fns.slice(0, 3).forEach(function (f, idx) {
+          var yy = ly + idx * 15;
+          ctx.strokeStyle = f.color; ctx.lineWidth = 2.4; ctx.setLineDash(f.dashed ? [5, 3] : []);
+          ctx.beginPath(); ctx.moveTo(lx, yy + 4); ctx.lineTo(lx + 18, yy + 4); ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = "#46587a"; ctx.fillText(f.label, lx + 23, yy + 8);
+        });
+        ctx.restore();
+      }
+      updateReadout();
+    }
+    function localPos(ev) { var r = cv.canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+    cv.canvas.addEventListener("pointerdown", function (ev) {
+      var pos = localPos(ev);
+      var best = null, bd = 16;
+      pts.forEach(function (p) { if (!p.drag) return; var d = Math.hypot(X(p.x) - pos.x, Y(p.y) - pos.y); if (d < bd) { bd = d; best = p; } });
+      if (best) { dragPt = best; }
+      else { pan = { cx: pos.x, cy: pos.y, v: { xmin: view.xmin, xmax: view.xmax, ymin: view.ymin, ymax: view.ymax } }; }
+      try { cv.canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      cv.canvas.style.cursor = "grabbing";
+      ev.preventDefault();
+    });
+    cv.canvas.addEventListener("pointermove", function (ev) {
+      if (dragPt) {
+        var pos = localPos(ev);
+        var x = Math.max(view.xmin, Math.min(view.xmax, invX(pos.x)));
+        var y = fns.length ? fns[0].fn(x) : invY(pos.y);
+        if (isFinite(y)) { dragPt.x = x; dragPt.y = y; draw(); }
+        ev.preventDefault();
+        return;
+      }
+      if (pan) {
+        var pos2 = localPos(ev);
+        var g = geom();
+        var dx = (pos2.x - pan.cx) / g.w * (pan.v.xmax - pan.v.xmin);
+        var dy = (pos2.y - pan.cy) / g.h * (pan.v.ymax - pan.v.ymin);
+        view.xmin = pan.v.xmin - dx; view.xmax = pan.v.xmax - dx;
+        view.ymin = pan.v.ymin + dy; view.ymax = pan.v.ymax + dy;
+        draw(); ev.preventDefault();
+      }
+    });
+    function endPtr() { dragPt = null; pan = null; cv.canvas.style.cursor = "grab"; }
+    cv.canvas.addEventListener("pointerup", endPtr);
+    cv.canvas.addEventListener("pointercancel", endPtr);
+    cv.canvas.addEventListener("wheel", function (ev) {
+      ev.preventDefault();
+      var pos = localPos(ev);
+      var g = geom();
+      var px = g.left + (pos.x - g.left) / g.w * (view.xmax - view.xmin) + view.xmin;
+      var py = view.ymax - (pos.y - g.top) / g.h * (view.ymax - view.ymin);
+      var f = ev.deltaY > 0 ? 1.12 : 1 / 1.12;
+      var nx = (view.xmax - view.xmin) * f, ny = (view.ymax - view.ymin) * f;
+      if (nx < 0.2 || nx > 500 || ny < 0.2 || ny > 500) return;
+      var rx = (px - view.xmin) / (view.xmax - view.xmin), ry = (view.ymax - py) / (view.ymax - view.ymin);
+      view.xmin = px - rx * nx; view.xmax = view.xmin + nx;
+      view.ymax = py + ry * ny; view.ymin = view.ymax - ny;
+      draw();
+    }, { passive: false });
+    cv.canvas.addEventListener("dblclick", function () { resetView(); });
+    function resetView() {
+      view.xmin = init.xmin; view.xmax = init.xmax; view.ymin = init.ymin; view.ymax = init.ymax;
+      pts.forEach(function (p) { p.x = p.x0; p.y = p.y0; });
+      draw();
+    }
+    reset.addEventListener("click", resetView);
+    function resize() {
+      var r = resizeCanvas(cv.canvas, Math.max(190, Math.min(290, Math.round(window.innerHeight * 0.24))));
+      cv.w = r.w; cv.h = r.h; cv.ctx = r.ctx;
+      draw();
+    }
+    cv.canvas.style.cursor = "grab";
+    draw();
+    box.__graph = { spec: spec, fns: fns, pts: pts, view: function () { return view; }, X: X, Y: Y,
+                    evalAt: function (i, x) { return fns[i] ? fns[i].fn(x) : NaN; }, reset: resetView, redraw: draw,
+                    zoom: function (f) { var dx = (view.xmax - view.xmin) * f, dy = (view.ymax - view.ymin) * f; var cx = (view.xmin + view.xmax) / 2, cy = (view.ymin + view.ymax) / 2; view.xmin = cx - dx / 2; view.xmax = cx + dx / 2; view.ymin = cy - dy / 2; view.ymax = cy + dy / 2; draw(); } };
+    return { resize: resize, dispose: function () {} };
+  }
+
+  function mountWidgets(specs) {
+    var answer = document.getElementById("answer");
+    var fallback = document.getElementById("widgets");
+    widgetInstances.forEach(function (w) { try { w.dispose && w.dispose(); } catch (e) {} });
+    widgetInstances = [];
+    if (fallback) fallback.innerHTML = "";
+    var hosts = answer ? Array.prototype.slice.call(answer.querySelectorAll(".widget-host")) : [];
+    (specs || []).slice(0, 2).forEach(function (spec, i) {
+      var host = hosts[i] || fallback;
+      if (!host) return;
+      try {
+        if (spec.type === "geometry") widgetInstances.push(createGeometry(spec, host));
+        else if (spec.type === "function_slider") widgetInstances.push(createFunctionSlider(spec, host));
+        else if (spec.type === "function_graph") widgetInstances.push(createFunctionGraph(spec, host));
+        else if (spec.type === "number_line") widgetInstances.push(createNumberLine(spec, host));
+        else if (spec.type === "flowchart") widgetInstances.push(createFlowchart(spec, host));
+        else if (window.SkydiveWidgets && window.SkydiveWidgets.defs[spec.type]) {
+          widgetInstances.push(window.SkydiveWidgets.defs[spec.type](spec, host, window.SkydiveWidget));
+        }
+      } catch (e) {
+        window.__widgetErrors = window.__widgetErrors || [];
+        window.__widgetErrors.push(String((e && e.stack) || e));
+      }
+    });
+  }
+
+  function render(payload) {
+    var answer = document.getElementById("answer");
+    var placeholder = document.getElementById("placeholder");
+    var thinking = document.getElementById("thinking");
+    var errorBox = document.getElementById("error");
+    var note = document.getElementById("footer-note");
+
+    if (payload.question) lastQuestion = payload.question;
+    if (payload.status) lastStatus = payload.status;
+
+    errorBox.style.display = "none";
+    thinking.style.display = "none";
+
+    if (payload.error) {
+      mountWidgets([]);
+      answer.innerHTML = "";
+      answer.classList.remove("streaming");
+      placeholder.style.display = "none";
+      errorBox.textContent = payload.error;
+      errorBox.style.display = "block";
+      note.textContent = "";
+      return;
+    }
+
+    var text = payload.text || "";
+    if (!text.trim()) {
+      mountWidgets([]);
+      answer.innerHTML = "";
+      answer.classList.remove("streaming");
+      if (payload.loading) {
+        placeholder.style.display = "none";
+        thinking.style.display = "block";
+      } else {
+        placeholder.style.display = "block";
+        thinking.style.display = "none";
+      }
+      note.textContent = payload.note || "";
+      return;
+    }
+
+    placeholder.style.display = "none";
+    answer.style.display = "block";
+    var rawParts = splitQuestionBody(payload.text || "");
+    var question = cleanAdminText(rawParts.question);
+    var body = cleanAdminText(rawParts.body);
+    var extracted = extractWidgets(body);
+    var html = "";
+    if (question) {
+      html += '<div class="qblock"><div class="qblock-label">原题 · 题干</div><div class="qblock-body">'
+        + mdToHtml(question) + "</div></div>";
+    }
+    html += '<div class="body-block">' + mdToHtml(extracted.text) + "</div>";
+    answer.innerHTML = html;
+    renderMath(answer);
+    markFormulaLines(answer);
+    if (payload.final) {
+      mountWidgets(extracted.specs);
+      answer.classList.remove("streaming");
+      answer.style.fontSize = "17px";
+      fitAnswer();
+      requestAnimationFrame(function () { widgetInstances.forEach(function (w) { try { w.resize(); } catch (e) {} }); scheduleFit(); });
+      scrollToTop();
+    } else {
+      mountWidgets([]);
+      answer.classList.add("streaming");
+      scrollToBottom();
+    }
+    note.textContent = payload.note || "";
+  }
+
+  window.setBoard = function (payload) {
+    pending = payload || {};
+    if (timer) clearTimeout(timer);
+    if (pending.final || pending.error || pending.loading || !pending.text) {
+      render(pending);
+      pending = null;
+    } else {
+      timer = setTimeout(function () {
+        if (pending) { render(pending); pending = null; }
+      }, 110);
+    }
+  };
+
+  window.showError = function (message) {
+    render({ question: lastQuestion, error: message, timestamp: "" });
+  };
+
+  window.clearBoard = function (status) {
+    lastQuestion = "";
+    lastStatus = status || "";
+    render({ status: lastStatus, timestamp: "" });
+  };
+})();
+</script>
+</body>
+</html>

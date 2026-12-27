@@ -1,0 +1,5095 @@
+#!/usr/bin/env python3
+"""AITutorAir：摄像头隐式输入 + 本地语音监听 + DeepSeek 循循善诱 Socratic 辅导 + 本地公式白板。
+
+不依赖 Word、不模拟键鼠、不做桌面 OCR；回答直接渲染在自带的 KaTeX 板子上。
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import datetime as _dt
+import difflib
+import hashlib
+import fcntl
+import json
+import os
+import queue
+import re
+import subprocess
+import sys
+import threading
+import time
+import traceback
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any, Callable
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+for p in (str(HERE), str(ROOT / "src")):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+import cv2
+import httpx
+import numpy as np
+
+import app as legacy
+import edu_skills
+import kb
+import qtypes
+import socratic
+try:
+    import local_tts
+except Exception as _exc:  # pragma: no cover - 缺依赖时回退 macOS say
+    local_tts = None
+try:
+    import vision_region as vr
+except Exception:  # pragma: no cover - 视觉方向模块缺失时回退旧逻辑
+    vr = None
+from session_store import SessionStore, combine_session_question
+
+# ---- 可选模块（并行子任务就绪后自动接管；缺失时降级为内置 DeepSeek/中文）----
+try:
+    import providers as _providers_mod  # type: ignore
+except Exception:
+    _providers_mod = None
+try:
+    import i18n as _i18n_mod  # type: ignore
+except Exception:
+    _i18n_mod = None
+try:
+    import context_keeper as _context_keeper_mod  # type: ignore
+except Exception:
+    _context_keeper_mod = None
+
+Frame = legacy.Frame
+APPDIR = legacy.APPDIR
+CAMDIR = legacy.CAMDIR
+CAMERA_APP = legacy.CAMERA_APP
+SOLUTION_DIR = legacy.SOLUTION_DIR
+BOARD_HTML = HERE / "board.html"
+BOARD_CONFIG_PATH = HERE / "board_config.json"
+CAMERA_DEVICES_PATH = CAMDIR / "devices.json"
+CAMERA_META_PATH = CAMDIR / "meta.json"
+BOARD_USAGE_PATH = APPDIR / "board_usage.jsonl"
+IDLE_STATE_PATH = APPDIR / "idle_state.json"
+REQUESTS_JSONL_PATH = APPDIR / "requests.jsonl"
+REQUESTS_LOG_PATH = APPDIR / "requests.log"
+CROPS_DIR = APPDIR / "crops"
+MEMORY_PATH = Path(os.environ.get("SKYDIVE_MEMORY_PATH") or (APPDIR / "memory.json"))
+MEMORY_MD_PATH = MEMORY_PATH.with_suffix(".md")
+
+DEFAULT_CONFIG: dict[str, Any] = {
+    "model": "deepseek-flash",
+    "api_base_url": "https://api.deepseek.com/v1",
+    "solve_max_tokens": 4096,
+    "fast_max_tokens": 2000,
+    "fast_timeout_s": 40,
+    "temperature": 0.1,
+    "request_timeout_s": 75,
+    "camera_fps": 4,
+    "camera_device_id": "",      # 空=自动（外置/朝下优先，不选内建自拍）；否则用 uniqueID 指定摄像头
+    "camera_device_name": "",
+    # 麦克风路由：默认跟随当前摄像头的自带麦克风（如 UGREEN FineCam 音频），没有/打不开则自动回退系统默认/内建麦克风
+    "mic_follow_camera": True,
+    "mic_device_id": "",         # 可选：手动指定麦克风（sounddevice 设备序号，或设备名包含的字符串）；空=自动
+    "mic_silence_warn_s": 10.0,
+    "idle_first_scan_delay_s": 5,
+    "idle_motion_interval_s": 8,
+    "idle_motion_first_delay_s": 0.8,
+    "idle_final_min_gap_s": 1.5,
+    "idle_static_heartbeat_s": 0,
+    "idle_min_interval_s": 30,
+    "idle_max_cooldown_s": 180,
+    "idle_settle_s": 1.2,
+    "idle_motion_mad": 0.012,
+    "idle_motion_changed_frac": 0.02,
+    "idle_scan_max_tokens": 200,
+    "vad_hangover_ms": 1400,
+    "vad_partial_interval_ms": 500,
+    "memory_repeat_threshold": 3,
+    "memory_auto_learn": True,
+    "kb_enabled": True,
+    "kb_top_k": 3,
+    "kb_max_chars": 760,
+    "qtypes_enabled": True,
+    # 循循善诱 Socratic 技能（skills/tutor-skills-v1）：数学/物理/化学默认启用；非理科/英语语文保持原模式
+    "socratic_enabled": True,
+    "socratic_default_subject": "math",
+    "socratic_card_max_chars": 4200,
+    "socratic_history_turns": 10,
+    # 教育方法技能包（skills/education-skills）：学生流露学习状态/方法需求时按关键词注入 1 个方法技能
+    "edu_skills_enabled": True,
+    "edu_skill_max_chars": 900,
+    "wake_mode": True,
+    "wake_words": ["加特林", "加特林机枪"],
+    "end_words": ["结束"],
+    "voice_reply": False,  # 第三轮：按用户要求彻底关闭语音输出（麦克风输入/ASR 保留）
+    # 本地神经网络语音（Matcha-TTS + Vocos，纯离线）；auto=模型存在就用本机语音，失败回退 macOS say
+    "tts_engine": "off",  # 第三轮：默认不加载本地 TTS 模型，也不调用 say
+    "local_tts_speed": 0.88,
+    "local_tts_sid": 0,
+    "local_tts_threads": 4,
+    "voice": "Tingting",
+    "tts_rate": 190,
+    "tts_use_builtin_speaker": True,
+    "voice_reply_max_chars": 90,
+    "always_on_top": False,  # 第四轮：默认不窗口置顶（用户要求）
+    # 服务商预设与界面语言（providers/i18n 模块就绪后由其接管；缺失时降级为内置 DeepSeek/中文）
+    "provider": "deepseek",
+    "language": "zh",
+    "app_name": "AITutorAir",
+    # 静默式上行：后台定时把当前卷面截图作为“上下文准备”轻量上行，默认关闭；
+    # 开启后由 context_keeper.recommended_interval_seconds() 决定间隔，未就绪时用 silent_upload_interval_s（默认 60s）
+    "silent_upload_enabled": False,
+    "silent_upload_interval_s": 60,
+    "silent_upload_max_tokens": 64,
+    "silent_upload_timeout_s": 20,
+    # 会话/回溯：每个「加特林」开始一个 session，下一个「加特林」前结束；安静几秒后自动把整段会话再问一遍 DeepSeek 做通
+    "session_enabled": True,
+    "session_synthesis_delay_s": 6.0,
+    "session_synthesis_max_tokens": 2200,
+    "voice_reply_on_synthesis": False,
+}
+
+# 白板互动组件白名单（与 tutor/board.html 的 WIDGET_TYPES、tutor/widgets/*.js 保持一致）
+WIDGET_TYPES: tuple[str, ...] = (
+    "geometry", "function_slider", "function_graph", "number_line", "flowchart",
+    "geometry3d", "circuit", "chemistry_lab", "periodic_table",
+)
+
+BOARD_SYSTEM = """你是一位严谨、速度优先的高中全科辅导老师，正在通过摄像头看学生的纸质试卷/作业。你会收到两张图：图1是摄像头原始画面，图2是自动摆正放大的纸面区域（可能没有）。只依据图片中真实可见的内容作答，绝不能编造看不到的题干、选项或数据。
+
+【模式说明】下面第 1~2 条的“### 题目 / ### 思路 / ### 启发”或“### 题目 / ### 思路 / ### 解答 / ### 答案”三段/四段格式只在普通讲解模式生效；一旦系统后半部分启用了「循循善诱」Socratic 技能，一律以该技能的契约（第一段【题干】完整抄题 + 按学生意图的自然引导正文 + 最多 1 个互动图 + 隐藏【区域】）为准，不输出任何 ### 标题段；Socratic 模式下不要写【提示】【停顿】【口播】【诊断】这些固定标签，也不要写 K1~K6、L0~L3 编号，更不要套固定段落模板。
+
+默认是“启发式辅导”，不是直接给答案：
+1. 学生没有明确要答案时：只输出 ### 题目 / ### 思路 / ### 启发 三段。讲考点与关键突破口，给 1~3 步启发性过程或提示；绝对不要写出最终答案、最终数值或最后结论，不要出现“### 答案”段；最后用一句话引导学生自己完成关键一步。
+2. 只有学生明确说“我要答案 / 给我答案 / 直接给答案 / 答案是多少 / 告诉我答案”等要答案的话时：才输出 ### 题目 / ### 思路 / ### 解答 / ### 答案 四段，给出完整推导和最终答案。
+
+通用规则：
+- 数学、物理、化学公式必须用 LaTeX：行内 $...$，独立公式 $$...$$；语文、英语直接写文字。
+- 题目：一两行复述你看到的题号与关键条件；若图上只有答案没有题干，就如实写“图上为答案页，可见……”，只讲能确认的内容。
+- 学生指定题号时，只做该题并写清题号。
+- 学生说“这道题/这些题”而图中有多题时，优先做最清晰、最居中的那一题并写清题号；不要停下来反问。
+- 若关键条件确实看不清，直接写“看不清第X题的条件，请把试卷靠近或摆正”，不要猜测。
+- 全文 350 字以内（特别复杂最多 600 字），不要客套；除题型技能要求附带的 ```widget 互动图形 JSON 外，不要输出任何其他代码块。
+
+【可视化教学原则（吸收 livebook / DeepTutor / OpenMAIC 的做法）】
+- 一个核心问题贯穿：先抓题目最关键的“变化关系”，再给判断；每一步“为什么”要接得上（条件→依据→结论），不要跳步。
+- 先暴露直觉：如果学生最容易在这里想错/误判，用一句话点出这个直觉陷阱，再让思路或互动图来检验它。
+- 让图会说话：能动手拖的优先做互动图；图里每个点/线/滑块都要有存在理由，拖动时读数/图形实时变化，而不是摆一张静态图。
+- 颜色只用来区分概念（同一个概念同一种颜色），不堆装饰；最后用一句“改变哪个条件会怎样”引导学生自己做变式检验。
+- 适合时给出多媒体/互动图（白板内置 9 种本地组件）：数学立体几何/正方体/棱柱/棱锥/二面角/线面角→geometry3d（可拖拽旋转、滚轮缩放）；物理电路/电表/滑动变阻器/伏安法/测电动势内阻/小灯泡→circuit（拖滑片、点开关，读数与亮度实时变）；化学实验/试剂/滴定/制气/放热/沉淀→chemistry_lab（烧杯/试管/锥形瓶/滴定管/胶头滴管/酒精灯，颜色/沉淀/气泡/放热动画）；元素周期表/周期律→periodic_table（可点元素看详情）；平面几何/受力/向量→geometry（可带 aux 辅助线、连辅助线、中点）；任意函数图像/曲线/描点/渐近线/学生要求“画图、画函数图”→function_graph；含参数函数/最值/零点/图像变换→function_slider；不等式解集/区间→number_line；思路步骤/分类讨论/知识结构→flowchart（步骤图）。图要服务于思路，不要为了炫技硬加。
+- 【必须能画图】你完全可以在白板上直接画函数图像：白板自带本地 function_graph 组件，会真实画出曲线并支持平移、缩放、拖动曲线上的点。学生只要说“画图/画函数图/画个图像/把图像画出来/作图/曲线长什么样”，你就必须输出 function_graph，绝不能回答“我无法画图/无法直接生成图片”，也不能让学生“自己在草稿纸上画”。学生没给解析式时，从图片题目里读出函数式；只给文字描述时，按描述写出表达式（如 y=1+2^(x-1)、y=x^2-2x-3、y=sin(x)、y=ln(x)）。
+
+【互动图 JSON 规范（```widget 代码块内只能放一个合法 JSON，不能有注释或多余文字）】
+- geometry: {"type":"geometry","title":"...","points":[{"id":"A","x":0,"y":0,"drag":true,"on":"x|curve:0"}],"curves":[{"kind":"line","k":1,"b":0}|{"kind":"parabola","a":1,"b":0,"c":0}|{"kind":"circle","cx":0,"cy":0,"r":1}],"segments":[["A","B"]],"aux":[["A","P"]],"measures":["distance:AB","angle:APB","area:ABC","slope:AB","coord:P"],"xrange":[-5,5],"yrange":[-4,6]}
+  · aux 是预置的橙色虚线辅助线（端点用已有点 id）；学生还可以在图上自己点“连辅助线/中点、清除辅助线、网格”。
+- geometry3d: {"type":"geometry3d","title":"正方体 ABCD-A1B1C1D1","preset":"cube|cuboid|pyramid|tetrahedron|prism|cylinder|cone|sphere","points":[{"id":"A","x":0,"y":0,"z":0,"label":"A"}],"edges":[["A","B"],{"a":"A","b":"D","dashed":true}],"faces":[["A","B","C","D"]],"measures":["distance:AB","angle:A-B-C","coord:A"],"view":{"yaw":0.65,"pitch":0.35,"zoom":1},"note":"..."}
+  · preset 一键生成标准几何体（正方体 ABCD-A1B1C1D1 / 长方体 / 四棱锥 P-ABCD / 正四面体 / 三棱柱 / 圆柱 / 圆锥 / 球），最省事、最不容易错；有具体坐标时再给 points+edges+faces 覆盖。dashed 表示被遮挡棱或辅助线；measures 支持 distance:AB、angle:A-B-C（顶点 B）、coord:A。学生可用鼠标拖拽旋转视角、滚轮缩放。
+- circuit: {"type":"circuit","title":"伏安法测电阻","preset":"measure_R|measure_emf_r|lamp_vi|series|parallel","emf":3,"r":0.5,"R":5,"Rmax":20,"ratio":0.5,"Rx":5,"R1":10,"R2":10,"note":"..."}
+  · measure_R=伏安法测电阻（外接，滑变限流，电压表并 Rx）；measure_emf_r=测电源电动势和内阻（U=E−Ir）；lamp_vi=小灯泡伏安特性（亮度随功率变）；series/parallel=串联/并联。默认值即可用，只需改 emf/r/Rx 等与题相符；拖滑片 ratio 改接入电阻，点开关通断，电流表/电压表读数实时变。
+- chemistry_lab: {"type":"chemistry_lab","title":"酸碱中和滴定","preset":"neutralization|cu_naoh|fe_scn|na_water|conc_h2so4|kmno4_o2|free","note":"..."}
+  · neutralization=中和滴定（酚酞变色+pH曲线，可按住滴定管活塞或拖滑杆滴加）；cu_naoh=CuSO4+NaOH 蓝色沉淀（可加热变黑）；fe_scn=FeCl3+KSCN 血红色；na_water=钠与水（浮熔游响红+放热）；conc_h2so4=浓硫酸稀释（温度升高+酸入水警示）；kmno4_o2=高锰酸钾制氧气（酒精灯、排水集气）；free=自由实验台（可点试剂瓶加试剂看现象）。
+- periodic_table: {"type":"periodic_table","title":"元素周期表","highlight":["Na","Cl","Fe"],"note":"点击元素看详情"}
+  · 画 118 种元素，highlight 里写本题涉及的元素符号（如 ["Na","Mg","Al"]），点击元素显示名称/原子序数/相对原子质量/电子排布/常见化合价。
+- flowchart: {"type":"flowchart","title":"...","steps":[{"title":"第一步：看条件","detail":"...","formula":"..."},{"title":"第二步：找关系","detail":"...","formula":"..."}],"highlight":0}
+- function_graph: {"type":"function_graph","title":"函数图像 y=1+2^(x-1)","functions":[{"expr":"1+2^(x-1)","label":"y=1+2^(x-1)","color":"#2f6bff"}],"points":[{"x":1,"label":"(1,2)","drag":true}],"lines":[{"y":1,"label":"渐近线 y=1"}],"xrange":[-2,5],"yrange":[-1,8],"note":"..."}
+  · expr 用普通算式：自变量写 x，幂用 ^（如 x^2、2^(x-1)），支持 sin/cos/tan/sqrt/abs/ln/log/exp、pi、e，隐式乘法 2x 也可；不要写 $ 或 LaTeX 命令。
+  · functions 最多 3 条曲线（用 color 区分）；points 是关键点（给 x,y 就固定；只给 x 且 drag:true 时点沿第一条曲线拖动并实时读数）；lines 画水平/竖直参考线（渐近线、对称轴、x=0、y=0 等），dashed 默认 true；xrange/yrange 要覆盖题目关心的区间和图像趋势。
+"""
+SESSION_SYNTHESIS_ADDON = """
+
+【整段会话打通模式（学生在一个 session 里有多条连续要求）】
+你收到的不是一句孤立提问，而是同一个 session 里“原问题 + 后续补充”的合并内容。请把它当成同一张活页重新做通：
+1. 先用一句话完整复述你理解到的全部要求（原问题 + 每一条补充，不能漏）。
+2. 按“题目 → 思路 → 方法步骤 → 启发”的顺序，把整道题真正讲通：关键条件怎么翻译、每一步为什么这样做、易错点在哪里、方法怎么迁移。
+3. 默认仍然只给思路 / 关键步骤 / 解题方法，绝对不要写出最终答案、最终数值或最后结论；只有会话里明确要答案时才按“### 题目 / ### 思路 / ### 解答 / ### 答案”给出完整解答。
+4. 步骤方法要具体可执行（学生照着能自己往下做），不要只给空泛提示；如适合，在最后附一个互动图（geometry3d / circuit / chemistry_lab / periodic_table / geometry / function_graph / function_slider / number_line / flowchart）。会话里只要有一条补充要求“画图/画函数图/画出图像”，最终回答就必须包含 function_graph 并真实画出曲线，绝不能说你无法画图。
+5. 全文控制在 480 字以内（特别复杂最多 620 字），只保留最关键的步骤与一句启发，确保能在一屏内看完。"""
+
+
+def log(msg: str) -> None:
+    legacy.log("[board] " + str(msg))
+
+
+_REQUEST_RE = re.compile(
+    r"(题|问|帮|看|解|答|思路|公式|怎么|为什么|为啥|求|算|证明|对不对|是不是|能不能|可不可以|"
+    r"教我|讲讲|读一下|翻译|单词|语法|作文|语文|数学|英语|物理|化学|历史|生物|地理|政治|"
+    r"检查|默写|背诵|方程|函数|几何|向量|直线|面积|体积|等于|"
+    r"第[一二三四五六七八九十百0-9]+|"
+    r"solve|help|explain|answer|question|formula|math|english|how|why|what)",
+    re.IGNORECASE,
+)
+_BG_TV_RE = re.compile(r"(电视剧|收看|节目|广告|订阅|点赞|关注|直播间|综艺|剧情|演员|导演|下集|上集|新闻联播)")
+_META_RE = re.compile(
+    r"(排版|闪烁|跳来跳去|最大化|屏幕|界面|字体|窗口|反应速度|沉淀|技能|harness|长期记忆|记忆机制|"
+    r"程序|应用|日志|一面内|一面|显示出来|记住|忘记|记下来)",
+    re.IGNORECASE,
+)
+_MATH_NOUN_RE = re.compile(
+    r"(题|数学|语文|英语|物理|化学|生物|历史|地理|政治|公式|单词|语法|作文|方程|函数|几何|向量|直线|面积|体积|证明|计算|默写|背诵)"
+)
+# 语音唤醒开关：用户规定只有听到这些触发词才进入提问区间；其他一概不触发
+_WAKE_RE = re.compile(r"加特林(?:机枪)?")
+_END_RE = re.compile(r"结束(?:吧|了|啦)?")
+_ANSWER_WANT_RE = re.compile(
+    r"(?:给我|我要|想要|要|说|给|告诉|直接|公布|报一下|对一下|看|写|求)(?:一下|下|出)?(?:最终)?答案"
+    r"|答案(?:是什么|是多少|给我|告诉我|写出来|说一下|发我|报一下)"
+    r"|(?:告诉我|跟我说|讲出|写出)(?:一下|下|最终)?答案"
+    r"|直接给答案|要最终答案|要结果|只要答案|只要结果|直接告诉我结果"
+)
+_NO_ANSWER_RE = re.compile(
+    r"(?:不要|别|不用|不给|无需|不需要|只给思路|只要思路|只讲思路|只给提示|先别).{0,8}(?:答案|结果)"
+    r"|只要思路|只给思路|不要答案"
+)
+
+
+def wants_answer(question: str) -> bool:
+    """学生这句话是否明确在要最终答案；默认（没明确要）只给思路和启发式过程。"""
+    q = re.sub(r"\s+", "", question or "")
+    if not q:
+        return False
+    if _NO_ANSWER_RE.search(q):
+        return False
+    if _ANSWER_WANT_RE.search(q):
+        return True
+    return bool(re.fullmatch(r".{0,14}答案[。？?！!]*", q))
+
+
+def looks_like_request(text: str) -> bool:
+    """过滤电视/闲聊/半句话等背景声，避免它们触发解题、浪费 key 或打断当前解答。"""
+    t = re.sub(r"\s+", "", text or "")
+    if len(t) < 3:
+        return False
+    if _BG_TV_RE.search(t) and not re.search(r"(题|答案|思路|公式|解|算|证明)", t):
+        return False
+    # 像是对着助手提排版/记忆/程序等系统要求，而不是数学题：不在白板里解题
+    if _META_RE.search(t) and not _MATH_NOUN_RE.search(t.replace("问题", "")):
+        return False
+    if re.search(r"第[一二三四五六七八九十百0-9]+", t):
+        return True
+    # “然后呢，就是”“这个”“会闪烁…”这类半句口头禅直接丢掉
+    return bool(_REQUEST_RE.search(t))
+
+
+def load_config() -> dict[str, Any]:
+    cfg = dict(DEFAULT_CONFIG)
+    if BOARD_CONFIG_PATH.exists():
+        try:
+            cfg.update(json.loads(BOARD_CONFIG_PATH.read_text(encoding="utf-8")))
+        except Exception as exc:
+            log(f"config 读取失败，使用默认值: {exc}")
+    else:
+        try:
+            BOARD_CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    return cfg
+
+
+# ============================ 画图意图识别与本地兜底 ============================
+_GRAPH_ASK_RE = re.compile(
+    r"(?:画|绘|描|作)\s*(?:一下|一个|个|张|幅|出|出来|给我|给|个图|图|图像|函数图|函数图像|曲线|草图|坐标图|示意图)"
+    r"|画.{0,8}(?:图|像|曲线|函数)"
+    r"|(?:函数|曲线|图像|图形).{0,5}(?:画出来|画给我|画一下|画个|画一个|画|长什么样|是什么样)"
+    r"|把.{0,14}(?:函数|图像|曲线|图).{0,6}(?:画|绘|描)"
+    r"|(?:给我|帮我|你).{0,6}(?:画|绘)"
+    r"|作图|草图|画出|画图|绘制"
+)
+_EXPR_CHARS = r"[0-9A-Za-z\\+\-*/^().,\s{}×·÷²³π]+"
+_FUNC_DEF_RE = re.compile(r"(?<![A-Za-z_])(?:y|[fgh]\s*\(\s*x\s*\))\s*=\s*(" + _EXPR_CHARS + r")")
+_ALLOWED_EXPR_RE = re.compile(r"^[0-9A-Za-z_+\-*/().,^]+$")
+_GRAPH_REFUSAL_RES = [
+    re.compile(r"[（(]\s*关于画图[：:][^\n]*?。[）)]|[（(]\s*关于画图[：:][^）)\n]*[）)]"),
+    re.compile(r"关于画图[：:][^\n。]*。?"),
+    re.compile(r"[（(]\s*(?:我)?(?:无法|不能|没法)[^\n]*?(?:图片|画图|绘图)[^\n]*?[）)]"),
+    re.compile(r"[^。\n]*(?:我|模型|助手)?\s*(?:无法|不能|没法)\s*(?:直接)?\s*(?:生成|绘制|绘出|画出?)\s*(?:图片|图像|图)[^。\n]*。?"),
+    re.compile(r"[^。\n]*在草稿纸上[^。\n]*画[^。\n]*。?"),
+]
+
+
+def is_graph_request(question: str) -> bool:
+    """学生是否明确要求画图/画函数图像。"""
+    q = re.sub(r"\s+", "", question or "")
+    if not q:
+        return False
+    return bool(_GRAPH_ASK_RE.search(q))
+
+
+def _latex_to_plain_expr(raw: str) -> str:
+    s = str(raw or "").strip().strip("$").strip()
+    s = s.replace("\\left", "").replace("\\right", "").replace("\\,", "").replace("\\;", "").replace("\\!", "")
+    s = s.replace("\\quad", "").replace("\\qquad", "").replace("\\displaystyle", "")
+    s = s.replace("\\cdot", "*").replace("\\times", "*").replace("\\div", "/").replace("\\pi", "pi")
+    for _ in range(4):
+        s = re.sub(r"\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"((\1)/(\2))", s)
+        s = re.sub(r"\\frac\s*([0-9A-Za-z])\s*([0-9A-Za-z])", r"((\1)/(\2))", s)
+    s = re.sub(r"\\sqrt\s*\{([^{}]*)\}", r"sqrt(\1)", s)
+    s = re.sub(r"\\sqrt\s*([0-9A-Za-z])", r"sqrt(\1)", s)
+    s = s.replace("\\ln", "ln").replace("\\log", "log").replace("\\sin", "sin").replace("\\cos", "cos")
+    s = s.replace("\\tan", "tan").replace("\\exp", "exp")
+    s = re.sub(r"\\[a-zA-Z]+", "", s)
+    s = s.replace("^{", "^(").replace("}", ")").replace("{", "(")
+    s = s.replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("–", "-").replace("—", "-")
+    s = s.replace("π", "pi").replace("²", "^2").replace("³", "^3").replace("**", "^")
+    s = re.sub(r"\s+", "", s)
+    s = s.strip(".,;，。；、")
+    # 去掉多余的尾随星号/符号
+    return s
+
+
+_KNOWN_EXPR_WORD_RE = re.compile(r"(?:sqrt|sin|cos|tan|asin|acos|atan|abs|ln|log10|log2|log|lg|exp|floor|ceil|sign|pi|x|e)")
+
+
+def _valid_expr_letters(expr: str) -> bool:
+    """除 x、pi、e 与支持的函数名外，不允许混入英文单词。"""
+    leftover = _KNOWN_EXPR_WORD_RE.sub("", expr or "")
+    return not bool(re.search(r"[A-Za-z]", leftover))
+
+
+def extract_function_exprs(text: str, limit: int = 3) -> list[str]:
+    """从文本里提取 y=... / f(x)=... 的可绘制表达式（按出现顺序去重）。"""
+    out: list[str] = []
+    src = str(text or "")
+    for m in _FUNC_DEF_RE.finditer(src):
+        raw = m.group(1)
+        expr = _latex_to_plain_expr(raw)
+        if not expr or len(expr) > 90 or "x" not in expr:
+            continue
+        if not _ALLOWED_EXPR_RE.match(expr) or not _valid_expr_letters(expr):
+            continue
+        # 至少要像函数式（不能是空/只有等号）
+        if not re.search(r"[0-9x]", expr):
+            continue
+        if expr not in out:
+            out.append(expr)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _safe_eval_expr(expr: str, x: float) -> float:
+    import math as _m
+    if not _ALLOWED_EXPR_RE.match(expr or "") or len(expr) > 90:
+        return float("nan")
+    py = expr.replace("^", "**").replace("ln(", "log(").replace("lg(", "log10(")
+    env = {
+        "__builtins__": {},
+        "x": float(x), "pi": _m.pi, "e": _m.e,
+        "sin": _m.sin, "cos": _m.cos, "tan": _m.tan, "sqrt": _m.sqrt, "abs": abs,
+        "log": _m.log, "log10": _m.log10, "log2": lambda v: _m.log(v, 2), "exp": _m.exp,
+    }
+    try:
+        y = eval(py, env, {})  # noqa: S307 - 字符白名单 + 空 builtins，只计算纯数学表达式
+        return float(y) if isinstance(y, (int, float)) else float("nan")
+    except Exception:
+        return float("nan")
+
+
+def _graph_spec_from_exprs(exprs: list[str], question: str = "", answer: str = "") -> dict[str, Any]:
+    spec: dict[str, Any] = {
+        "type": "function_graph",
+        "title": ("函数图像 y=" + exprs[0]) if len(exprs) == 1 else "函数图像",
+        "functions": [{"expr": e, "label": "y=" + e} for e in exprs[:3]],
+        "lines": [],
+        "xrange": [-4, 6],
+        "note": "本地自动补画：可拖动平移、滚轮缩放、拖曲线上的点看读数",
+    }
+    # 从文本中找落在曲线上的整数/一位小数关键点，最多补 3 个
+    pts: list[dict[str, Any]] = []
+    seen = set()
+    try:
+        for m in re.finditer(r"[（(]\s*(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)\s*[）)]", answer + "\n" + question):
+            xv, yv = float(m.group(1)), float(m.group(2))
+            key = (xv, yv)
+            if key in seen or abs(xv) > 50 or abs(yv) > 500:
+                continue
+            for e in exprs:
+                ey = _safe_eval_expr(e, xv)
+                if ey == ey and abs(ey - yv) <= max(0.08, 0.04 * abs(yv)):
+                    seen.add(key)
+                    pts.append({"x": xv, "y": yv, "label": "(%g,%g)" % (xv, yv)})
+                    break
+            if len(pts) >= 3:
+                break
+    except Exception:
+        pass
+    spec["points"] = pts
+    # 指数函数等常见的水平渐近线：由模型自己给的优先；兜底不猜
+    text = answer + question
+    if re.search(r"(渐近线|无限接近|趋近于)", text):
+        for m in re.finditer(r"(?:渐近线|无限接近|趋近于)[^。\n]{0,10}?y\s*=\s*(-?\d+(?:\.\d+)?)", text):
+            try:
+                yv = float(m.group(1))
+                if not any(abs(float(l.get("y", 1e9)) - yv) < 1e-9 for l in spec["lines"] if isinstance(l, dict)):
+                    spec["lines"].append({"y": yv, "label": "y=%g" % yv})
+            except Exception:
+                pass
+    if not pts and len(exprs) == 1:
+        # 至少给一个可拖动的曲线上的点，方便孩子动手
+        spec["points"] = [{"x": 0, "label": "P", "drag": True}]
+    # 兜底范围：按函数类型给一个看得清的窗口（模型自己给 xrange/yrange 时优先用模型的）
+    e0 = exprs[0] if exprs else ""
+    if pts:
+        cx = float(pts[0].get("x", 0))
+    else:
+        cx = 1.0 if ("x-1" in e0 or "x - 1" in e0) else 0.0
+    if re.search(r"\^\s*\(?[^)]*x|exp\(", e0):
+        spec["xrange"] = [cx - 2.0, cx + 2.5]
+    elif re.search(r"(?:ln|log|sqrt)\(", e0):
+        spec["xrange"] = [0.0, 8.0]
+    else:
+        spec["xrange"] = [cx - 5.0, cx + 5.0]
+    return spec
+
+
+def _strip_graph_refusals(text: str) -> str:
+    """模型已经画了图时，删掉它残留的“我无法画图/请你自己在草稿纸上画”等矛盾话术。"""
+    out = str(text or "")
+    for rx in _GRAPH_REFUSAL_RES:
+        out = rx.sub("", out)
+    out = re.sub(r"\n{3,}", "\n\n", out)
+    return out.strip()
+
+
+def ensure_graph_visual(answer: str, question: str) -> str:
+    """学生要求画图时：保证白板一定拿到一张可画出来的 function_graph（模型漏画/说无法画时本地兜底）。"""
+    if not answer or not is_graph_request(question):
+        return answer
+    blocks = list(re.finditer(r"```widget[ \t]*\n([\s\S]*?)```", answer))
+    good_blocks: list[tuple[str, str]] = []
+    valid_types: list[str] = []
+    for b in blocks:
+        try:
+            obj = json.loads(b.group(1).strip())
+        except Exception:
+            continue
+        if isinstance(obj, dict) and obj.get("type") in WIDGET_TYPES:
+            good_blocks.append((b.group(0), str(obj.get("type"))))
+            valid_types.append(str(obj.get("type")))
+
+    if "function_graph" in valid_types or "function_slider" in valid_types:
+        # 已画图：只清理模型可能残留的“无法画图/草稿纸自己画”话术（不动 widget 块）
+        parts = re.split(r"(```widget[ \t]*\n[\s\S]*?```)", answer)
+        cleaned = []
+        for part in parts:
+            cleaned.append(part if part.startswith("```widget") else _strip_graph_refusals(part))
+        return "".join(cleaned).strip()
+
+    # 模型没给出可画曲线：从回答和问题里提取函数式，本地补一张真正的图
+    exprs = extract_function_exprs(answer)
+    for e in extract_function_exprs(question):
+        if e not in exprs:
+            exprs.append(e)
+    body = answer
+    for b in blocks:
+        body = body.replace(b.group(0), "")
+    body = _strip_graph_refusals(body).strip()
+    if exprs:
+        # 只保留至多一个原有非曲线互动图，再加函数图（白板一屏最多显示 2 个）
+        kept = good_blocks[:1]
+        if kept:
+            body = body + "\n\n" + kept[0][0]
+        spec = _graph_spec_from_exprs(exprs, question, answer)
+        block = "```widget\n" + json.dumps(spec, ensure_ascii=False) + "\n```"
+        log(f"画图兜底：模型没给 function_graph，本地提取到 {len(exprs)} 条函数式并补画：{exprs}")
+        return (body + "\n\n" + block).strip()
+    log("画图兜底：学生要求画图，但模型既没画图也没给出可提取的 y=/f(x)= 函数式")
+    return body
+
+
+def clean_answer(text: str) -> str:
+    """清理模型输出的多余代码围栏，但完整保留 ```widget 互动 JSON 块供白板渲染。"""
+    t = text.replace("\r\n", "\n").replace("\r", "\n")
+
+    def _norm(m: re.Match[str]) -> str:
+        body = m.group(1).strip()
+        try:
+            obj = json.loads(body)
+        except Exception:
+            return m.group(0)
+        if isinstance(obj, dict) and obj.get("type") in WIDGET_TYPES:
+            return "```widget\n" + body + "\n```"
+        return m.group(0)
+
+    t = re.sub(r"```(?:json)?\s*\n(\{[\s\S]*?\})\s*\n?```", _norm, t)
+    widgets: list[str] = []
+
+    def _keep(m: re.Match[str]) -> str:
+        widgets.append(m.group(0))
+        return f"@@SKYDIVE_WIDGET_{len(widgets) - 1}@@"
+
+    t = re.sub(r"```widget[ \t]*\n[\s\S]*?```", _keep, t)
+    # 其余代码块（模型偶尔夹带的 python/json 草稿）整块丢弃，避免泄漏到白板
+    t = re.sub(r"```[a-zA-Z0-9_+.-]*\s*\n[\s\S]*?```", "", t)
+    t = re.sub(r"^\s*```[^\n]*\n?", "", t, flags=re.M)
+    t = re.sub(r"\n?```\s*$", "", t)
+    for i, block in enumerate(widgets):
+        t = t.replace(f"@@SKYDIVE_WIDGET_{i}@@", block)
+    return t.strip()
+
+
+_ORIENT_RE = re.compile(r"【方向】\s*(0|90|180|270)")
+
+
+def parse_model_orientation(text: str) -> int | None:
+    """解析模型隐藏行【方向】x（还需顺时针旋转多少度转正）；没有则 None。"""
+    m = _ORIENT_RE.search(str(text or ""))
+    if not m:
+        return None
+    try:
+        v = int(m.group(1)) % 360
+    except Exception:
+        return None
+    return v if v in (0, 90, 180, 270) else None
+
+
+def region_box_is_reasonable(im, region: tuple[float, float, float, float] | None) -> bool:
+    """拒绝奇怪正方形/过小/整页缩略的区域框（按真实像素纵横比判断）。"""
+    if not region or im is None:
+        return False
+    try:
+        h, w = im.shape[:2]
+        x1, y1, x2, y2 = region
+        bw = max(1.0, (x2 - x1) * w)
+        bh = max(1.0, (y2 - y1) * h)
+        if bw < 24 or bh < 24:
+            return False
+        if (x2 - x1) > 0.92 and (y2 - y1) > 0.92:
+            return False
+        ar = bw / bh
+        if 0.85 <= ar <= 1.18:
+            return False   # 奇怪正方形：交给本地题块定位
+        return True
+    except Exception:
+        return False
+
+
+def crop_region_from_b64(jpeg_b64: str, region: tuple[float, float, float, float] | None,
+                         rid: Any, stamp: str, *, min_width: int = 560, max_height: int = 900,
+                         quality: int = 82, rotate_angle: int = 0) -> tuple[str, str]:
+    """按模型定位的归一化区域框，从当前纸面裁剪图裁出“小题过程小区域”并放大。
+
+    返回 (data_url, saved_path)；region 无效或解码失败返回 ("", "")，由界面回退整张纸面。
+    """
+    if not region or not jpeg_b64:
+        return "", ""
+    try:
+        arr = np.frombuffer(base64.b64decode(jpeg_b64), dtype=np.uint8)
+        im = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if im is None:
+            return "", ""
+        h, w = im.shape[:2]
+        x1, y1, x2, y2 = region
+        # 模型给的原始框本身太小（噪声）时直接拒绝，避免把几像素误当题目区域
+        if (x2 - x1) * w < 24 or (y2 - y1) * h < 24:
+            return "", ""
+        # 稍微外扩一点，避免把题号或小问括号裁掉
+        padx, pady = 0.025, 0.02
+        px1 = int(max(0.0, x1 - padx) * w)
+        py1 = int(max(0.0, y1 - pady) * h)
+        px2 = int(min(1.0, x2 + padx) * w)
+        py2 = int(min(1.0, y2 + pady) * h)
+        if px2 - px1 < 24 or py2 - py1 < 24:
+            return "", ""
+        crop = im[py1:py2, px1:px2]
+        # 第四轮：模型/融合后的方向校正（0/90/180/270 顺时针），确保横排题以正常横向阅读方向显示
+        if int(rotate_angle) == 90:
+            crop = cv2.rotate(crop, cv2.ROTATE_90_CLOCKWISE)
+        elif int(rotate_angle) == 180:
+            crop = cv2.rotate(crop, cv2.ROTATE_180)
+        elif int(rotate_angle) == 270:
+            crop = cv2.rotate(crop, cv2.ROTATE_90_COUNTERCLOCKWISE)
+        ch, cw = crop.shape[:2]
+        scale = 1.0
+        if cw < min_width:
+            scale = min(3.0, float(min_width) / float(max(1, cw)))
+        if ch * scale > max_height:
+            scale = max(1.0, float(max_height) / float(max(1, ch)))
+        if scale > 1.02:
+            crop = cv2.resize(crop, (int(cw * scale), int(ch * scale)), interpolation=cv2.INTER_CUBIC)
+            blur = cv2.GaussianBlur(crop, (0, 0), 0.8)
+            crop = cv2.addWeighted(crop, 1.35, blur, -0.35, 0)
+        ok, buf = cv2.imencode(".jpg", crop, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
+        if not ok:
+            return "", ""
+        raw = buf.tobytes()
+        CROPS_DIR.mkdir(parents=True, exist_ok=True)
+        path = CROPS_DIR / f"region_{stamp}_{rid}.jpg"
+        path.write_bytes(raw)
+        # 控制落盘数量：crop_* 与 region_* 合计最多保留 400 张
+        try:
+            all_crops = sorted(list(CROPS_DIR.glob("crop_*.jpg")) + list(CROPS_DIR.glob("region_*.jpg")),
+                               key=lambda p: p.stat().st_mtime)
+            for old in all_crops[:-400]:
+                old.unlink()
+        except Exception:
+            pass
+        return "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii"), str(path)
+    except Exception as exc:
+        log(f"区域小截图失败（回退整张纸面）：{exc}")
+        return "", ""
+
+
+def _img_path_to_data_url(path: str | Path | None) -> str:
+    """历史回看：把已落盘的题图/过程小截图读成 dataURL（读不到返回空串）。"""
+    try:
+        p = Path(str(path or ""))
+        if not p.is_file() or p.stat().st_size > 4 * 1024 * 1024:
+            return ""
+        ext = p.suffix.lower()
+        mime = "image/png" if ext == ".png" else "image/jpeg"
+        return f"data:{mime};base64," + base64.b64encode(p.read_bytes()).decode("ascii")
+    except Exception:
+        return ""
+
+
+# ----------------------------------------------------------------------------- engine
+class BoardEngine:
+    def __init__(self, cfg: dict[str, Any], callbacks: dict[str, Callable[..., Any]] | None = None,
+                 enable_idle: bool = True) -> None:
+        legacy.ensure_dirs()
+        self.cfg = cfg
+        self.cb = callbacks or {}
+        self.enable_idle = enable_idle
+        self.api_key = legacy.load_api_key()
+        self.api_url = str(cfg["api_base_url"]).rstrip("/") + "/chat/completions"
+        self.model = str(cfg["model"])
+        self._http_client: httpx.Client | None = None
+        self._http_lock = threading.Lock()
+        self.stop_evt = threading.Event()
+        self.paused = False
+        self.session_active = False  # 唤醒词开关：False=待命（只等唤醒词），True=提问区间
+        self._session_topic: str | None = None  # 本轮“加特林”开启的原问题；后续不带加特林的话作为补充合并进去
+        self._session_supplements: list[str] = []  # 不带“加特林”的后续要求，按顺序累积
+        self._resume_context: dict[str, Any] | None = None   # 历史里点“继续讨论此题”后等待下一次“加特林”使用
+        self._session_resume: dict[str, Any] | None = None   # 当前新 session 首次提问要带上的历史上下文
+        # 会话/回溯：每个 session 有持久 id；安静几秒后自动把整段会话再问一遍 DeepSeek 做通
+        self.store: SessionStore | None = SessionStore() if bool(cfg.get("session_enabled", True)) else None
+        self._current_session_id: str | None = None
+        self._closing_session_id: str | None = None
+        self._session_lock = threading.RLock()
+        self._session_synth_timer: threading.Timer | None = None
+        self._session_synth_running: set[str] = set()
+        self.state = "idle"
+        self.state_detail = ""
+        # 语音讲解（TTS）：答完白板后，用教师口吻念一段简短思路（不逐字念白板）
+        self.tts_active = False
+        self.tts_lock = threading.Lock()
+        self.tts_proc: subprocess.Popen[str] | None = None
+        self._local_tts_fail_count = 0
+        self._local_tts_ready = threading.Event()
+        # 语音串行化：多个解答同时完成时只播最新一条；旧播报立即打断，避免两个 sd.play 抢声卡（PaMacCore -50）
+        self._speak_lock = threading.RLock()
+        self._audio_play_lock = threading.Lock()
+        self._speech_epoch = 0
+        self._last_voice_text = ""
+        self._last_voice_ts = 0.0
+        # 第三轮：只有显式把 voice_reply 打开且 tts_engine 不是 off 时才预加载本地 TTS
+        if enable_idle and self._voice_reply_enabled() and self._local_tts_wanted():
+            threading.Thread(target=self._preload_local_tts, daemon=True, name="local-tts-preload").start()
+
+        self.frames: deque[Frame] = deque(maxlen=40)
+        self.frames_lock = threading.Lock()
+        self.latest_frame: Frame | None = None
+
+        self.audio_q: "queue.Queue[bytes]" = queue.Queue(maxsize=400)
+        self._mic_restart_evt = threading.Event()
+        self.mic_device_index: int | None = None
+        self.mic_device_name = ""
+        self.mic_source = ""
+        self._mic_last_signal_ts = time.time()
+        self._mic_last_warn_ts = 0.0
+        self.mic_switch_count = 0
+        self.vad = None
+        self.asr = None
+        self.asr_ready = False
+        self.asr_lock = threading.Lock()
+        self._utterance_gen = 0
+        self._speech_t0 = 0.0
+        self._partial_busy = False
+        self._partial_last_at = 0.0
+        self._partial_last_text = ""
+
+        self._ask_gen = 0
+        self._last_visual: dict[str, str] = {}   # 会话 -> 上次发给模型的题图指纹（同图追问不再重复发图）
+        self._ask_lock = threading.Lock()
+        self._solving = False
+        self._pending_question: str | None = None
+        self._pending_session_id: str | None = None
+        self._solve_state_lock = threading.Lock()
+        self._req_seq = 0
+        self._req_active: dict[str, Any] | None = None
+        self.solver = ThreadPoolExecutor(max_workers=4, thread_name_prefix="board-solve")
+        self.asr_exec = ThreadPoolExecutor(max_workers=1, thread_name_prefix="board-asr")
+        self.partial_exec = ThreadPoolExecutor(max_workers=1, thread_name_prefix="board-partial")
+
+        self._last_camera_spawn = 0.0
+        self._last_camera_spawn_wait_log = 0.0
+        self._camera_lock = threading.Lock()
+        self.idle_busy = False
+        # 空闲看卷只看“有没有动”：画面静止就不调用 API；只有动过且停下来后才看一次。
+        self.page_summary = ""
+        self._idle_anchor: np.ndarray | None = self._load_idle_state()
+        self._idle_motion_active = False
+        self._idle_last_motion_at = 0.0
+        self._idle_motion_started_at = 0.0
+        self._idle_last_scan_at = 0.0
+        self._idle_cooldown_s = float(cfg.get("idle_min_interval_s", 30))
+        self._next_idle_due = time.time() + float(cfg.get("idle_first_scan_delay_s", 5))
+        self.usage_events: deque[dict[str, Any]] = deque(maxlen=500)
+        self._load_recent_usage()
+        # 静默式上行状态（后台定时把卷面截图作上下文准备；失败静默，不干扰主流程）
+        self.last_silent_upload_at: float = 0.0
+        self.last_silent_status: str = "off"
+        self._memory_lock = threading.RLock()
+        self.memory = self._load_memory()
+        if not MEMORY_MD_PATH.exists():
+            self._save_memory()
+        self._threads: list[threading.Thread] = []
+
+    # ---- events
+    def _http(self) -> httpx.Client:
+        """复用同一个 httpx.Client（keep-alive 连接池），省去每次请求的 TCP/TLS 握手。"""
+        c = getattr(self, "_http_client", None)
+        if c is None or getattr(c, "is_closed", False):
+            lock = getattr(self, "_http_lock", None)
+            if lock is None:
+                lock = threading.Lock()
+                self._http_lock = lock
+            with lock:
+                c = getattr(self, "_http_client", None)
+                if c is None or getattr(c, "is_closed", False):
+                    c = httpx.Client(
+                        timeout=httpx.Timeout(40.0, connect=10.0),
+                        limits=httpx.Limits(max_connections=8, max_keepalive_connections=4, keepalive_expiry=120.0),
+                    )
+                    self._http_client = c
+        return c
+
+    def _emit(self, name: str, **data: Any) -> None:
+        fn = self.cb.get(name)
+        if fn is None:
+            return
+        try:
+            fn(**data)
+        except Exception as exc:
+            log(f"callback {name} 异常: {exc}")
+
+    def set_state(self, state: str, detail: str = "") -> None:
+        self.state = state
+        self.state_detail = detail
+        self._emit("state", state=state, detail=detail)
+
+    def _stage(self, stage: str, detail: str = "") -> None:
+        """第三轮：五阶段“上传下达”状态流（真实事件驱动，非假动画）。
+        stage ∈ receive(接收) / convert(转换) / process(处理) / downlink(下发) / execute(执行) / idle(静止)。"""
+        if stage == "idle":
+            self._emit("stage", stage="idle", detail=detail)
+            return
+        log(f"[stage] {stage} {detail}".rstrip())
+        self._emit("stage", stage=stage, detail=detail)
+
+    def _load_recent_usage(self) -> None:
+        try:
+            if not BOARD_USAGE_PATH.exists():
+                return
+            cutoff = time.time() - 26 * 3600
+            for line in BOARD_USAGE_PATH.read_text(encoding="utf-8", errors="ignore").splitlines()[-1500:]:
+                try:
+                    rec = json.loads(line)
+                    if float(rec.get("ts", 0)) >= cutoff:
+                        self.usage_events.append(rec)
+                except Exception:
+                    continue
+        except Exception:
+            pass
+
+    def usage_costs(self) -> tuple[float, float]:
+        now = time.time()
+        day0 = _dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        last_hour = sum(float(r.get("cost_cny", 0)) for r in self.usage_events if float(r.get("ts", 0)) >= now - 3600)
+        today = sum(float(r.get("cost_cny", 0)) for r in self.usage_events if float(r.get("ts", 0)) >= day0)
+        return last_hour, today
+
+    def _record_usage(self, kind: str, usage: dict[str, Any], latency: float) -> None:
+        prompt = int(usage.get("prompt_tokens") or 0)
+        completion = int(usage.get("completion_tokens") or 0)
+        # 标准价：输入 ¥1/M、输出 ¥4/M（周末夜间半价、工作日高峰翻倍未计入）
+        cost = prompt * 1.0 / 1_000_000 + completion * 4.0 / 1_000_000
+        rec = {
+            "ts": time.time(), "kind": kind, "model": self.model,
+            "prompt_tokens": prompt, "completion_tokens": completion,
+            "cost_cny": round(cost, 6), "latency_s": round(latency, 2),
+        }
+        self.usage_events.append(rec)
+        try:
+            with BOARD_USAGE_PATH.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
+        self._emit("usage", record=rec)
+
+    # ---- 每次提问的独立日志（requests.log / requests.jsonl）
+    def _write_request_log(self, rec: dict[str, Any]) -> None:
+        rec = dict(rec)
+        rec.setdefault("ts", time.time())
+        rec.setdefault("time", _dt.datetime.fromtimestamp(float(rec["ts"])).strftime("%Y-%m-%d %H:%M:%S"))
+        try:
+            with REQUESTS_JSONL_PATH.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception as exc:
+            log(f"写 requests.jsonl 失败: {exc}")
+        try:
+            rid = rec.get("id", "-")
+            ev = rec.get("event", "")
+            q = str(rec.get("question") or "").replace("\n", " ")
+            if ev == "ask":
+                line = f"[{rec['time']}] #{rid} 提问：{q}"
+            elif ev == "session":
+                line = f"[{rec['time']}] {rec.get('text', '')}"
+            elif ev == "queued":
+                line = f"[{rec['time']}] #{rid} 排队：{q}（上一个解答还在进行，已保留，稍后自动处理）"
+            elif ev == "result":
+                line = (f"[{rec['time']}] #{rid} 成功 | {rec.get('mode') or '-'} | "
+                        f"{float(rec.get('latency_s') or 0):.2f}s | {int(rec.get('answer_chars') or 0)}字 | "
+                        f"¥{float(rec.get('cost_cny') or 0):.4f} | {rec.get('image') or '-'} | 问：{q}")
+            elif ev == "synthesis":
+                line = (f"[{rec['time']}] {rec.get('session_id') or '-'} 整段打通完成 | "
+                        f"{float(rec.get('latency_s') or 0):.2f}s | {int(rec.get('answer_chars') or 0)}字 | "
+                        f"¥{float(rec.get('cost_cny') or 0):.4f} | 会话合并：{q}")
+            elif ev == "synthesis_failed":
+                line = (f"[{rec['time']}] {rec.get('session_id') or '-'} 整段打通失败 | "
+                        f"{float(rec.get('latency_s') or 0):.2f}s | 原因：{rec.get('error') or '未知'} | 会话合并：{q}")
+            else:
+                line = (f"[{rec['time']}] #{rid} 失败 | {float(rec.get('latency_s') or 0):.2f}s | "
+                        f"原因：{rec.get('error') or '未知'} | 问：{q}")
+            atts = rec.get("attempts") or []
+            if atts and ev != "ask":
+                line += " | 尝试：" + "；".join(str(a) for a in atts[-4:])
+            with REQUESTS_LOG_PATH.open("a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        except Exception as exc:
+            log(f"写 requests.log 失败: {exc}")
+
+    def _note_attempt(self, label: str, target: dict[str, Any] | None = None) -> None:
+        req = target if target is not None else self._req_active
+        if req is not None:
+            req.setdefault("attempts", []).append(str(label)[:260])
+
+    def _finish_request(self, status: str, *, mode: str = "", answer_chars: int = 0,
+                        latency_s: float = 0.0, usage: dict[str, Any] | None = None, error: str = "") -> None:
+        req = self._req_active
+        if not req:
+            return
+        self._req_active = None
+        usage = usage or {}
+        prompt = int(usage.get("prompt_tokens") or 0)
+        completion = int(usage.get("completion_tokens") or 0)
+        rec = {
+            "event": "result" if status == "ok" else "failed",
+            "status": status,
+            "id": req.get("id"),
+            "question": req.get("question"),
+            "mode": mode,
+            "answer_chars": int(answer_chars),
+            "latency_s": round(float(latency_s), 2),
+            "usage": usage,
+            "cost_cny": round(prompt * 1e-6 + completion * 4e-6, 6),
+            "image": req.get("image", ""),
+            "attempts": req.get("attempts", []),
+            "qtype": req.get("qtype", ""),
+            "visual": req.get("visual", ""),
+            "kb_hits": int(req.get("kb_hits") or 0),
+            "error": str(error)[:500],
+        }
+        self._write_request_log(rec)
+
+    # ---- 长期记忆（本地沉淀；每次提问自动注入 system prompt）
+    def _default_memory(self) -> dict[str, Any]:
+        return {"version": 1, "next_id": 1, "rules": [], "patterns": {}}
+
+    def _load_memory(self) -> dict[str, Any]:
+        try:
+            if MEMORY_PATH.exists():
+                data = json.loads(MEMORY_PATH.read_text(encoding="utf-8", errors="ignore"))
+                if isinstance(data, dict):
+                    data.setdefault("rules", [])
+                    data.setdefault("patterns", {})
+                    data.setdefault("next_id", len(data["rules"]) + 1)
+                    return data
+        except Exception as exc:
+            log(f"读取长期记忆失败（忽略，用空记忆）: {exc}")
+        return self._default_memory()
+
+    @staticmethod
+    def _norm_mem(text: str) -> str:
+        return re.sub(r"[\s，。！？、,.!?：:；;\"'“”‘’（）()\-]+", "", str(text or "")).lower()
+
+    def _memory_rules(self) -> list[str]:
+        with self._memory_lock:
+            return [str(r.get("text") or "").strip() for r in self.memory.get("rules", [])
+                    if r.get("active", True) and str(r.get("text") or "").strip()]
+
+    def memory_count(self) -> int:
+        return len(self._memory_rules())
+
+    def _save_memory(self) -> None:
+        try:
+            MEMORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+            tmp = MEMORY_PATH.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.memory, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, MEMORY_PATH)
+            rules = [r for r in self.memory.get("rules", []) if r.get("active", True)]
+            stamp = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+            lines = [
+                "# AITutorAir 长期记忆",
+                "",
+                f"最后更新：{stamp}　共 {len(rules)} 条",
+                "",
+                f"每次向 deepseek-flash 提问时，这里的内容会自动加进系统提示词；由 `{MEMORY_PATH.name}` 管理。",
+                "语音说“记住：……”新增，说“忘记：关键词”删除；同类要求重复 3 次也会自动沉淀。",
+                "",
+            ]
+            if not rules:
+                lines.append("（暂无长期记忆）")
+            for r in rules:
+                src = {"user": "你指定", "auto": "自动沉淀"}.get(str(r.get("source") or ""), "记录")
+                lines.append(f"- [{str(r.get('created') or '')[:16]} · {src}] {r.get('text', '')}")
+            MEMORY_MD_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        except Exception as exc:
+            log(f"保存长期记忆失败: {exc}")
+
+    def _add_memory_rule(self, text: str, source: str, *, save: bool = True) -> tuple[dict[str, Any] | None, bool]:
+        text = re.sub(r"\s+", " ", str(text or "")).strip(" ：:，,。")
+        if len(text) < 2:
+            return None, False
+        norm = self._norm_mem(text)
+        now = _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self._memory_lock:
+            rules = self.memory.setdefault("rules", [])
+            for r in rules:
+                if not r.get("active", True):
+                    continue
+                rn = self._norm_mem(r.get("text") or "")
+                if norm == rn or (len(norm) >= 5 and len(rn) >= 5 and (norm in rn or rn in norm)) or \
+                        difflib.SequenceMatcher(None, norm, rn).ratio() >= 0.9:
+                    r["last_seen"] = now
+                    r["count"] = int(r.get("count") or 1) + 1
+                    if source == "user":
+                        r["source"] = "user"
+                    if save:
+                        self._save_memory()
+                    return r, False
+            rid = int(self.memory.get("next_id") or 1)
+            self.memory["next_id"] = rid + 1
+            rule = {"id": rid, "text": text, "source": source, "created": now,
+                    "last_seen": now, "count": 1, "active": True}
+            rules.append(rule)
+            if save:
+                self._save_memory()
+            return rule, True
+
+    def _forget_memory(self, query: str) -> list[str]:
+        q = self._norm_mem(query)
+        if not q:
+            return []
+        removed: list[str] = []
+        with self._memory_lock:
+            for r in self.memory.get("rules", []):
+                if not r.get("active", True):
+                    continue
+                rn = self._norm_mem(r.get("text") or "")
+                if q in rn or rn in q or difflib.SequenceMatcher(None, q, rn).ratio() >= 0.72:
+                    r["active"] = False
+                    removed.append(str(r.get("text") or ""))
+            if removed:
+                self._save_memory()
+        return removed
+
+    @staticmethod
+    def _parse_memory_command(text: str) -> tuple[str, str] | None:
+        raw = str(text or "").strip()
+        m = re.match(r"^(?:请|帮我)?(?:长期)?(?:记住|记下来|记一下)\s*[：:，,]?\s*(.+)$", raw)
+        if m and len(m.group(1).strip()) >= 2:
+            return "remember", m.group(1).strip()
+        m = re.match(r"^(?:请|帮我)?(?:把|将)(?:这个|这句|这条|这句话)?(?:长期)?(?:记下来|记住|记一下)\s*[：:，,]?\s*(.+)$", raw)
+        if m and len(m.group(1).strip()) >= 2:
+            return "remember", m.group(1).strip()
+        m = re.match(r"^(?:请|帮我)?(?:长期)?(?:忘掉|忘记|删除记忆|删掉记忆)\s*[：:，,]?\s*(.+)$", raw)
+        if m and len(m.group(1).strip()) >= 1:
+            return "forget", m.group(1).strip()
+        if re.match(r"^(?:以后|今后|往后|从今以后)(?!再说)", raw) and len(raw) >= 6:
+            return "remember", raw.strip("。！! ")
+        return None
+
+    def _handle_memory_command(self, question: str) -> tuple[bool, str]:
+        cmd = self._parse_memory_command(question)
+        if not cmd:
+            return False, ""
+        kind, content = cmd
+        if kind == "remember":
+            rule, created = self._add_memory_rule(content, "user")
+            if rule is None:
+                return True, "### 已收到\n要记住的内容太短，没听清，请再说一次，例如：“记住：以后解题先给思路再给答案”。"
+            log(f"长期记忆+（{'新增' if created else '已存在'}）：{rule['text']}（共 {self.memory_count()} 条）")
+            note = "已写入长期记忆，以后每次提问都会自动带上它。" if created else "这条之前已经记过了，已更新记录。"
+            return True, f"### 已记住\n**{rule['text']}**\n\n{note}（当前共 {self.memory_count()} 条）"
+        removed = self._forget_memory(content)
+        if removed:
+            log(f"长期记忆-：{removed}（剩 {self.memory_count()} 条）")
+            body = "\n".join(f"- 已忘记：{x}" for x in removed)
+            return True, f"### 已忘记\n{body}\n\n当前还剩 {self.memory_count()} 条长期记忆。"
+        return True, f"### 没找到\n没有找到包含“{content}”的长期记忆，当前共 {self.memory_count()} 条。"
+
+    @staticmethod
+    def _looks_like_habit_requirement(question: str) -> bool:
+        """只有带“以后/每次/不要/默认…”这类长期要求口吻的句子才值得自动沉淀；
+        普通题目、ASR 噪声、累积的补充追问都不能沉淀成长期记忆。"""
+        q = str(question or "").strip()
+        if len(q) < 4 or len(q) > 90:
+            return False
+        if "补充要求" in q or "这是学生对上一问的补充" in q:
+            return False
+        if re.match(r"^[呃嗯啊哦额]+", q):
+            return False
+        return bool(re.search(
+            r"(以后|今后|往后|从今以后|每次|每次都|每次我|记住|记下来|不要|不许|禁止|别再|默认|习惯|总是|一直|每当|下次|请用|改成|统一|都要|必须|只给|只讲|只要|先给)",
+            q))
+
+    def _note_question_pattern(self, question: str) -> None:
+        """记录提问模式：同一类长期要求 14 天内重复达到阈值（默认 3 次）就自动沉淀为长期规则。"""
+        if not bool(self.cfg.get("memory_auto_learn", True)):
+            return
+        question = re.split(r"[。\n]*补充要求[：:]", str(question or ""))[0].strip()
+        if not self._looks_like_habit_requirement(question):
+            return
+        norm = self._norm_mem(question)
+        norm = re.sub(r"\d+", "#", norm)
+        if len(norm) < 4:
+            return
+        now = time.time()
+        promoted_text = ""
+        with self._memory_lock:
+            pats = self.memory.setdefault("patterns", {})
+            # 清理超过 30 天没再出现的模式，避免文件无限膨胀
+            for k in [k for k, v in pats.items() if now - float(v.get("last", 0)) > 30 * 86400]:
+                pats.pop(k, None)
+            if len(pats) > 300:
+                oldest = sorted(pats.items(), key=lambda kv: float(kv[1].get("last", 0)))[:50]
+                for k, _ in oldest:
+                    pats.pop(k, None)
+            key = norm
+            if key not in pats:
+                for k in pats:
+                    if difflib.SequenceMatcher(None, k, norm).ratio() >= 0.86:
+                        key = k
+                        break
+            ent = pats.setdefault(key, {"text": question.strip(), "count": 0, "first": now, "last": now, "promoted": False})
+            if now - float(ent.get("first", now)) > 14 * 86400:
+                ent["first"] = now
+                ent["count"] = 0
+                ent["promoted"] = False
+            ent["count"] = int(ent.get("count") or 0) + 1
+            ent["last"] = now
+            ent["text"] = question.strip()
+            threshold = int(self.cfg.get("memory_repeat_threshold", 3))
+            if not ent.get("promoted") and ent["count"] >= threshold:
+                ent["promoted"] = True
+                promoted_text = f"学生经常要求：{question.strip()[:80]}（已重复 {ent['count']} 次，回答时请主动按这个习惯做）"
+                _, created = self._add_memory_rule(promoted_text, "auto", save=False)
+                if not created:
+                    promoted_text = ""
+            self._save_memory()
+        if promoted_text:
+            log(f"长期记忆自动沉淀（同类要求重复 {ent['count']} 次）：{promoted_text}（共 {self.memory_count()} 条）")
+
+    # ---- idle persistence + motion detection（静止不上传）
+    def _load_idle_state(self) -> np.ndarray | None:
+        try:
+            if not IDLE_STATE_PATH.exists():
+                return None
+            data = json.loads(IDLE_STATE_PATH.read_text(encoding="utf-8", errors="ignore"))
+            summary = str(data.get("summary") or "").strip()
+            raw = base64.b64decode(str(data.get("small_b64") or ""))
+            arr = np.frombuffer(raw, dtype=np.uint8)
+            # “未看到试卷”不作为可复用摘要：重启后若画面里有纸，应重新识别一次
+            if arr.size == 64 * 36 and summary and summary != "未看到试卷":
+                self.page_summary = summary
+                return arr.astype(np.float32).reshape(36, 64)
+        except Exception as exc:
+            log(f"读取空闲状态失败（忽略）: {exc}")
+        return None
+
+    def _save_idle_state(self, small: np.ndarray | None) -> None:
+        try:
+            payload: dict[str, Any] = {"ts": time.time(), "summary": self.page_summary}
+            if small is not None:
+                payload["small_b64"] = base64.b64encode(
+                    np.clip(small, 0, 255).astype(np.uint8).tobytes()
+                ).decode("ascii")
+            tmp = IDLE_STATE_PATH.with_suffix(".tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, IDLE_STATE_PATH)
+        except Exception as exc:
+            log(f"保存空闲状态失败: {exc}")
+
+    @staticmethod
+    def _page_likely_present(fr: Frame) -> bool:
+        """本地粗判镜头里是否可能有纸面：纯黑/被挡/纯色墙返回 False，手写纸（即使偏亮）返回 True。"""
+        try:
+            g = cv2.cvtColor(fr.im, cv2.COLOR_BGR2GRAY)
+            h, w = g.shape[:2]
+            roi = g[int(h * 0.08): int(h * 0.96), int(w * 0.10): int(w * 0.90)]
+            if roi.size == 0:
+                return False
+            mean = float(roi.mean())
+            std = float(roi.std())
+            return mean >= 35.0 and std >= 8.0
+        except Exception:
+            return True
+
+    def _idle_moved(self, prev: np.ndarray, cur: np.ndarray) -> bool:
+        """比较两帧 64x36 小图：只有真正有运动/纸面变化才算 moved，滤掉噪声和整体亮度漂移。"""
+        try:
+            a = prev.astype(np.float32)
+            b = cur.astype(np.float32)
+            a = a - float(a.mean())
+            b = b - float(b.mean())
+            d = np.abs(a - b)
+            mad = float(d.mean()) / 255.0
+            frac = float((d > 14.0).mean())
+            return (mad >= float(self.cfg.get("idle_motion_mad", 0.012))
+                    or frac >= float(self.cfg.get("idle_motion_changed_frac", 0.02)))
+        except Exception:
+            return True
+
+    # ---- lifecycle
+    def start(self, camera: bool = True, audio: bool = True) -> None:
+        if bool(self.cfg.get("kb_enabled", True)):
+            self._spawn(kb.warm_up, "kb-warmup")
+        self._spawn(self._preload_asr, "asr-preload")
+        if camera:
+            self._ensure_camera_inline()
+            self._spawn(self._frame_loop, "frame-sampler")
+            deadline = time.time() + 6.0
+            while time.time() < deadline and self.latest_frame is None and not self.stop_evt.is_set():
+                time.sleep(0.1)
+        if audio:
+            self._spawn(self._audio_loop, "audio-loop")
+        if camera and self.enable_idle:
+            self._spawn(self._idle_loop, "idle-watch")
+        if camera and bool(self.cfg.get("silent_upload_enabled", False)):
+            self._spawn(self._silent_loop, "silent-context")
+        self.set_state("paused" if self.paused else "idle", "待机中 · 纸面变化时自动看卷")
+
+    def _spawn(self, fn: Callable[..., Any], name: str) -> None:
+        t = threading.Thread(target=fn, name=name, daemon=True)
+        t.start()
+        self._threads.append(t)
+
+    def shutdown(self) -> None:
+        self.stop_evt.set()
+        self._cancel_session_timer()
+        sid = getattr(self, "_current_session_id", None)
+        if sid and self.store:
+            try:
+                self.store.close_session(sid, "shutdown")
+            except Exception:
+                pass
+        try:
+            self.solver.shutdown(wait=False, cancel_futures=True)
+            self.asr_exec.shutdown(wait=False, cancel_futures=True)
+            self.partial_exec.shutdown(wait=False, cancel_futures=True)
+        except Exception:
+            pass
+        try:
+            hc = getattr(self, "_http_client", None)
+            if hc is not None and not hc.is_closed:
+                hc.close()
+        except Exception:
+            pass
+        # 注意：不结束 CameraBridge。它已获得 macOS 相机授权，常驻后台复用，
+        # 这样反复开关解题板不会重新触发“授权访问摄像头”的弹窗。
+
+    @staticmethod
+    def _camera_running() -> bool:
+        try:
+            res = subprocess.run(["/usr/bin/pgrep", "-x", "CameraBridge"], capture_output=True, text=True, timeout=3)
+            return res.returncode == 0 and bool(res.stdout.strip())
+        except Exception:
+            return False
+
+    def _ensure_camera_inline(self) -> bool:
+        with self._camera_lock:
+            return self._ensure_camera_locked()
+
+    def _ensure_camera_locked(self) -> bool:
+        jpg = CAMDIR / "latest.jpg"
+        now = time.time()
+        try:
+            mtime = jpg.stat().st_mtime if jpg.exists() else 0.0
+        except Exception:
+            mtime = 0.0
+        if mtime and (now - mtime) < 3.0:
+            return True
+        stale_for = (now - mtime) if mtime > 0 else 999.0
+        running = self._camera_running()
+        # 进程还活着但最新帧已经超过 6 秒没刷新（休眠唤醒/相机被抢后 AVFoundation 会卡死）：
+        # 自动结束这个僵死进程再拉一个新的。同一二进制、同一路径，TCC 授权沿用，不会再弹窗。
+        if running and stale_for > 6.0 and (now - self._last_camera_spawn) >= 12.0:
+            log(f"CameraBridge 画面已 {stale_for:.0f}s 未刷新，自动重启摄像头进程")
+            try:
+                subprocess.run(["/usr/bin/pkill", "-x", "CameraBridge"], timeout=3, capture_output=True)
+            except Exception:
+                pass
+            time.sleep(0.8)
+            running = False
+            self._last_camera_spawn = 0.0
+        if running:
+            if now - self._last_camera_spawn_wait_log >= 10.0:
+                self._last_camera_spawn_wait_log = now
+                log(f"CameraBridge 在运行但画面 {stale_for:.0f}s 未更新，等待恢复…")
+            return False
+        if now - self._last_camera_spawn < 12.0:
+            return False
+        self._last_camera_spawn = now
+        if not CAMERA_APP.exists():
+            self._emit("error", message="摄像头桥接 App 不存在，请重新构建 tutor/camera")
+            return False
+        try:
+            # 不加 -n：LaunchServices 复用同一个 CameraBridge 身份，TCC 相机授权才不会反复询问
+            spawn_args = [
+                "/usr/bin/open", "-g", str(CAMERA_APP), "--args",
+                "--out", str(CAMDIR), "--fps", str(int(self.cfg.get("camera_fps", 4))),
+                "--width", "1280", "--quality", "0.85",
+            ]
+            dev_id = str(self.cfg.get("camera_device_id", "") or "").strip()
+            if dev_id:
+                spawn_args += ["--device", dev_id]
+            subprocess.run(spawn_args, timeout=8, capture_output=True)
+            log("已请求启动 CameraBridge" + (f"（指定摄像头 {dev_id}）" if dev_id else "（自动优先外置/朝下）"))
+        except Exception as exc:
+            log(f"启动 CameraBridge 失败: {exc}")
+            return False
+        for _ in range(24):
+            if self.stop_evt.is_set():
+                return False
+            time.sleep(0.25)
+            try:
+                if jpg.exists() and (time.time() - jpg.stat().st_mtime) < 2.0:
+                    log("CameraBridge 画面已就绪")
+                    return True
+            except Exception:
+                pass
+        return False
+
+    # ---- 摄像头枚举与切换（顶部“摄像头”选择键）
+    def list_camera_devices(self) -> dict[str, Any]:
+        """读取当前摄像头清单（优先 devices.json；没有时让 CameraBridge --list 枚举一次）。"""
+        info: dict[str, Any] = {"devices": [], "selected_id": "", "selected_name": "", "selected_auto": True}
+        try:
+            if CAMERA_DEVICES_PATH.exists():
+                data = json.loads(CAMERA_DEVICES_PATH.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and isinstance(data.get("devices"), list):
+                    info.update(data)
+                    return info
+        except Exception:
+            pass
+        exe = CAMERA_APP / "Contents" / "MacOS" / "CameraBridge"
+        try:
+            if exe.exists():
+                res = subprocess.run([str(exe), "--list", "--out", str(CAMDIR)],
+                                     timeout=4, capture_output=True, text=True)
+                if res.returncode == 0 and res.stdout.strip():
+                    data = json.loads(res.stdout.strip().splitlines()[-1])
+                    if isinstance(data, dict) and isinstance(data.get("devices"), list):
+                        info.update(data)
+        except Exception as exc:
+            log(f"枚举摄像头失败（忽略）：{exc}")
+        return info
+
+    def set_camera(self, device_id: str, device_name: str = "") -> None:
+        """切换摄像头：空字符串=自动（外置/朝下优先，不选内建自拍）；否则保存 uniqueID 并重启桥接。"""
+        device_id = (device_id or "").strip()
+        self.cfg["camera_device_id"] = device_id
+        self.cfg["camera_device_name"] = device_name if device_id else ""
+        try:
+            cur: dict[str, Any] = {}
+            if BOARD_CONFIG_PATH.exists():
+                cur = json.loads(BOARD_CONFIG_PATH.read_text(encoding="utf-8"))
+            cur["camera_device_id"] = device_id
+            cur["camera_device_name"] = self.cfg["camera_device_name"]
+            BOARD_CONFIG_PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception as exc:
+            log(f"保存摄像头选择失败（忽略）：{exc}")
+        # 换了视角：清空旧画面的锚点与纸面摘要，按新画面重新看卷
+        try:
+            self._idle_anchor = None
+            self.page_summary = ""
+            self._idle_cooldown_s = float(self.cfg.get("idle_min_interval_s", 30))
+            self._next_idle_due = time.time() + 2.0
+            self._emit("page_summary", text="")
+        except Exception:
+            pass
+        label = device_name or ("自动（外置/朝下优先）" if not device_id else device_id)
+        log(f"切换摄像头：{label}（只切换画面；麦克风自动跟随新摄像头，语音监听不中断）")
+        self._write_request_log({"event": "camera", "text": f"切换摄像头：{label}"})
+        threading.Thread(target=self._switch_camera_worker, args=(device_id,), daemon=True).start()
+
+    def _switch_camera_worker(self, device_id: str) -> None:
+        with self._camera_lock:
+            try:
+                subprocess.run(["/usr/bin/pkill", "-x", "CameraBridge"], timeout=3, capture_output=True)
+            except Exception:
+                pass
+            time.sleep(0.9)
+            for name in ("latest.jpg", "meta.json"):
+                try:
+                    (CAMDIR / name).unlink(missing_ok=True)
+                except Exception:
+                    pass
+            self._last_camera_spawn = 0.0
+            self._last_camera_spawn_wait_log = 0.0
+            ok = self._ensure_camera_locked()
+            # 自动模式下等新摄像头写出 meta.json，拿到实际设备名，麦克风才能跟着它选
+            if not str(self.cfg.get("camera_device_name") or "").strip():
+                for _ in range(12):
+                    if self.stop_evt.is_set():
+                        break
+                    try:
+                        if CAMERA_META_PATH.exists():
+                            data = json.loads(CAMERA_META_PATH.read_text(encoding="utf-8"))
+                            nm = str(data.get("device") or "").strip()
+                            if nm:
+                                self.cfg["camera_device_name"] = nm
+                                break
+                    except Exception:
+                        pass
+                    time.sleep(0.2)
+            label = self.cfg.get("camera_device_name") or (device_id if device_id else "自动")
+            log(f"摄像头切换{'完成' if ok else '已请求，等待首帧'}：{label}")
+            if bool(self.cfg.get("mic_follow_camera", True)) and not str(self.cfg.get("mic_device_id", "") or "").strip():
+                # 让正在运行的音频监听线程关掉旧麦克风，按新摄像头重新选择（不重载 ASR 模型）
+                self._mic_restart_evt.set()
+                log(f"请求麦克风跟随摄像头重新选择：{label}")
+
+    # ---- camera frames
+    def _frame_loop(self) -> None:
+        jpg = CAMDIR / "latest.jpg"
+        last_mtime = 0.0
+        last_stale_check = time.time()
+        while not self.stop_evt.is_set():
+            try:
+                if jpg.exists():
+                    mt = jpg.stat().st_mtime
+                    if mt != last_mtime:
+                        last_mtime = mt
+                        data = jpg.read_bytes()
+                        arr = np.frombuffer(data, np.uint8)
+                        im = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                        if im is not None and im.shape[0] >= 240 and im.shape[1] >= 320:
+                            gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+                            small = cv2.resize(gray, (64, 36), interpolation=cv2.INTER_AREA).astype(np.float32)
+                            mid = cv2.resize(gray, (640, 360), interpolation=cv2.INTER_AREA)
+                            sharp = float(cv2.Laplacian(mid, cv2.CV_32F).var())
+                            fr = Frame(ts=time.time(), data=data, sharp=sharp, small=small, im=im)
+                            with self.frames_lock:
+                                self.frames.append(fr)
+                                self.latest_frame = fr
+                if time.time() - last_stale_check > 3.0:
+                    last_stale_check = time.time()
+                    with self.frames_lock:
+                        lf = self.latest_frame
+                    if lf is None or time.time() - lf.ts > 4.0:
+                        _ = self._ensure_camera_inline()
+            except Exception as exc:
+                log(f"frame loop: {exc}")
+            self.stop_evt.wait(0.09)
+
+    def _fresh_frame(self, max_age: float = 2.5) -> Frame | None:
+        with self.frames_lock:
+            fr = self.latest_frame
+        if fr is not None and time.time() - fr.ts <= max_age:
+            return fr
+        return None
+
+    def _select_frame(self) -> Frame | None:
+        now = time.time()
+        with self.frames_lock:
+            frames = list(self.frames)
+        if not frames:
+            return None
+        if now - frames[-1].ts > 3.5:
+            return None
+        recent = [f for f in frames if f.ts >= now - 2.5 and f.small.mean() > 12]
+        if not recent:
+            return None
+        return max(recent, key=lambda f: f.sharp)
+
+    def _orient_enhance_crop(self, crop_bytes: bytes) -> tuple[bytes, str]:
+        """把裁剪出的纸面图自动摆正（0/90/180/270 四向）+ 放大 + 轻度锐化，让模型能看清小字公式。
+
+        方向检测优先用 vision_region.detect_angle/fix_orientation（支持拍反 180° 与横躺 90°/270°）；
+        模块不可用时退回旧的行/列投影逻辑。
+        """
+        try:
+            arr = np.frombuffer(crop_bytes, dtype=np.uint8)
+            im = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            if im is None:
+                return crop_bytes, "原裁剪"
+            rot = "不旋转"
+            if vr is not None:
+                try:
+                    im, angle = vr.fix_orientation(im)
+                    rot = {0: "不旋转", 90: "顺时针转90°摆正", 180: "旋转180°摆正", 270: "逆时针转90°摆正"}.get(
+                        int(angle), f"旋转{int(angle)}°摆正")
+                except Exception as exc:
+                    log(f"vision_region 方向矫正失败（回退不旋转）：{exc}")
+            else:
+                h, w = im.shape[:2]
+                g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+                roi = g[int(h * 0.05): int(h * 0.95), int(w * 0.08): int(w * 0.92)]
+                bw = (roi < 150).astype(np.float32)
+                row_std = float(bw.sum(axis=1).std())
+                col_std = float(bw.sum(axis=0).std())
+                if col_std > 1e-3 and row_std / col_std > 2.2:
+                    def _margin_score(x: np.ndarray) -> float:
+                        gg = cv2.cvtColor(x, cv2.COLOR_BGR2GRAY)
+                        hh, ww = gg.shape[:2]
+                        r2 = gg[int(hh * 0.05): int(hh * 0.95), int(ww * 0.08): int(ww * 0.92)]
+                        b2 = (r2 < 150).astype(np.uint8)
+                        rs = b2.sum(axis=1).astype(float)
+                        thr = max(3.0, float(rs.max()) * 0.12)
+                        lefts: list[int] = []
+                        rights: list[int] = []
+                        for yy in np.where(rs > thr)[0]:
+                            xs = np.where(b2[yy] > 0)[0]
+                            if len(xs) > 8:
+                                lefts.append(int(xs[0]))
+                                rights.append(int(xs[-1]))
+                        if len(lefts) < 4:
+                            return 0.0
+                        return float(np.std(rights) - np.std(lefts))
+                    ccw = cv2.rotate(im, cv2.ROTATE_90_COUNTERCLOCKWISE)
+                    cw = cv2.rotate(im, cv2.ROTATE_90_CLOCKWISE)
+                    if _margin_score(ccw) >= _margin_score(cw):
+                        im, rot = ccw, "逆时针摆正"
+                    else:
+                        im, rot = cw, "顺时针摆正"
+            h, w = im.shape[:2]
+            long_side = max(h, w)
+            target = int(self.cfg.get("crop_long_side", 1500))
+            if long_side < target:
+                sc = target / float(long_side)
+                im = cv2.resize(im, (int(w * sc), int(h * sc)), interpolation=cv2.INTER_CUBIC)
+            blur = cv2.GaussianBlur(im, (0, 0), 1.2)
+            im = cv2.addWeighted(im, 1.5, blur, -0.5, 0)
+            ok, buf = cv2.imencode(".jpg", im, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+            if not ok:
+                return crop_bytes, rot
+            return buf.tobytes(), rot
+        except Exception as exc:
+            log(f"裁剪图清晰化失败（用原图）: {exc}")
+            return crop_bytes, "原裁剪"
+
+    def _frame_images(self, fr: Frame) -> tuple[str, str | None, str]:
+        full_b64 = legacy.image_b64(fr.data)
+        crop, _ = legacy.crop_page_jpeg(fr)
+        img_info = "整帧"
+        if crop:
+            crop, rot = self._orient_enhance_crop(crop)
+            img_info = f"整帧+裁剪({rot}·放大)"
+            crop_b64 = legacy.image_b64(crop)
+        else:
+            crop_b64 = None
+        return full_b64, crop_b64, img_info
+
+    # ---- idle watching
+    def _idle_decide(self, now: float, moved: bool) -> str:
+        """运动门控决策（纯状态机，便于离线测试）：
+        - 运动中：首次运动约 0.8s 后先传一张，之后每 idle_motion_interval_s(8s) 保持上传；
+        - 停稳：安静 idle_settle_s(1.2s) 后补一张清晰的终稿；
+        - 静止：默认不再上传（idle_static_heartbeat_s>0 时才按该心跳极慢地上传）。
+        """
+        motion_iv = max(1.0, float(self.cfg.get("idle_motion_interval_s", 8)))
+        settle_s = float(self.cfg.get("idle_settle_s", 1.2))
+        first_delay = float(self.cfg.get("idle_motion_first_delay_s", 0.8))
+        final_gap = float(self.cfg.get("idle_final_min_gap_s", 1.5))
+        static_hb = float(self.cfg.get("idle_static_heartbeat_s", 0))
+        if moved:
+            if not self._idle_motion_active:
+                self._idle_motion_active = True
+                self._idle_motion_started_at = now
+            self._idle_last_motion_at = now
+            due = self._idle_last_scan_at + motion_iv
+            if self._idle_last_scan_at < self._idle_motion_started_at:
+                # 从静止进入运动：稍等 first_delay 让画面稳定一点再传；首次运行（last_scan=0）用 first_scan_delay
+                delay = float(self.cfg.get("idle_first_scan_delay_s", 5)) if self._idle_last_scan_at <= 0 else first_delay
+                due = max(due, self._idle_motion_started_at + delay)
+            if now >= due:
+                self._idle_last_scan_at = now
+                return "scan_motion"
+            return "wait"
+        if self._idle_motion_active:
+            if now - self._idle_last_motion_at < settle_s:
+                return "wait"
+            if now - self._idle_last_scan_at < final_gap:
+                return "wait"
+            self._idle_motion_active = False
+            self._idle_last_scan_at = now
+            return "scan_settled"
+        # 静止：默认 0 上传；可选极慢心跳
+        if static_hb > 0 and (self._idle_last_scan_at <= 0 or now - self._idle_last_scan_at >= static_hb):
+            self._idle_last_scan_at = now
+            return "scan_heartbeat"
+        return "static"
+
+    def _idle_loop(self) -> None:
+        """运动门控的空闲看卷：运动时保持上传（约每8秒一张），静止时不上传，停稳后补一张终稿。"""
+        while not self.stop_evt.is_set():
+            self.stop_evt.wait(0.4)
+            if not self.enable_idle or self.paused or self.state != "idle" or self.idle_busy:
+                continue
+            now = time.time()
+            fr = self._fresh_frame(3.0)
+            if fr is None:
+                continue
+            if not self._page_likely_present(fr):
+                self._idle_motion_active = False
+                if self.page_summary != "未看到试卷":
+                    self.page_summary = "未看到试卷"
+                    self._idle_anchor = fr.small.copy()
+                    self._save_idle_state(fr.small)
+                    self._emit("page_summary", text="未看到试卷")
+                continue
+            # 第一次运行（没有历史锚点）：记下当前画面作为锚点，安静约 1.2 秒后扫描一次
+            if self._idle_anchor is None:
+                self._idle_anchor = fr.small.copy()
+                self._idle_motion_active = True
+                self._idle_motion_started_at = now
+                self._idle_last_motion_at = now
+                continue
+            moved = self._idle_moved(self._idle_anchor, fr.small)
+            action = self._idle_decide(now, moved)
+            if action == "static" or action == "wait":
+                continue
+            self.idle_busy = True
+            try:
+                self._idle_scan(fr, reason=action)
+            except Exception as exc:
+                log(f"idle scan 失败: {exc}")
+            finally:
+                self.idle_busy = False
+
+    def _idle_scan(self, fr: Frame, reason: str = "scan_motion") -> None:
+        if not self.api_key:
+            self._emit("error", message="未找到 DeepSeek API Key")
+            self._next_idle_due = time.time() + 60
+            return
+        full_b64, crop_b64, _img_info = self._frame_images(fr)
+        content: list[dict[str, Any]] = [
+            {"type": "text", "text": "看看现在的纸面：用一句不超过35字的中文回答，格式为“已看卷：<标题或可见题号>”。如果没看到纸面试卷，只答“未看到试卷”。不要解题。"},
+            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + full_b64}},
+        ]
+        if crop_b64:
+            content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + crop_b64}})
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": "你负责快速看摄像头里的纸质试卷，只做巡查，不解题，不寒暄。"},
+                         {"role": "user", "content": content}],
+            "max_tokens": int(self.cfg.get("idle_scan_max_tokens", 200)),
+            "temperature": 0.1,
+            "stream": False,
+            "thinking": {"type": "disabled"},
+        }
+        t0 = time.time()
+        last_err = ""
+        for _ in range(2):
+            try:
+                r = self._http().post(self.api_url, headers={"Authorization": "Bearer " + self.api_key}, json=payload,
+                                      timeout=httpx.Timeout(35.0, connect=8.0))
+                if r.status_code == 200:
+                    data = r.json()
+                    text = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+                    text = re.sub(r"\s+", " ", text)
+                    text = re.sub(r"^已看卷[：:]\s*", "", text).strip()[:80]
+                    if text:
+                        prev_summary = self.page_summary
+                        self.page_summary = text
+                        self._idle_anchor = fr.small.copy()
+                        self._save_idle_state(fr.small)
+                        base_cd = float(self.cfg.get("idle_min_interval_s", 30))
+                        max_cd = float(self.cfg.get("idle_max_cooldown_s", 180))
+                        if text == prev_summary and text != "未看到试卷":
+                            # 内容没变（比如只是手/身体晃了一下）：指数退避，越看越省
+                            self._idle_cooldown_s = min(max_cd, max(base_cd, self._idle_cooldown_s * 2))
+                        else:
+                            self._idle_cooldown_s = base_cd
+                        self._next_idle_due = time.time() + self._idle_cooldown_s
+                        self._record_usage("idle", data.get("usage") or {}, time.time() - t0)
+                        self._emit("page_summary", text=text)
+                        log(f"idle scan ok [{reason}] ({time.time()-t0:.1f}s): {text}")
+                        return
+                last_err = f"HTTP {r.status_code}: {r.text[:160]}"
+            except Exception as exc:
+                last_err = str(exc)[:160]
+            payload.pop("thinking", None)
+            payload["max_tokens"] = max(int(payload.get("max_tokens", 200)), 500)
+        # 失败也不连环重试：等下一次画面真正变化再扫
+        self._idle_anchor = fr.small.copy()
+        self._next_idle_due = time.time() + 60
+        log(f"idle scan 未成功: {last_err}")
+
+    # ---- 静默式上行（后台上下文准备，不主动回答）----
+    def _silent_interval(self) -> float:
+        """静默上行间隔：context_keeper 就绪时用其 recommended_interval_seconds()，否则回退配置默认 60s。"""
+        try:
+            if _context_keeper_mod is not None and hasattr(_context_keeper_mod, "recommended_interval_seconds"):
+                return float(_context_keeper_mod.recommended_interval_seconds())
+        except Exception:
+            pass
+        return float(self.cfg.get("silent_upload_interval_s", 60))
+
+    def _resolve_provider(self) -> dict[str, str]:
+        """解析当前服务商端点/密钥/模型；providers 模块就绪时由其接管，否则用内置 DeepSeek 配置。"""
+        url, key, model = self.api_url, self.api_key, self.model
+        try:
+            if _providers_mod is not None and hasattr(_providers_mod, "resolve_provider"):
+                pr = _providers_mod.resolve_provider(self.cfg)
+                if isinstance(pr, dict):
+                    url = str(pr.get("api_url") or pr.get("url") or url)
+                    key = str(pr.get("api_key") or pr.get("key") or key)
+                    model = str(pr.get("model") or model)
+        except Exception:
+            pass
+        return {"url": url, "key": key, "model": model}
+
+    def _silent_loop(self) -> None:
+        interval = self._silent_interval()
+        while not self.stop_evt.is_set():
+            self.stop_evt.wait(max(15.0, interval))
+            if self.stop_evt.is_set():
+                break
+            if not bool(self.cfg.get("silent_upload_enabled", False)) or self.paused:
+                continue
+            try:
+                self._silent_upload_once()
+            except Exception:
+                # 静默上行失败不能干扰主流程：不抛、不刷屏
+                self.last_silent_status = "error"
+
+    def _silent_upload_once(self) -> None:
+        fr = self._fresh_frame(3.0)
+        if fr is None or not self.api_key:
+            return
+        full_b64, _, _ = self._frame_images(fr)
+        if not full_b64:
+            return
+        provider = self._resolve_provider()
+        payload: dict[str, Any] = {
+            "model": provider["model"],
+            "messages": [
+                {"role": "system", "content": "你是学习助手的后台上下文模块。仅静默记住当前卷面可见内容，不主动回答、不解题、不给学生任何提示，一句话以内。"},
+                {"role": "user", "content": [
+                    {"type": "text", "text": "后台上下文准备：请静默记录当前纸面可见内容。"},
+                    {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + full_b64}},
+                ]},
+            ],
+            "max_tokens": int(self.cfg.get("silent_upload_max_tokens", 64)),
+            "temperature": 0.1,
+            "stream": False,
+            "thinking": {"type": "disabled"},
+        }
+        t0 = time.time()
+        try:
+            r = self._http().post(
+                provider["url"],
+                headers={"Authorization": "Bearer " + provider["key"], "Content-Type": "application/json"},
+                json=payload,
+                timeout=httpx.Timeout(float(self.cfg.get("silent_upload_timeout_s", 20)), connect=8.0),
+            )
+            if r.status_code == 200:
+                data = r.json()
+                self.last_silent_upload_at = time.time()
+                self.last_silent_status = "ok"
+                self._record_usage("silent", data.get("usage") or {}, time.time() - t0)
+            else:
+                self.last_silent_status = "error"
+        except Exception:
+            self.last_silent_status = "error"
+        self._emit("silent", status=self.last_silent_status, at=self.last_silent_upload_at)
+
+    def apply_settings(self, updates: dict[str, Any], api_key: str = "") -> None:
+        """应用配置对话框设置：非敏感字段落 board_config.json；API Key 落项目 .env.local（不写进配置文件、不打印）。"""
+        for k, v in updates.items():
+            self.cfg[k] = v
+        self.api_url = str(self.cfg.get("api_base_url", "")).rstrip("/") + "/chat/completions"
+        self.model = str(self.cfg.get("model", ""))
+        if api_key.strip():
+            self.api_key = api_key.strip()
+            self._save_api_key(self.api_key)
+        self._persist_settings()
+
+    def _persist_settings(self) -> None:
+        try:
+            cur: dict[str, Any] = {}
+            if BOARD_CONFIG_PATH.exists():
+                cur = json.loads(BOARD_CONFIG_PATH.read_text(encoding="utf-8"))
+            for k in ("model", "api_base_url", "provider", "language", "wake_mode", "always_on_top",
+                      "voice_reply", "tts_engine", "silent_upload_enabled", "silent_upload_interval_s",
+                      "camera_device_id", "camera_device_name"):
+                if k in self.cfg:
+                    cur[k] = self.cfg[k]
+            BOARD_CONFIG_PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception as exc:
+            log(f"配置保存失败（忽略）：{exc}")
+
+    @staticmethod
+    def _save_api_key(key: str) -> None:
+        # 只写项目根 .env.local（load_api_key 已读取）；绝不写入 board_config.json，避免随开源仓库泄露
+        try:
+            envp = ROOT / ".env.local"
+            lines = [ln for ln in envp.read_text(encoding="utf-8", errors="ignore").splitlines()] if envp.exists() else []
+            lines = [ln for ln in lines
+                     if not re.match(r"\s*(?:export\s+)?(?:DEEPSEEK_API_KEY|SKYDIVE_API_TOKEN)\s*=", ln)]
+            lines.append(f"DEEPSEEK_API_KEY={key}")
+            envp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        except Exception:
+            pass
+
+    # ---- ASR
+    def _load_asr(self) -> None:
+        with self.asr_lock:
+            if self.asr is None:
+                from skydive_agent.audio.asr import ASRConfig, LocalSenseVoiceASR
+                self.asr = LocalSenseVoiceASR(ASRConfig(mode="local"), auto_download=False)
+            if not self.asr_ready:
+                t0 = time.time()
+                self.asr._ensure_loaded_sync()
+                self.asr_ready = True
+                log(f"ASR ready in {time.time()-t0:.1f}s")
+                self._emit("asr_ready", seconds=time.time() - t0)
+
+    def _preload_asr(self) -> None:
+        try:
+            self._load_asr()
+        except Exception as exc:
+            log(f"ASR 加载失败: {exc}\n{traceback.format_exc()}")
+            self._emit("error", message=f"本地语音模型加载失败：{exc}")
+
+    @staticmethod
+    def _norm_dev_name(s: str) -> str:
+        s = str(s or "").lower()
+        for word in ("camera", "webcam", "audio", "microphone", "摄像头", "麦克风", "音频", "设备"):
+            s = s.replace(word, "")
+        return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", s)
+
+    def _camera_name_for_mic(self) -> str:
+        name = str(self.cfg.get("camera_device_name") or "").strip()
+        if not name:
+            try:
+                if CAMERA_META_PATH.exists():
+                    data = json.loads(CAMERA_META_PATH.read_text(encoding="utf-8"))
+                    name = str(data.get("device") or "").strip()
+            except Exception:
+                pass
+        return name
+
+    def resolve_mic_candidates(self, devices: list[dict[str, Any]] | None = None,
+                               default_input: int | None = None) -> list[tuple[int | None, str, str]]:
+        """返回候选麦克风列表 [(sounddevice序号|None, 名称, 来源)]，按优先级排序。
+
+        优先级：
+        1. 配置里手动指定的 mic_device_id（序号或名称片段）
+        2. mic_follow_camera=True 时，匹配当前所选摄像头自带的麦克风（如 UGREEN FineCam 4K CM973 Audio）
+        3. 系统默认输入设备
+        4. 内建麦克风 / 其他可用输入设备（兜底）
+        这样“切换摄像头”不会把麦克风弄丢；摄像头没有麦克风或打开失败时自动退回可用设备。
+        """
+        try:
+            if devices is None:
+                import sounddevice as sd
+                devices = list(sd.query_devices())
+                if default_input is None:
+                    d = sd.default.device
+                    default_input = int(d[0]) if isinstance(d, (list, tuple)) and d and d[0] is not None and int(d[0]) >= 0 else None
+        except Exception:
+            devices = devices or []
+        inputs: list[tuple[int, str]] = []
+        for i, d in enumerate(devices or []):
+            try:
+                if int(d.get("max_input_channels") or 0) > 0:
+                    inputs.append((i, str(d.get("name") or f"device {i}")))
+            except Exception:
+                continue
+        if not inputs:
+            return [(None, "系统默认输入", "系统默认")]
+        cands: list[tuple[int | None, str, str]] = []
+        seen: set[int] = set()
+
+        def _add(idx: int, name: str, source: str) -> None:
+            if idx not in seen:
+                seen.add(idx)
+                cands.append((idx, name, source))
+
+        # 1) 手动指定
+        raw = str(self.cfg.get("mic_device_id", "") or "").strip()
+        if raw:
+            if raw.isdigit():
+                for idx, name in inputs:
+                    if idx == int(raw):
+                        _add(idx, name, "手动指定")
+                        break
+            else:
+                key = self._norm_dev_name(raw)
+                for idx, name in inputs:
+                    if key and key in self._norm_dev_name(name):
+                        _add(idx, name, "手动指定")
+                        break
+        # 2) 跟随所选摄像头的自带麦克风
+        if bool(self.cfg.get("mic_follow_camera", True)) and not raw:
+            cam = self._norm_dev_name(self._camera_name_for_mic())
+            if cam:
+                for idx, name in inputs:
+                    dn = self._norm_dev_name(name)
+                    if not dn:
+                        continue
+                    # 摄像头名完全包含在音频设备名里（UGREEN FineCam 4K CM973 ↔ UGREEN FineCam 4K CM973 Audio）
+                    if cam in dn or (len(cam) >= 6 and dn in cam):
+                        _add(idx, name, "跟随所选摄像头")
+                        break
+        # 3) 系统默认输入
+        if default_input is not None:
+            for idx, name in inputs:
+                if idx == int(default_input):
+                    _add(idx, name, "系统默认输入")
+                    break
+        # 4) 内建 / 其它兜底
+        for idx, name in inputs:
+            dn = self._norm_dev_name(name)
+            if any(k in dn for k in ("macbook", "builtin", "内建", "内置")):
+                _add(idx, name, "内建兜底")
+        for idx, name in inputs:
+            _add(idx, name, "可用输入兜底")
+        return cands
+
+    def resolve_mic_device(self, devices: list[dict[str, Any]] | None = None,
+                           default_input: int | None = None) -> tuple[int | None, str, str]:
+        cands = self.resolve_mic_candidates(devices, default_input)
+        return cands[0] if cands else (None, "系统默认输入", "系统默认")
+
+    def _audio_loop(self) -> None:
+        try:
+            import sounddevice as sd
+            from skydive_agent.audio.vad import VADConfig, make_vad
+            self.vad = make_vad(VADConfig(
+                backend="silero", sample_rate=16000, frame_ms=30,
+                start_ms=int(self.cfg.get("vad_start_ms", 90)),
+                # 关键：等 1.4 秒静音才判定一句话说完，避免把一句完整的话切成几段抢先解题
+                hangover_ms=int(self.cfg.get("vad_hangover_ms", 1400)),
+                streaming_partial=True, partial_min_ms=350,
+                partial_interval_ms=int(self.cfg.get("vad_partial_interval_ms", 500)),
+            ))
+        except Exception as exc:
+            log(f"VAD/麦克风初始化失败: {exc}")
+            self._emit("error", message=f"麦克风初始化失败：{exc}")
+            return
+
+        blocksize = 480  # 30 ms @ 16 kHz
+
+        def _cb(indata, frames, t, status):
+            if self.stop_evt.is_set():
+                return
+            try:
+                raw = bytes(indata)
+                try:
+                    arr = memoryview(raw).cast("h")
+                    if any(abs(v) > 4 for v in arr):
+                        self._mic_last_signal_ts = time.time()
+                except Exception:
+                    if any(raw):
+                        self._mic_last_signal_ts = time.time()
+                self.audio_q.put_nowait(raw)
+            except queue.Full:
+                pass
+
+        first_open = True
+        while not self.stop_evt.is_set():
+            self._mic_restart_evt.clear()
+            try:
+                defaults = sd.default.device
+                default_in = int(defaults[0]) if isinstance(defaults, (list, tuple)) and defaults and defaults[0] is not None and int(defaults[0]) >= 0 else None
+                cands = self.resolve_mic_candidates(None, default_in)
+            except Exception:
+                cands = [(None, "系统默认输入", "系统默认")]
+            stream = None
+            chosen: tuple[int | None, str, str] = (None, "系统默认输入", "系统默认")
+            for idx, label, source in cands:
+                try:
+                    kwargs: dict[str, Any] = {}
+                    if idx is not None:
+                        kwargs["device"] = idx
+                    s = sd.RawInputStream(samplerate=16000, blocksize=blocksize, channels=1,
+                                          dtype="int16", callback=_cb, **kwargs)
+                    s.start()
+                    stream = s
+                    chosen = (idx, label, source)
+                    break
+                except Exception as exc:
+                    log(f"打开麦克风失败：{label}（device={idx}，来源={source}）：{exc}；自动尝试下一个候选")
+            if stream is None:
+                log("麦克风监听异常：所有候选麦克风都无法打开")
+                self._emit("error", message="麦克风监听不可用：所有候选麦克风都无法打开")
+                return
+            self.mic_device_index, self.mic_device_name, self.mic_source = chosen
+            self._mic_last_signal_ts = time.time()
+            try:
+                log(f"麦克风选择：{self.mic_device_name}（device={self.mic_device_index}，来源={self.mic_source}）")
+                if first_open:
+                    self._emit("mic_ready")
+                    log("麦克风监听已启动")
+                    first_open = False
+                else:
+                    log("麦克风监听已重新连接（摄像头/设备切换后）")
+            except Exception:
+                pass
+            try:
+                while not self.stop_evt.is_set() and not self._mic_restart_evt.is_set():
+                    try:
+                        pcm = self.audio_q.get(timeout=0.2)
+                    except queue.Empty:
+                        pcm = None
+                    if pcm is not None:
+                        if self.paused or self.tts_active:
+                            self._flush_audio()
+                            try:
+                                self.vad.reset()
+                            except Exception:
+                                pass
+                            continue
+                        try:
+                            events = self.vad.feed(pcm)
+                        except Exception as exc:
+                            log(f"vad.feed 异常: {exc}")
+                            events = []
+                        for ev in events:
+                            if ev.kind == "speech_start":
+                                self._utterance_gen += 1
+                                self._speech_t0 = time.time()
+                                self._partial_last_text = ""
+                                # 待命区间（未唤醒）不闪状态、不显示旁听到的话
+                                if self.session_active or not bool(self.cfg.get("wake_mode", True)):
+                                    self._emit("transcript", text="", final=False)
+                                    self.set_state("listening", "正在听…")
+                                    self._stage("receive", "听到声音，正在接收")
+                            elif ev.kind == "speech_partial":
+                                self._maybe_partial_asr(ev.pcm, self._utterance_gen)
+                            elif ev.kind == "speech_end":
+                                gen = self._utterance_gen
+                                if self.session_active or not bool(self.cfg.get("wake_mode", True)):
+                                    self.set_state("recognizing", "正在识别语音…")
+                                    self._stage("convert", "把声音转成文字")
+                                self.asr_exec.submit(self._final_asr_job, ev.pcm, gen, self._speech_t0)
+                    # 输入无声诊断：若连续 N 秒一个非零采样都没有，日志明确提示（而不是让“加特林”静默失效）
+                    now = time.time()
+                    warn_s = float(self.cfg.get("mic_silence_warn_s", 10.0))
+                    if (warn_s > 0 and now - self._mic_last_signal_ts > warn_s
+                            and now - self._mic_last_warn_ts > 60):
+                        self._mic_last_warn_ts = now
+                        log(f"麦克风 {self.mic_device_name} 已 {warn_s:.0f}s 没有任何输入信号：可能被系统静音、授权未生效或设备选错；仍保持监听并等待声音")
+            finally:
+                try:
+                    stream.stop()
+                    stream.close()
+                except Exception:
+                    pass
+            self._flush_audio()
+            try:
+                self.vad.reset()
+            except Exception:
+                pass
+            if self.stop_evt.is_set():
+                break
+            if self._mic_restart_evt.is_set():
+                self._mic_last_signal_ts = time.time()
+                self._mic_last_warn_ts = 0.0
+                self.mic_switch_count += 1
+                log("摄像头切换/设备变化：重新选择麦克风并重建监听（ASR 模型不重载）")
+                self._mic_restart_evt.clear()
+                continue
+        log("麦克风监听已停止")
+
+    def _flush_audio(self) -> None:
+        while not self.audio_q.empty():
+            try:
+                self.audio_q.get_nowait()
+            except queue.Empty:
+                break
+
+    def _maybe_partial_asr(self, pcm: bytes, gen: int) -> None:
+        now = time.time()
+        if self._partial_busy or not self.asr_ready or now - self._partial_last_at < 0.7 or len(pcm) < 12000:
+            return
+        self._partial_busy = True
+        self._partial_last_at = now
+
+        def _run() -> None:
+            try:
+                with self.asr_lock:
+                    text = self.asr._transcribe_sync(pcm, 16000).strip()
+                if gen == self._utterance_gen and self.state == "listening" and text and text != self._partial_last_text and not legacy.is_filler(text):
+                    if self.session_active or not bool(self.cfg.get("wake_mode", True)):
+                        self._partial_last_text = text
+                        self._emit("transcript", text=text, final=False)
+                        self._stage("convert", "语音转文字（实时）")
+            except Exception:
+                pass
+            finally:
+                self._partial_busy = False
+
+        self.partial_exec.submit(_run)
+
+    def _final_asr_job(self, pcm: bytes, gen: int, speech_t0: float) -> None:
+        t0 = time.time()
+        try:
+            self._load_asr()
+            with self.asr_lock:
+                text = self.asr._transcribe_sync(pcm, 16000).strip()
+        except Exception as exc:
+            log(f"ASR 失败: {exc}")
+            if gen == self._utterance_gen:
+                self._emit("error", message=f"语音识别失败：{exc}")
+                if self.state in ("listening", "recognizing"):
+                    self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+            return
+        log(f"ASR {time.time()-t0:.2f}s -> {text!r}")
+        if self.stop_evt.is_set() or self.paused:
+            return
+        if text:
+            self._stage("convert", "语音转文字完成")
+        # 关键：不因为“转写期间又开始说了下一段”就丢弃上一段结果。
+        # 长句转写要 5～9 秒，用户停顿 1.4 秒后再补一句时会触发新 speech_start；
+        # 若按代数丢弃，上一段里的“加特林”或首个问题就会消失（23:37 实测故障）。
+        # asr_exec 是单线程 FIFO，结果会按说话顺序处理；下一段会作为同会话补充合并。
+        if gen != self._utterance_gen:
+            log("ASR 完成时已有新一段语音开始：仍按顺序处理上一段，避免丢失唤醒词/问题")
+        self._route_utterance(text)
+
+    # ---- 会话（session）与回溯
+    def _cancel_session_timer(self) -> None:
+        with self._session_lock:
+            timer = self._session_synth_timer
+            self._session_synth_timer = None
+        if timer is not None:
+            try:
+                timer.cancel()
+            except Exception:
+                pass
+
+    def _close_session(self, sid: str | None, reason: str = "next_wake", display: bool = False) -> None:
+        """结束一个 session；若还有未打通的补充，后台再问一次 DeepSeek 并归档。"""
+        self._cancel_session_timer()
+        with self._session_lock:
+            if self._current_session_id == sid:
+                self._current_session_id = None
+        if not self.store or not sid:
+            return
+        try:
+            self.store.close_session(sid, reason)
+            rec = self.store.get(sid)
+        except Exception as exc:
+            log(f"关闭会话失败（忽略）：{exc}")
+            return
+        if not rec or not rec.get("base_question"):
+            return
+        fresh = bool(rec.get("final_answer")) and rec.get("synthesis_revision") == rec.get("revision")
+        if fresh:
+            log(f"会话 {sid} 结束（{reason}），已有最新整段打通版")
+            return
+        self._submit_session_synthesis(sid, display=display, reason=reason)
+
+    def _schedule_session_synthesis(self, sid: str | None, delay: float | None = None) -> None:
+        """安静若干秒后自动把整段会话重新问一遍 DeepSeek 做通。"""
+        if not self.store or not sid or self.stop_evt.is_set():
+            return
+        try:
+            rec0 = self.store.get(sid)
+        except Exception:
+            rec0 = None
+        if rec0 and socratic.resolve_subject(str(rec0.get("base_question") or ""), self.cfg):
+            log(f"会话 {sid} 是循循善诱 Socratic 会话：不自动整段打通，等待学生下一步（说「结束」再做回顾）")
+            return
+        self._cancel_session_timer()
+        if delay is None:
+            delay = float(self.cfg.get("session_synthesis_delay_s", 6.0))
+        delay = max(0.8, float(delay))
+
+        def _fire() -> None:
+            if self.stop_evt.is_set() or self.paused:
+                return
+            with self._session_lock:
+                current = self._current_session_id
+            if current != sid:
+                return
+            self._submit_session_synthesis(sid, display=True, reason="auto")
+
+        timer = threading.Timer(delay, _fire)
+        timer.daemon = True
+        with self._session_lock:
+            self._session_synth_timer = timer
+        timer.start()
+
+    def _submit_session_synthesis(self, sid: str | None, display: bool = True, reason: str = "auto") -> None:
+        if not self.store or not sid or self.stop_evt.is_set():
+            return
+        try:
+            rec = self.store.get(sid)
+        except Exception:
+            rec = None
+        if not rec or not rec.get("base_question"):
+            return
+        if rec.get("final_answer") and rec.get("synthesis_revision") == rec.get("revision"):
+            return
+        with self._session_lock:
+            if sid in self._session_synth_running:
+                return
+            self._session_synth_running.add(sid)
+        try:
+            self.solver.submit(self._session_synthesis_job, sid, bool(display), reason)
+        except Exception as exc:
+            with self._session_lock:
+                self._session_synth_running.discard(sid)
+            log(f"提交整段打通任务失败: {exc}")
+
+    def _on_answer_recorded(self, sid: str | None, question: str, answer: str,
+                            elapsed: float, usage: dict[str, Any], mode: str = "",
+                            extra: dict[str, Any] | None = None) -> None:
+        if not self.store or not sid:
+            return
+        if self._parse_memory_command(question) is not None:
+            return  # “记住/忘记”只写记忆，不进题目会话
+        try:
+            self.store.record_assistant(sid, "answer", answer, seconds=elapsed, usage=usage,
+                                        question=question, extra=extra)
+            rec = self.store.get(sid)
+        except Exception as exc:
+            log(f"写会话快答失败（忽略）：{exc}")
+            return
+        if not rec:
+            return
+        if rec.get("ended_at"):
+            # 同一句里说了“问题+结束”：快答完后立刻整段打通
+            with self._session_lock:
+                self._closing_session_id = sid
+            self._submit_session_synthesis(sid, display=True, reason="end")
+        else:
+            self._schedule_session_synthesis(sid)
+
+    def _session_synthesis_job(self, sid: str, display: bool = True, reason: str = "auto") -> None:
+        """整段会话打通：把原问题+所有补充合并后重新问 DeepSeek，给出真正完整的思路/方法。"""
+        t0 = time.time()
+        try:
+            if self.stop_evt.is_set() or not self.store or not self.api_key:
+                return
+            rec = self.store.get(sid)
+            if not rec or not rec.get("base_question"):
+                return
+            combined = combine_session_question(rec.get("base_question", ""), rec.get("supplements", []))
+            if not combined:
+                return
+            rev = int(rec.get("revision") or 0)
+            if rec.get("final_answer") and rec.get("synthesis_revision") == rev:
+                return
+            log(f"会话 {sid} 开始整段打通（原因={reason}，原问+补充 {rec.get('revision', 0)} 条信息）：{combined[:120]!r}")
+            fr = self._select_frame()
+            if fr is None:
+                log("整段打通暂无新鲜画面，尝试自动恢复摄像头…")
+                for _ in range(12):
+                    if self.stop_evt.is_set():
+                        return
+                    self._ensure_camera_inline()
+                    fr = self._select_frame()
+                    if fr is not None:
+                        break
+                    time.sleep(0.3)
+            if fr is None:
+                raise RuntimeError("整段打通时摄像头没有画面")
+            full_b64, crop_b64, img_info = self._frame_images(fr)
+            meta: dict[str, Any] = {"qtype": "", "visual": "", "kb_hits": 0, "synthesis": True}
+            messages = self._build_messages(combined, full_b64, crop_b64, meta_out=meta, synthesis=True, session_id=sid, send_images=False)
+            answer, usage, err = self._solve_fast(messages, combined, meta=meta)
+            elapsed = time.time() - t0
+            if not answer:
+                raise RuntimeError(err or "模型没有返回整段打通结果")
+            if meta.get("socratic"):
+                answer = socratic.clean_for_board(answer)
+            # 如果期间学生又补充了新要求，旧版本的打通结果丢弃，等新一轮再打通
+            rec_now = self.store.get(sid)
+            if not rec_now or int(rec_now.get("revision") or 0) != rev:
+                log(f"会话 {sid} 在整段打通期间出现新补充，丢弃旧版本结果，等待重新打通")
+                if not self.stop_evt.is_set():
+                    with self._session_lock:
+                        cur = self._current_session_id
+                    if cur == sid:
+                        # 稍后重试，避免“新补充到达时旧任务正好在跑”导致永远不再打通
+                        threading.Timer(1.0, lambda: self._submit_session_synthesis(sid, display=True, reason="retry")).start()
+                return
+            self.store.record_assistant(sid, "synthesis", answer, seconds=elapsed, usage=usage, question=combined)
+            self._record_usage("session_synthesis", usage, elapsed)
+            try:
+                stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+                (SOLUTION_DIR / f"session_{stamp}_{sid}.md").write_text(
+                    f"会话：{sid}\n合并要求：{combined}\n耗时：{elapsed:.2f}s\n\n{answer}\n", encoding="utf-8")
+            except Exception:
+                pass
+            prompt_tokens = int((usage or {}).get("prompt_tokens") or 0)
+            completion_tokens = int((usage or {}).get("completion_tokens") or 0)
+            cost = prompt_tokens * 1e-6 + completion_tokens * 4e-6
+            self._write_request_log({
+                "event": "synthesis", "session_id": sid, "question": combined, "reason": reason,
+                "latency_s": round(elapsed, 2), "answer_chars": len(answer), "usage": usage or {},
+                "cost_cny": round(cost, 6), "image": img_info, "qtype": meta.get("qtype", ""),
+                "visual": meta.get("visual", ""), "kb_hits": int(meta.get("kb_hits") or 0),
+                "socratic": meta.get("socratic", ""),
+            })
+            log(f"会话 {sid} 整段打通完成 {elapsed:.2f}s，{len(answer)} 字（{reason}）")
+            with self._session_lock:
+                current = self._current_session_id
+            if display and not self.stop_evt.is_set() and not self.paused and current in (sid, None):
+                self._stage("downlink", "整段会话打通完成，下传新内容")
+                self._emit("answer_done", text=answer, question=combined, seconds=elapsed, usage=usage,
+                           kind="session_synthesis", session_id=sid)
+                if bool(self.cfg.get("voice_reply_on_synthesis", False)) and self._voice_reply_enabled():
+                    self.solver.submit(self._voice_reply_job, combined, answer)
+        except Exception as exc:
+            msg = str(exc)
+            log(f"会话 {sid} 整段打通失败: {msg}")
+            try:
+                if self.store:
+                    self.store.record_error(sid, "synthesis_error", msg)
+            except Exception:
+                pass
+            try:
+                if self.store:
+                    rec = self.store.get(sid) or {}
+                    combined = combine_session_question(rec.get("base_question", ""), rec.get("supplements", []))
+                    self._write_request_log({
+                        "event": "synthesis_failed", "session_id": sid, "question": combined,
+                        "latency_s": round(time.time() - t0, 2), "error": msg[:500],
+                    })
+            except Exception:
+                pass
+        finally:
+            with self._session_lock:
+                self._session_synth_running.discard(sid)
+
+    def set_resume_context(self, payload: dict[str, Any]) -> None:
+        """历史回看里点“继续讨论此题”：记住这道旧题，下一次“加特林”新会话基于它继续讨论。"""
+        q = str(payload.get("question") or "").strip()
+        a = str(payload.get("text") or "").strip()
+        if not q:
+            return
+        self._resume_context = {
+            "question": q,
+            "answer": a,
+            "session_id": str(payload.get("session_id") or ""),
+        }
+        log(f"已选定历史问题用于继续讨论：{q[:80]!r}")
+
+    def _wrap_resume_question(self, question: str, ctx: dict[str, Any]) -> str:
+        old_q = re.sub(r"\s+", " ", str(ctx.get("question") or "")).strip()
+        old_a = re.sub(r"[ \t]+", " ", str(ctx.get("answer") or "")).strip()
+        if len(old_q) > 260:
+            old_q = old_q[:259] + "…"
+        if len(old_a) > 900:
+            old_a = old_a[:899] + "…"
+        return (
+            "【继续讨论之前的问题】\n"
+            f"原问题：{old_q}\n"
+            f"之前的解答要点：{old_a}\n"
+            f"现在我的新要求：{question}\n"
+            "请结合当前摄像头里的试卷画面、原问题和之前的解答，在这个基础上继续深入讲解；"
+            "默认仍然不要给最终答案，只给思路、关键步骤和启发，除非我明确要答案。"
+        )
+
+    def _route_utterance(self, text: str) -> None:
+        """把一句 ASR 结果路由为：唤醒/结束/忽略/提问（单独方法，便于离线测试）。"""
+        text = (text or "").strip()
+        if not text:
+            self._emit("transcript", text="", final=True)
+            if self.state in ("listening", "recognizing"):
+                self.set_state("idle", "待命中 · 说「加特林」唤醒" if not self.session_active
+                               else "已唤醒 · 直接说问题，停顿约 1.5 秒自动解答")
+            return
+        wake_mode = bool(self.cfg.get("wake_mode", True))
+        if wake_mode:
+            # 1) 听到“加特林”= 新 session 开始；上一个 session 到这一刻结束
+            m = _WAKE_RE.search(text)
+            if m:
+                old_sid = getattr(self, "_current_session_id", None)
+                if old_sid:
+                    self._close_session(old_sid, "next_wake", display=False)
+                self._session_topic = None
+                self._session_supplements = []
+                self._session_resume = self._resume_context
+                self._resume_context = None
+                self.session_active = True
+                self._closing_session_id = None
+                sid: str | None = None
+                if self.store:
+                    try:
+                        sid = str(self.store.start_session().get("id") or "") or None
+                    except Exception as exc:
+                        log(f"创建会话记录失败（忽略，不影响解题）：{exc}")
+                self._current_session_id = sid
+                self._write_request_log({
+                    "event": "session", "session_id": sid or "",
+                    "text": "▶ 新会话开始（加特林）：后续不带触发词的要求都算本会话补充；数理化逐层提示，其他科目安静几秒自动整段打通",
+                })
+                log(f"新会话开始 session={sid}（触发词：加特林）" +
+                    (" · 带历史问题继续讨论" if self._session_resume else ""))
+                # 去掉这句话里所有“加特林/加特林机枪”触发词（孩子常会连喊好几遍唤醒）
+                rest = _WAKE_RE.sub(" ", text).strip(" ，,。！？!?、")
+                rest = re.sub(r"^(?:开始|开机|启动|吧|啊|呀|好的|好)[，,。！？!?\s]*", "", rest).strip(" ，,。！？!?、")
+                if not rest or legacy.is_filler(rest):
+                    self._emit("transcript", text="", final=True)
+                    self.set_state("listening", "已唤醒 · 直接说问题，停顿约 1.5 秒自动解答")
+                    self._stage("receive", "听到「加特林」，已唤醒正在接收")
+                    return
+                text = rest
+            elif not self.session_active:
+                # 待命区间：没听到“加特林”一律不回答，彻底避免电视/闲聊/半句话误触发
+                log(f"待命中（未唤醒），忽略：{text!r}")
+                self._emit("transcript", text="", final=True)
+                if self.state in ("listening", "recognizing"):
+                    self.set_state("idle", "待命中 · 说「加特林」唤醒")
+                return
+            # 2) 提问区间内：一旦听到“结束”立即收尾；它后面的话一律不再响应，直到下一次“加特林”
+            #    （若一句里是“问题+结束”，只处理“结束”之前的内容，再把整段会话打通）
+            me = _END_RE.search(text)
+            if me:
+                before = text[:me.start()].strip(" ，,。！？!?、")
+                after = text[me.end():].strip(" ，,。！？!?、")
+                self._cancel_session_timer()
+                self._kill_tts()
+                if after and not legacy.is_filler(after):
+                    log(f"结束：忽略「结束」之后的内容：{after!r}")
+                sid = getattr(self, "_current_session_id", None)
+                resume_ctx = getattr(self, "_session_resume", None)
+                self.session_active = False
+                self._session_topic = None
+                self._session_supplements = []
+                self._session_resume = None
+                if self.store and sid:
+                    try:
+                        self.store.record_user(sid, "end", text)
+                    except Exception:
+                        pass
+                self._emit("transcript", text="", final=True)
+                if before and not legacy.is_filler(before):
+                    kind = "question"
+                    ask_text = before
+                    if self.store and sid:
+                        rec_now = self.store.get(sid) or {}
+                        kind = "question" if not rec_now.get("base_question") else "supplement"
+                    if kind == "question" and resume_ctx:
+                        ask_text = self._wrap_resume_question(before, resume_ctx)
+                        log(f"同句结束：带历史问题继续讨论 {before[:50]!r}")
+                    if self.store and sid:
+                        self.store.record_user(sid, kind, ask_text)
+                        self.store.close_session(sid, "end")
+                    self._write_request_log({"event": "session", "session_id": sid or "",
+                                             "text": "■ 结束：先答这一句，再把整段会话打通"})
+                    log("结束：先答当前这一句，再整段打通，回到待命")
+                    self._closing_session_id = sid
+                    self._current_session_id = None
+                    self._session_topic = None
+                    self._session_supplements = []
+                    self.ask_async(ask_text, session_id=sid)
+                    return
+                if self.store and sid:
+                    try:
+                        self.store.close_session(sid, "end")
+                    except Exception:
+                        pass
+                self._current_session_id = None
+                self._closing_session_id = sid
+                self._write_request_log({"event": "session", "session_id": sid or "",
+                                         "text": "■ 结束：关闭当前会话，回到待命"})
+                log("结束：关闭当前会话，回到待命")
+                rec = self.store.get(sid) if (self.store and sid) else None
+                if rec and rec.get("base_question"):
+                    if rec.get("final_answer") and rec.get("synthesis_revision") == rec.get("revision"):
+                        # 已经打通好：直接把最新打通版再推回白板并留档
+                        self._emit("answer_done", text=rec["final_answer"],
+                                   question=rec.get("final_question") or rec.get("base_question"),
+                                   seconds=0, usage={}, kind="session_synthesis", session_id=sid)
+                    else:
+                        self._submit_session_synthesis(sid, display=True, reason="end")
+                self.set_state("idle", "待命中 · 说「加特林」唤醒")
+                return
+            if legacy.is_filler(text):
+                self._emit("transcript", text="", final=True)
+                return
+            is_mem_cmd = self._parse_memory_command(text) is not None
+            if is_mem_cmd:
+                if self.store and self._current_session_id:
+                    try:
+                        self.store.record_user(self._current_session_id, "note", text)
+                    except Exception:
+                        pass
+                self._emit("transcript", text=text, final=True)
+                self.ask_async(text)
+                return
+            if self._session_topic:
+                # 没再说“加特林”：当作对上一问的补充/更新，把本会话里所有补充累积后一起重答
+                supps = getattr(self, "_session_supplements", None)
+                if supps is None:
+                    supps = []
+                    self._session_supplements = supps
+                supps.append(text.rstrip("。"))
+                if len(supps) == 1:
+                    sup_text = supps[0]
+                else:
+                    sup_text = "；".join(f"({i + 1}) {x}" for i, x in enumerate(supps))
+                combined = (f"{self._session_topic.rstrip('。')}。补充要求：{sup_text}。"
+                            "（这是学生对上一问的补充，请结合上一问的题目与之前解答，重新给出更新后的结果）")
+                if self.store and self._current_session_id:
+                    try:
+                        self.store.record_user(self._current_session_id, "supplement", text)
+                    except Exception as exc:
+                        log(f"写会话补充失败（忽略）：{exc}")
+                log(f"补充追问（累计 {len(supps)} 条，结合上一问）：{text!r}")
+                self._emit("transcript", text=text, final=True)
+                self.ask_async(combined)
+                return
+            ask_text = text
+            resume_ctx = getattr(self, "_session_resume", None)
+            if resume_ctx:
+                ask_text = self._wrap_resume_question(text, resume_ctx)
+                self._session_resume = None
+                log(f"带历史问题继续讨论 {text[:60]!r}")
+            self._session_topic = ask_text
+            if self.store and self._current_session_id:
+                try:
+                    self.store.record_user(self._current_session_id, "question", ask_text)
+                except Exception as exc:
+                    log(f"写会话首问失败（忽略）：{exc}")
+            self._emit("transcript", text=text, final=True)
+            self.ask_async(ask_text)
+            return
+        # 关闭唤醒词时保持旧行为：直接按提问过滤触发
+        if legacy.is_filler(text):
+            self._emit("transcript", text="", final=True)
+            if self.state in ("listening", "recognizing"):
+                self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+            return
+        is_mem_cmd = self._parse_memory_command(text) is not None
+        if not is_mem_cmd and not looks_like_request(text):
+            # 电视/闲聊/半句话不触发解题，省 key 也避免把真正的问题搅乱
+            log(f"忽略（背景声/半句话/系统反馈，不解题）：{text!r}")
+            self._emit("transcript", text="", final=True)
+            if self.state in ("listening", "recognizing"):
+                self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+            return
+        self._emit("transcript", text=text, final=True)
+        self.ask_async(text)
+
+    def set_paused(self, paused: bool) -> None:
+        self.paused = paused
+        if paused:
+            self._cancel_session_timer()
+            self._kill_tts()
+            self.set_state("paused", "已暂停")
+        else:
+            try:
+                if self.vad is not None:
+                    self.vad.reset()
+            except Exception:
+                pass
+            self._flush_audio()
+            self._emit("transcript", text="", final=True)
+            # 恢复后如果当前会话还有没打通的新内容，继续安排整段打通
+            sid = getattr(self, "_current_session_id", None)
+            if sid and self.store:
+                rec = self.store.get(sid)
+                if rec and rec.get("base_question") and not (rec.get("final_answer") and rec.get("synthesis_revision") == rec.get("revision")):
+                    self._schedule_session_synthesis(sid)
+            self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+
+    def set_wake_mode(self, on: bool) -> None:
+        """界面「唤醒词」勾选框：开=说「加特林」才提问；关=回到旧版直接按提问过滤。"""
+        on = bool(on)
+        self._kill_tts()
+        self.cfg["wake_mode"] = on
+        sid = getattr(self, "_current_session_id", None)
+        if sid:
+            self._close_session(sid, "wake_mode", display=False)
+        self.session_active = False
+        self._session_topic = None
+        self._session_supplements = []
+        self._session_resume = None
+        self._resume_context = None
+        self._current_session_id = None
+        try:
+            if self.vad is not None:
+                self.vad.reset()
+        except Exception:
+            pass
+        self._flush_audio()
+        self._emit("transcript", text="", final=True)
+        log(f"唤醒词开关：{'开（句中有「加特林」才进入提问）' if on else '关（直接开口按提问过滤）'}")
+        if not self.paused:
+            self.set_state("idle", "待命中 · 说「加特林」唤醒" if on else "待机中 · 纸面变化时自动看卷")
+
+    # ---- 语音讲解（TTS）：白板先出，再让 DeepSeek 把解答改写成 60~110 字老师口吻的提示，用内置扬声器念出来
+    def _spoken_script(self, question: str, answer: str) -> tuple[str, dict[str, Any], float]:
+        max_chars = int(self.cfg.get("voice_reply_max_chars", 90))
+        prompt = (
+            "你是一位坐在高中生旁边的全科老师，刚在白板上写完了这道题的解答。请把解答改写成一段直接说给学生听的口语讲解。\n"
+            "要求：\n"
+            f"1. 50到{max_chars}个字，最多别超过{max_chars + 10}字；\n"
+            "2. 第一句直接讲“这题的关键/提示是……”，不要“你好、好的、我们来看、下面是”等任何开场和客套；\n"
+            "3. 绝对不要逐句念白板原文，不要复述题干，不要念公式推导细节；只讲：大概是什么意思、为什么给这个提示、来龙去脉，必要时补一句背景知识；\n"
+            "4. 用“先……然后……注意……”这种口语，循序渐进，像老师当面点拨，最后留一句引导学生自己往下做；\n"
+            "5. 不要写 LaTeX、$、#、* 等符号；数学用口语说，例如“x 的平方”“以 a 为底的对数”；\n"
+            "6. 默认不要把最终答案直接说出来（除非白板解答里已经给出了最终答案，也只轻轻点一下结论，不念完整计算）。\n\n"
+            f"学生问：{question}\n白板解答：\n{answer[:2200]}"
+        )
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": "你是高中全科老师，口语讲解简洁、有启发性、不客套、不念稿。"},
+                {"role": "user", "content": prompt},
+            ],
+            "max_tokens": 320,
+            "temperature": 0.35,
+            "stream": False,
+            "thinking": {"type": "disabled"},
+        }
+        headers = {"Authorization": "Bearer " + self.api_key, "Content-Type": "application/json"}
+        timeout = httpx.Timeout(14.0, connect=6.0)
+        t0 = time.time()
+        for attempt in range(2):
+            try:
+                r = self._http().post(self.api_url, headers=headers, json=payload, timeout=timeout)
+                if r.status_code == 200:
+                    data = r.json()
+                    msg = ((data.get("choices") or [{}])[0] or {}).get("message") or {}
+                    text = str(msg.get("content") or "").strip()
+                    text = re.sub(r"```.*?```", "", text, flags=re.S)
+                    text = re.sub(r"[$#*`]", "", text)
+                    text = re.sub(r"\s+", " ", text).strip()
+                    if text:
+                        # 按句子截到上限附近，避免硬切半句
+                        lim = max_chars + 10
+                        if len(text) > lim:
+                            cut = max(text.rfind(p, 0, lim) for p in "。！？；")
+                            text = text[: cut + 1] if cut >= 30 else text[:lim].rstrip("，、, ") + "。"
+                        return text, (data.get("usage") or {}), time.time() - t0
+                if r.status_code in (400, 422) and "thinking" in payload:
+                    payload.pop("thinking", None)
+                    continue
+                log(f"语音讲解生成失败：HTTP {r.status_code} {r.text[:120]}")
+                return "", {}, time.time() - t0
+            except Exception as exc:
+                log(f"语音讲解生成异常（第{attempt + 1}次）：{type(exc).__name__}: {exc}")
+        return "", {}, time.time() - t0
+
+    def _voice_reply_enabled(self) -> bool:
+        """第三轮：语音输出总开关。默认关闭（voice_reply=false / tts_engine=off），
+        关闭时不加载本地 TTS、不请求语音讲解、不调用 say/afplay；麦克风输入/ASR 不受影响。"""
+        try:
+            if not bool(self.cfg.get("voice_reply", False)):
+                return False
+            return str(self.cfg.get("tts_engine", "off")).lower() not in ("off", "none", "0", "false", "")
+        except Exception:
+            return False
+
+    def _local_tts_wanted(self) -> bool:
+        if not self._voice_reply_enabled():
+            return False
+        if local_tts is None:
+            return False
+        if str(self.cfg.get("tts_engine", "off")).lower() not in ("auto", "local", "matcha"):
+            return False
+        if self._local_tts_fail_count >= 2:
+            return False
+        try:
+            return bool(local_tts.model_available())
+        except Exception:
+            return False
+
+    def _preload_local_tts(self) -> None:
+        try:
+            ok = local_tts.load(threads=int(self.cfg.get("local_tts_threads", 4)))
+            if ok:
+                log(f"本地语音模型已就绪（Matcha-TTS zh-baker + Vocos，加载 {local_tts.load_seconds():.1f}s）")
+            else:
+                log(f"本地语音模型加载失败，回退系统 say：{local_tts.load_error()}")
+        except Exception as exc:
+            log(f"本地语音模型预加载异常，回退系统 say：{exc}")
+        finally:
+            self._local_tts_ready.set()
+
+    def _synth_local(self, text: str) -> tuple[np.ndarray, int] | None:
+        """用本地 Matcha-TTS 合成；失败自动回退 say。"""
+        if not self._local_tts_wanted():
+            return None
+        try:
+            res = local_tts.synthesize(
+                text,
+                speed=float(self.cfg.get("local_tts_speed", 0.88)),
+                sid=int(self.cfg.get("local_tts_sid", 0)),
+                threads=int(self.cfg.get("local_tts_threads", 4)),
+            )
+            if not res:
+                self._local_tts_fail_count += 1
+                log(f"本地语音合成失败（第 {self._local_tts_fail_count} 次），回退系统 say")
+                return None
+            pcm, sr, secs, prepared = res
+            dur = len(pcm) / max(1, sr)
+            log(f"本地语音合成：朗读 {len(prepared)} 字，音频 {dur:.1f}s，耗时 {secs:.2f}s（RTF {secs / max(dur, 0.01):.2f}）")
+            self._local_tts_fail_count = 0
+            return pcm, sr
+        except Exception as exc:
+            self._local_tts_fail_count += 1
+            log(f"本地语音合成异常（第 {self._local_tts_fail_count} 次），回退系统 say：{type(exc).__name__}: {exc}")
+            return None
+
+    def _play_pcm_via_builtin(self, pcm: np.ndarray, sr: int) -> bool:
+        """播放 PCM 到内置扬声器；同一时刻只允许一个播放流，失败重试一次。"""
+        try:
+            import sounddevice as sd
+            idx = legacy._find_builtin_speaker_index()
+            if idx is None:
+                return False
+            with self._audio_play_lock:
+                ctrl = legacy._CoreAudioMute.instance()
+                old_mute = ctrl.get_mute()
+                changed = old_mute == 1 and ctrl.set_mute(0)
+                if changed:
+                    time.sleep(0.12)
+                try:
+                    last_exc: Exception | None = None
+                    for attempt in range(2):
+                        try:
+                            sd.stop()
+                            sd.play(pcm, sr, device=idx)
+                            sd.wait()
+                            return True
+                        except Exception as exc:
+                            last_exc = exc
+                            try:
+                                sd.stop()
+                            except Exception:
+                                pass
+                            time.sleep(0.25)
+                    log(f"内置扬声器播报失败（已重试），回退系统输出：{last_exc}")
+                    return False
+                finally:
+                    if changed:
+                        time.sleep(0.08)
+                        ctrl.set_mute(1)
+        except Exception as exc:
+            log(f"内置扬声器播报异常，回退系统输出：{exc}")
+            return False
+
+    def _speak_via_builtin(self, text: str, voice: str, rate: int) -> bool:
+        """用 macOS say 生成语音，再交给内置扬声器播放（本地语音失败时的回退）。"""
+        try:
+            import wave
+            idx = legacy._find_builtin_speaker_index()
+            if idx is None:
+                return False
+            aiff = APPDIR / "voice_reply.aiff"
+            wav = APPDIR / "voice_reply.wav"
+            subprocess.run(["/usr/bin/say", "-v", voice, "-r", str(rate), "-o", str(aiff), text],
+                           check=True, timeout=30, capture_output=True)
+            subprocess.run(["/usr/bin/afconvert", "-f", "WAVE", "-d", "LEI16@44100", "-c", "1", str(aiff), str(wav)],
+                           check=True, timeout=20, capture_output=True)
+            with wave.open(str(wav), "rb") as wf:
+                sr = wf.getframerate()
+                pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+            if pcm.size == 0:
+                return False
+            return self._play_pcm_via_builtin(pcm, sr)
+        except Exception as exc:
+            log(f"内置扬声器播报失败，回退系统 say：{exc}")
+            return False
+
+    def _speak_text(self, text: str) -> None:
+        if not self._voice_reply_enabled():
+            return
+        text = str(text or "").strip()
+        if not text or self.stop_evt.is_set():
+            return
+        # 最新一条优先：新播报到来时先打断正在播放的旧播报，再排队进入串行区
+        self._speech_epoch += 1
+        my_epoch = self._speech_epoch
+        self._kill_tts()
+        with self._speak_lock:
+            if my_epoch != self._speech_epoch or self.stop_evt.is_set() or self.paused:
+                return
+            self._speak_text_locked(text, my_epoch)
+
+    def _speak_text_locked(self, text: str, my_epoch: int) -> None:
+        voice = str(self.cfg.get("voice", "Tingting"))
+        rate = int(self.cfg.get("tts_rate", 190))
+        try:
+            self.tts_active = True
+            # 1) 优先本机神经网络语音（Matcha-TTS，纯离线，声音自然、语速可控）
+            if self._local_tts_wanted():
+                local = self._synth_local(text)
+                if my_epoch != self._speech_epoch or self.stop_evt.is_set() or not self.tts_active:
+                    return
+                if local is not None:
+                    pcm, sr = local
+                    if bool(self.cfg.get("tts_use_builtin_speaker", True)) and self._play_pcm_via_builtin(pcm, sr):
+                        return
+                    # 内置扬声器不可用时用默认输出播放本地合成音频
+                    try:
+                        wav = APPDIR / "voice_reply_local.wav"
+                        local_tts.write_wav(pcm, sr, wav)
+                        with self.tts_lock:
+                            self.tts_proc = subprocess.Popen(
+                                ["/usr/bin/afplay", str(wav)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            )
+                        proc = self.tts_proc
+                        try:
+                            proc.wait(timeout=45)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                        return
+                    except Exception as exc:
+                        log(f"本地语音播放失败，回退系统 say：{exc}")
+            # 2) 回退 macOS say（Tingting，较慢语速）
+            if my_epoch != self._speech_epoch or self.stop_evt.is_set():
+                return
+            if bool(self.cfg.get("tts_use_builtin_speaker", True)) and self._speak_via_builtin(text, voice, rate):
+                return
+            with self.tts_lock:
+                self.tts_proc = subprocess.Popen(
+                    ["/usr/bin/say", "-v", voice, "-r", str(rate), text],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True,
+                )
+            proc = self.tts_proc
+            try:
+                proc.wait(timeout=45)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        except Exception as exc:
+            log(f"TTS 失败：{exc}")
+        finally:
+            time.sleep(0.15)
+            self.tts_active = False
+            with self.tts_lock:
+                self.tts_proc = None
+            try:
+                if self.vad is not None:
+                    self.vad.reset()
+            except Exception:
+                pass
+            self._flush_audio()
+
+    def _kill_tts(self) -> None:
+        with self.tts_lock:
+            proc = self.tts_proc
+            self.tts_proc = None
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        try:
+            import sounddevice as sd
+            sd.stop()
+        except Exception:
+            pass
+        self.tts_active = False
+
+    def _voice_reply_job(self, question: str, answer: str) -> None:
+        if not self._voice_reply_enabled():
+            return
+        try:
+            if self.stop_evt.is_set() or self.paused or not self.cfg.get("voice_reply", True):
+                return
+            spoken_answer = re.sub(r"```widget[ \t]*\n[\s\S]*?```", "", answer).strip()
+            # Socratic 短提示：直接把这一句提示做口播，不再多花一次 API 让模型改写成 90 字讲稿
+            if socratic.is_socratic_answer(answer):
+                voice_line = socratic.voice_text(answer)
+                if voice_line:
+                    if self.stop_evt.is_set() or self.paused:
+                        return
+                    now = time.time()
+                    if voice_line == self._last_voice_text and now - self._last_voice_ts < 8.0:
+                        log("语音提示与上一条相同，跳过重复播报")
+                        return
+                    self._last_voice_text = voice_line
+                    self._last_voice_ts = now
+                    log(f"Socratic 语音提示（{len(voice_line)}字）：{voice_line}")
+                    self._speak_text(voice_line)
+                    return
+            script, usage, secs = self._spoken_script(question, spoken_answer)
+            if usage:
+                self._record_usage("voice", usage, secs)
+            if not script or self.stop_evt.is_set() or self.paused:
+                return
+            now = time.time()
+            if script == self._last_voice_text and now - self._last_voice_ts < 8.0:
+                log("语音讲解与上一条相同，跳过重复播报")
+                return
+            self._last_voice_text = script
+            self._last_voice_ts = now
+            log(f"语音讲解（{len(script)}字）：{script}")
+            self._speak_text(script)
+        except Exception as exc:
+            log(f"语音讲解失败：{exc}")
+
+    # ---- solving
+    def _build_messages(self, question: str, full_b64: str, crop_b64: str | None, *,
+                        meta_out: dict[str, Any] | None = None, synthesis: bool = False,
+                        session_id: str | None = None, send_images: bool = True,
+                        crop_only: bool = False, reuse_note: bool = False) -> list[dict[str, Any]]:
+        content: list[dict[str, Any]] = []
+        if send_images and (full_b64 or crop_b64):
+            if crop_only and crop_b64:
+                content.append({"type": "text", "text": "图1：自动摆正、放大并锐化后的纸面区域（只发这一张，按它读题）。"})
+                content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + crop_b64}})
+            else:
+                content.append({"type": "text", "text": "图1：摄像头原始画面；图2：自动摆正、放大并锐化后的纸面区域（最清晰，优先按图2读题）。"})
+                content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + full_b64}})
+                if crop_b64:
+                    content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + crop_b64}})
+        elif reuse_note:
+            content.append({"type": "text", "text": "（同一道题的后续追问：画面未变，不再重复发图。请沿用本会话第一条消息里的原图和之前【题干】内容，不要当新题。）"})
+        rec = None
+        if self.store and session_id:
+            try:
+                rec = self.store.get(session_id)
+            except Exception:
+                rec = None
+        base_q = str((rec or {}).get("base_question") or question)
+        soc_block, soc_meta = socratic.prompt_block(
+            question, self.cfg, synthesis=synthesis, base_question=base_q)
+        soc_on = bool(soc_meta.get("socratic"))
+        want = wants_answer(question)
+        if soc_on:
+            # 循循善诱 Socratic：本轮只看“原题 + 之前提示记录 + 学生刚才说”，不把累计补充当成重做全题的要求
+            if synthesis:
+                b, h, _ = socratic.dialogue_context(
+                    rec, question, synthesis=True, max_turns=int(self.cfg.get("socratic_history_turns", 10)))
+                user_text = socratic.build_user_text(b or base_q, h, "", synthesis=True)
+            else:
+                b, h, latest = socratic.dialogue_context(
+                    rec, question, max_turns=int(self.cfg.get("socratic_history_turns", 10)))
+                user_text = socratic.build_user_text(b or base_q, h, latest, pressure=want)
+            content.append({
+                "type": "text",
+                "text": (user_text + "\n\n（公式用 LaTeX：行内 $...$，独立 $$...$$；"
+                         "第一段必须是【题干】完整原文，其后按学生刚才的意图自然回应（给提示/下一步/换方法/多来点互动），"
+                         "不要写【提示】【停顿】【口播】【诊断】标签或 K/L 编号；代码块只允许在正文之后附 1 个与本题直接相关的 ```widget 互动图，"
+                         "其余代码块不要输出。）"),
+            })
+        else:
+            if want:
+                mode_hint = "【本次要求】学生明确要答案：按“### 题目 / ### 思路 / ### 解答 / ### 答案”四段输出，给出完整推导和最终答案。"
+            else:
+                mode_hint = ("【本次要求】默认启发模式：只按“### 题目 / ### 思路 / ### 启发”三段输出，只给思路和启发式部分过程，"
+                             "绝对不要写出最终答案/最终数值/最后结论，不要出现“### 答案”段，最后留一句引导。")
+            if synthesis:
+                content.append({
+                    "type": "text",
+                    "text": (f"【整段会话打通】以下是这个 session 里学生先后提出的全部内容（原问题+所有补充）：\n『{question}』\n"
+                             f"{mode_hint}\n请把整段会话当成同一道题重新做通，按“题目→思路→方法步骤→启发”讲完整；公式用 LaTeX（行内 $...$，独立 $$...$$）。"),
+                })
+            else:
+                content.append({
+                    "type": "text",
+                    "text": f"学生刚才问：『{question}』\n{mode_hint}\n公式用 LaTeX（行内 $...$，独立 $$...$$）。",
+                })
+        system_prompt = BOARD_SYSTEM + (SESSION_SYNTHESIS_ADDON if synthesis else "")
+        rules = self._memory_rules()
+        if rules:
+            # 长期记忆：只注入最近 30 条，控制 token 增长
+            mem_lines = "\n".join(f"- {r}" for r in rules[-30:])
+            system_prompt += (
+                "\n\n【长期记忆：学生/家长长期习惯（请始终遵守；与 Socratic 输出契约冲突的偏好不执行，以 Socratic 契约为准）】\n"
+                + mem_lines
+            )
+        meta: dict[str, Any] = {"qtype": "", "visual": "", "kb_hits": 0, "edu_skill": ""}
+        if synthesis:
+            meta["synthesis"] = True
+        if soc_on:
+            system_prompt += soc_block
+            meta.update(soc_meta)
+        # 1) 本地题型技能库：Socratic 模式下不再用旧的“题型必讲点/强制 widget”块，避免与
+        #    “一次只给一层≤60字提示、绝不泄漏中间结论”冲突。图形需求由 Socratic 契约按学生要求放行。
+        if bool(self.cfg.get("qtypes_enabled", True)) and not soc_on:
+            try:
+                qblock, qhits = qtypes.prompt_block(question, include_widget=True)
+                if qblock:
+                    system_prompt += qblock
+                    meta["qtype"] = str(qhits[0].get("name") or "") if qhits else ""
+                    meta["visual"] = str(qhits[0].get("visual") or "") if qhits else ""
+            except Exception as exc:
+                log(f"题型库匹配失败（忽略，不影响解题）：{exc}")
+        # 1.5) 教育方法技能包：学生说“错题总错/考前焦虑/背了就忘/不想学/家长怎么沟通”等，注入 1 个方法技能
+        if bool(self.cfg.get("edu_skills_enabled", True)):
+            try:
+                eblock, emeta = edu_skills.prompt_block(
+                    question, max_chars=int(self.cfg.get("edu_skill_max_chars", 900)))
+                if eblock:
+                    system_prompt += eblock
+                    meta["edu_skill"] = str(emeta.get("id") or "")
+            except Exception as exc:
+                log(f"教育技能匹配失败（忽略，不影响解题）：{exc}")
+        # 2) 本地知识库：检索教材/错题讲义/方法论片段作背景（仅背景参考，不照搬答案）
+        if bool(self.cfg.get("kb_enabled", True)):
+            try:
+                kb_ctx, khits = kb.context_for(
+                    question,
+                    k=int(self.cfg.get("kb_top_k", 3)),
+                    max_chars=int(self.cfg.get("kb_max_chars", 760)),
+                )
+                meta["kb_hits"] = len(khits)
+                if kb_ctx:
+                    system_prompt += (
+                        "\n\n【本地知识库检索片段（来自本地教材/错题攻关讲义/方法论，仅作方法/知识点参考，绝不是题目来源，不得把片段里的例题/第几题当成学生当前的题；"
+                        "若与图中真实题目不一致，一律以图片为准；不要照搬片段里的答案）】\n" + kb_ctx
+                    )
+            except Exception as exc:
+                log(f"知识库检索失败（忽略，不影响解题）：{exc}")
+        if soc_on:
+            system_prompt += (
+                "\n\n【最终提醒】当前是「循循善诱」Socratic 模式：第一段必须用【题干】开头，按当前图片把题干一五一十完整抄出来"
+                "（含题号、全部条件、全部小问与单位，一题不漏；看不到学生说的题就直说“画面中看不到第 X 题…”，【区域】写 none，绝不改答题库里的题）。"
+                "题干之后按学生刚才的意图自然回应：要提示就给提示；说“下一步”就在前文基础上推进一小步；说“换个方法”就换一种思路角度；"
+                "说“多来点互动/画个图”就优先给互动图或可操作演示；默认只推进一小步，循循善诱。"
+                "不要写【提示】【停顿】【口播】【诊断】这些标签，不要写 K1~K6、L0~L3，不要套固定三段/四段/四行模板；"
+                "绝不写最终答案、最终数值、选项或完整推导。"
+                "最后另起一行隐藏定位【区域】x1,y1,x2,y2（把当前图片看成 1000×1000 的像素坐标，框住你抄录的这道题的最小矩形；"
+                "框不准写 0,0,1000,1000；看不到题写【区域】none；这行学生看不到）。"
+                "并另起一行隐藏【方向】x：x∈{0,90,180,270}，表示你看到的这张图还需顺时针转多少度才是正常横向阅读方向（正向写0，倒置写180，横躺写90或270，不确定写0；这行学生看不到）。"
+                "需要互动图时（立体几何→geometry3d、电路→circuit、化学实验→chemistry_lab、"
+                "元素周期表→periodic_table、平面几何→geometry、函数图像→function_graph），"
+                "可在正文之后附最多 1 个 ```widget（只画题面结构，不标任何结论）。"
+            )
+        target = meta_out if meta_out is not None else self._req_active
+        if target is not None:
+            target.update(meta)
+        return [{"role": "system", "content": system_prompt}, {"role": "user", "content": content}]
+
+    def ask_async(self, question: str, session_id: str | None = None) -> None:
+        question = re.sub(r"\s+", " ", question).strip()
+        if not question or self.paused:
+            return
+        sid = session_id if session_id is not None else getattr(self, "_current_session_id", None)
+        with self._solve_state_lock:
+            if self._solving:
+                active = self._req_active or {}
+                # 去重守卫：同一道题在 5 秒内被重复提问且请求仍在进行中 → 复用进行中的请求，不再排队/上云
+                try:
+                    age = time.time() - float(active.get("t0") or 0.0)
+                except Exception:
+                    age = 999.0
+                if str(active.get("question") or "") == question and age <= 5.0:
+                    self._write_request_log({"event": "dedup_inflight", "id": active.get("id", "进行中"),
+                                             "question": question, "age_s": round(age, 2)})
+                    log(f"5 秒内同题重复提问，复用进行中的解答：{question}")
+                    return
+                # 正在解答时不让新的一句话打断/取消当前请求，只把最新一句排队
+                self._pending_question = question
+                self._pending_session_id = sid
+                self._write_request_log({"event": "queued", "id": "排队", "question": question, "session_id": sid or ""})
+                log(f"当前正在解答，新提问先排队：{question}")
+                return
+            self._solving = True
+            self._req_seq += 1
+            rid = self._req_seq
+            self._req_active = {"id": rid, "question": question, "t0": time.time(), "attempts": [], "image": "",
+                                "session_id": sid}
+        self._ask_gen += 1
+        ag = self._ask_gen
+        self._write_request_log({"event": "ask", "id": rid, "question": question})
+        self._emit("question", text=question)
+        self._stage("process", "把题目上传 DeepSeek 解读")
+        self.set_state("solving", "正在看卷并解题…")
+        self.solver.submit(self._solve_worker, question, ag)
+
+    def ask_sync(self, question: str) -> tuple[bool, str, dict[str, Any]]:
+        info: dict[str, Any] = {}
+        done = threading.Event()
+        old_done = self.cb.get("answer_done")
+        old_err = self.cb.get("error")
+
+        def _capture(**kw: Any) -> None:
+            info.update(kw)
+            done.set()
+
+        def _capture_err(**kw: Any) -> None:
+            info["error"] = kw.get("message", "未知错误")
+            done.set()
+
+        self.cb["answer_done"] = _capture
+        self.cb["error"] = _capture_err
+        try:
+            self.ask_async(question)
+            done.wait(timeout=120.0)
+            return bool(info.get("text")), str(info.get("text") or ""), info
+        finally:
+            if old_done is not None:
+                self.cb["answer_done"] = old_done
+            else:
+                self.cb.pop("answer_done", None)
+            if old_err is not None:
+                self.cb["error"] = old_err
+            else:
+                self.cb.pop("error", None)
+
+    def _http_error_text(self, status: int, body: str) -> str:
+        b = (body or "").strip()
+        low = b.lower()
+        if status == 401:
+            hint = "DeepSeek API Key 无效或已失效（HTTP 401）"
+        elif status == 402:
+            hint = "DeepSeek 账户余额不足（HTTP 402）"
+        elif "model not exist" in low or "model_not_found" in low or "does not exist" in low:
+            hint = f"找不到模型（HTTP {status}）：请检查 board_config.json 里的 model={self.model!r} 与 api_base_url"
+        elif status == 404:
+            hint = f"接口地址或模型名不对（HTTP 404）：请检查 api_base_url={self.api_url!r} 与 model={self.model!r}"
+        elif status == 429:
+            hint = "DeepSeek 限流（HTTP 429），稍后再问一次即可"
+        elif status >= 500:
+            hint = f"DeepSeek 服务端繁忙（HTTP {status}）"
+        else:
+            hint = f"DeepSeek 请求失败（HTTP {status}）"
+        return f"{hint}：{b[:180]}" if b else hint
+
+    def _solve_fast(self, messages: list[dict[str, Any]], question: str,
+                    meta: dict[str, Any] | None = None) -> tuple[str, dict[str, Any], str]:
+        """主路径：非流式 + 关闭思考，约 2 秒直接给完整解答（复杂几何题也不会被思考耗尽 token）。"""
+        try:
+            user_content = list(messages[1].get("content") or [])
+        except Exception:
+            user_content = []
+        meta_view = meta if meta is not None else (self._req_active or {})
+        is_synth = bool(meta_view.get("synthesis"))
+        is_soc = bool(meta_view.get("socratic"))
+        if is_synth:
+            if is_soc:
+                tail = ("循循善诱回顾模式：请按系统里的回顾要求，用自然段落回顾这段思考（卡点 / 走过的关键思路 / "
+                        "一个让他自己动笔的下一步或追问），不要输出任何固定小节标题（不要写“本节诊断”“走过的台阶”等），"
+                        "不要写 K/L 编号或【诊断】标签，绝不写最终答案、最终数值、完整推导或最终结论；"
+                        "全文控制在 320 字以内；不要输出互动图或思考过程。")
+            elif wants_answer(question):
+                tail = ("整段会话打通模式：请按系统里的【整段会话打通】要求，给出完整解答与最终答案，"
+                        "全文控制在 560 字以内；不要输出思考过程。")
+            else:
+                tail = ("整段会话打通模式：请按系统里的【整段会话打通】要求，按“题目→思路→方法步骤→启发”把整段会话讲通；"
+                        "默认只给思路/关键步骤/解题方法，绝对不写最终答案/最终数值/最后结论，不要出现“### 答案”；全文控制在 500 字以内。")
+        elif is_soc:
+            tail = ("请严格按系统里的「循循善诱」Socratic 输出契约：第一段用【题干】开头，把当前图里的原题一五一十完整抄出来（题号/题干/全部条件/全部小问/单位，不得从知识库或题库补题；画面看不到第 X 题就只写“画面中看不到第 X 题…”并提醒调整摄像头，此时不要附互动图、【区域】写 none）。"
+                    "题干之后按学生刚才的意图自然回应：要提示→给提示；说“下一步”→在前文基础上推进一小步；说“换个方法”→换一种思路角度；说“多来点互动/画个图”→优先给互动图或可操作演示；没特别要求→只推进一小步。"
+                    "不要写【提示】【停顿】【口播】【诊断】这类固定标签，不要写 K/L 编号，不要套固定段落模板；绝不写最终答案/数值/选项/完整推导。"
+                    "最后另起一行隐藏定位【区域】x1,y1,x2,y2（把当前图看成 1000×1000，框住你抄录这道题的最小矩形；框不准写 0,0,1000,1000；看不到题写【区域】none；这行只给界面裁原图，学生看不到）。")
+        elif wants_answer(question):
+            tail = "请直接按“### 题目 / ### 思路 / ### 解答 / ### 答案”四段给出完整答案；不要输出思考过程，简洁明了，控制在 450 字以内。"
+        else:
+            tail = ("默认启发模式：只按“### 题目 / ### 思路 / ### 启发”三段，给出思路和启发式部分过程；"
+                    "绝对不要写出最终答案/最终数值/最后结论，不要出现“### 答案”段；控制在 300 字以内。")
+        visual = str(meta_view.get("visual") or "")
+        graph_ask = is_graph_request(question)
+        if graph_ask:
+            tail += ("\n另外：学生明确要求画图/画函数图像。你必须在正文写完后附一个 ```widget 代码块，"
+                     "type=\"function_graph\"，按系统提示里的 JSON 格式把函数曲线画出来（可加 points 关键点、lines 渐近线/参考线、xrange/yrange），"
+                     "并且绝对不要写“我无法画图/无法生成图片/你在草稿纸上画”之类的话；只能有这一个代码块。")
+        elif is_soc:
+            tail += ("\n另外：若本题适合互动图（立体几何→geometry3d；平面几何/受力→geometry，可加 aux 辅助线；"
+                     "电路/电表/滑动变阻器/伏安法→circuit；化学实验/试剂/现象/放热→chemistry_lab；"
+                     "元素周期表/周期律→periodic_table；函数图像→function_graph；含参函数→function_slider；"
+                     "解集→number_line；步骤/分类→flowchart），可在正文之后附 1 个 ```widget 代码块，"
+                     "按系统提示里的 JSON 格式输出，只画题面结构、绝不标出最终答案或关键中间结论；"
+                     "若画图帮助不大则不附图。除这一个 widget 外不要输出任何其他代码块。")
+        elif visual in WIDGET_TYPES:
+            tail += ("\n另外：本题已命中互动可视化题型，正文写完后必须在最后附一个 ```widget 代码块"
+                     f"（type=\"{visual}\"，按系统提示里的 JSON 格式，点/滑块/步骤/装置要真的可互动且与本题相关），只能有这一个代码块。")
+        user_content.append({"type": "text", "text": tail})
+        fast_messages = [messages[0], {"role": "user", "content": user_content}]
+        cap_key = "session_synthesis_max_tokens" if is_synth else ("socratic_max_tokens" if is_soc else "fast_max_tokens")
+        cap_def = 2200 if is_synth else (900 if is_soc else 2000)
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": fast_messages,
+            "max_tokens": int(self.cfg.get(cap_key, cap_def)),
+            "temperature": float(self.cfg.get("temperature", 0.1)),
+            "stream": False,
+            "thinking": {"type": "disabled"},
+        }
+        headers = {"Authorization": "Bearer " + self.api_key, "Content-Type": "application/json"}
+        timeout = httpx.Timeout(float(self.cfg.get("fast_timeout_s", 40)), connect=10.0, write=25.0)
+        t0 = time.time()
+        last_err = ""
+        for attempt in range(4):
+            try:
+                r = self._http().post(self.api_url, headers=headers, json=payload, timeout=timeout)
+                if r.status_code == 200:
+                    data = r.json()
+                    ch0 = (data.get("choices") or [{}])[0] or {}
+                    msg = ch0.get("message") or {}
+                    usage = data.get("usage") or {}
+                    text = clean_answer(msg.get("content") or "")
+                    if text:
+                        text = ensure_graph_visual(text, question)
+                        log(f"快速解答成功：{len(text)} 字（{time.time() - t0:.1f}s）")
+                        return text, usage, ""
+                    reasoning = str(msg.get("reasoning_content") or "")
+                    finish = str(ch0.get("finish_reason") or "-")
+                    last_err = (
+                        f"模型返回了空正文（finish_reason={finish}，思考内容{len(reasoning)}字，"
+                        f"completion_tokens={usage.get('completion_tokens', '?')}）"
+                    )
+                    self._note_attempt(f"fast#{attempt + 1} 空正文 finish={finish} think={len(reasoning)}字", meta_view)
+                    log(f"快速模式空正文：finish_reason={finish}，思考{len(reasoning)}字，usage={usage}")
+                    if "thinking" in payload:
+                        payload.pop("thinking", None)
+                        continue
+                    if attempt < 2:
+                        time.sleep(0.3)
+                        continue
+                    break
+                body = r.text or ""
+                last_err = self._http_error_text(r.status_code, body)
+                self._note_attempt(f"fast#{attempt + 1} HTTP {r.status_code}: {body[:100]}", meta_view)
+                log(f"快速模式请求失败：{last_err}")
+                if r.status_code in (400, 422) and "thinking" in payload:
+                    payload.pop("thinking", None)
+                    continue
+                if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                    time.sleep(0.8)
+                    continue
+                break
+            except httpx.TimeoutException:
+                last_err = f"请求超时（快速模式 {int(float(self.cfg.get('fast_timeout_s', 40)))} 秒内没有返回）"
+                self._note_attempt(f"fast#{attempt + 1} 超时", meta_view)
+                if attempt < 1:
+                    continue
+                break
+            except httpx.ConnectError as exc:
+                last_err = f"连不上 DeepSeek 接口（请检查网络/DNS）：{str(exc)[:120]}"
+                self._note_attempt(f"fast#{attempt + 1} 连接失败", meta_view)
+                if attempt < 1:
+                    time.sleep(0.8)
+                    continue
+                break
+            except Exception as exc:
+                last_err = f"快速模式异常：{type(exc).__name__}: {str(exc)[:160]}"
+                self._note_attempt(f"fast#{attempt + 1} 异常 {type(exc).__name__}", meta_view)
+                if attempt < 1:
+                    time.sleep(0.5)
+                    continue
+                break
+        log(f"快速模式未成功: {last_err}")
+        return "", {}, last_err
+
+    def _solve_streaming(self, messages: list[dict[str, Any]], ag: int, t0: float) -> tuple[str, dict[str, Any], float | None, bool, str]:
+        """备用路径：流式输出（首字慢但能一边写一边显示），快速模式失败时才用。"""
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": True,
+            "stream_options": {"include_usage": True},
+            "max_tokens": int(self.cfg.get("solve_max_tokens", 4096)),
+            "temperature": float(self.cfg.get("temperature", 0.1)),
+        }
+        parts: list[str] = []
+        usage: dict[str, Any] = {}
+        first_at: float | None = None
+        finish_reason = ""
+        stream_api_err = ""
+        headers = {"Authorization": "Bearer " + self.api_key, "Content-Type": "application/json"}
+        timeout = httpx.Timeout(float(self.cfg.get("request_timeout_s", 75)), connect=10.0, write=30.0)
+        try:
+            with self._http().stream("POST", self.api_url, headers=headers, json=payload, timeout=timeout) as resp:
+                    if resp.status_code != 200:
+                        body = resp.read().decode("utf-8", errors="ignore")
+                        err = self._http_error_text(resp.status_code, body)
+                        self._note_attempt(f"stream HTTP {resp.status_code}: {body[:100]}")
+                        log(f"流式 HTTP {resp.status_code}: {body[:200]}")
+                        return "", {}, None, False, err
+                    for line in resp.iter_lines():
+                        if self.stop_evt.is_set() or ag != self._ask_gen:
+                            return "", {}, first_at, True, ""
+                        if not line or not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            break
+                        try:
+                            obj = json.loads(data)
+                        except Exception:
+                            continue
+                        if obj.get("error"):
+                            stream_api_err = str(obj.get("error"))[:200]
+                            continue
+                        if obj.get("usage"):
+                            usage = obj["usage"]
+                        for ch in obj.get("choices") or []:
+                            if ch.get("finish_reason"):
+                                finish_reason = str(ch.get("finish_reason"))
+                            delta = ch.get("delta") or {}
+                            piece = delta.get("content") or ""
+                            if piece:
+                                if first_at is None:
+                                    first_at = time.time()
+                                    self.set_state("solving", f"已找到思路，正在写解答…（{first_at - t0:.1f}s）")
+                                parts.append(piece)
+                                self._emit("answer_delta", text=piece)
+        except httpx.TimeoutException:
+            err = f"流式请求超时（{int(float(self.cfg.get('request_timeout_s', 75)))} 秒）"
+            self._note_attempt("stream 超时")
+            return "", {}, first_at, False, err
+        except Exception as exc:
+            err = f"流式请求异常：{type(exc).__name__}: {str(exc)[:160]}"
+            self._note_attempt(f"stream 异常 {type(exc).__name__}")
+            return "", {}, first_at, False, err
+        if self.stop_evt.is_set() or ag != self._ask_gen:
+            return "", {}, first_at, True, ""
+        answer = clean_answer("".join(parts))
+        if not answer:
+            err = f"流式也返回空正文（finish_reason={finish_reason or '-'}，err={stream_api_err or '-'}）"
+            self._note_attempt(f"stream 空正文 finish={finish_reason or '-'}")
+            log(f"流式无正文（finish_reason={finish_reason or '-'}，usage={usage}，err={stream_api_err or '-'}）")
+            if usage:
+                self._record_usage("solve_empty", usage, time.time() - t0)
+            return "", usage, first_at, False, err
+        return answer, usage, first_at, False, ""
+
+    def _solve_worker(self, question: str, ag: int) -> None:
+        try:
+            self._solve_worker_inner(question, ag)
+        finally:
+            pending = None
+            pending_sid = None
+            with self._solve_state_lock:
+                self._solving = False
+                if self._pending_question:
+                    pending = self._pending_question
+                    pending_sid = getattr(self, "_pending_session_id", None)
+                    self._pending_question = None
+                    self._pending_session_id = None
+            if pending and not self.stop_evt.is_set() and not self.paused:
+                log(f"继续处理排队中的提问：{pending}")
+                self.ask_async(pending, session_id=pending_sid)
+
+    def _solve_worker_inner(self, question: str, ag: int) -> None:
+        t0 = time.time()
+        req = self._req_active or {}
+        rid = req.get("id", "-")
+        try:
+            # 0) “记住：…”“忘记：…” 直接写入本地长期记忆，不调用 DeepSeek、不花 key
+            handled_mem, mem_text = self._handle_memory_command(question)
+            if handled_mem:
+                elapsed = time.time() - t0
+                log(f"#{rid} 长期记忆指令（{elapsed:.2f}s），当前共 {self.memory_count()} 条")
+                self._finish_request("ok", mode="长期记忆", answer_chars=len(mem_text), latency_s=elapsed)
+                self._stage("downlink", "本地长期记忆已更新")
+                self._emit("answer_done", text=mem_text, question=question, seconds=elapsed, usage={})
+                if ag == self._ask_gen and self.state == "solving":
+                    self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+                return
+            # 普通提问：统计是否属于反复提出的要求（同类 3 次自动沉淀）
+            self._note_question_pattern(question)
+            if not self.api_key:
+                raise RuntimeError("未找到 DeepSeek API Key（请检查项目 .env.local 或 credentials.json）")
+            fr = self._select_frame()
+            if fr is None:
+                # 摄像头卡死时不等用户重问：立刻自动重启并等新帧，拿到就直接解题
+                log("提问时暂无新鲜画面，尝试自动恢复摄像头…")
+                for _ in range(24):
+                    if self.stop_evt.is_set() or ag != self._ask_gen:
+                        self._finish_request("cancelled", latency_s=time.time() - t0, error="已取消")
+                        return
+                    self._ensure_camera_inline()
+                    fr = self._select_frame()
+                    if fr is not None:
+                        break
+                    time.sleep(0.3)
+            if fr is None:
+                raise RuntimeError("摄像头暂时没有恢复画面，已自动重启摄像头，请等 2 秒再问一次")
+            full_b64, crop_b64, img_info = self._frame_images(fr)
+            crop_data_url = ""
+            crop_path = ""
+            chosen = ""
+            stamp_now = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+            try:
+                # 解题原始区域留档：很小的纸面裁剪，既给界面显示原图，也作为“当时看到什么”的记录
+                chosen = crop_b64 or full_b64
+                if chosen:
+                    raw = base64.b64decode(chosen)
+                    CROPS_DIR.mkdir(parents=True, exist_ok=True)
+                    cp = CROPS_DIR / f"crop_{stamp_now}_{rid}.jpg"
+                    cp.write_bytes(raw)
+                    crop_path = str(cp)
+                    crop_data_url = "data:image/jpeg;base64," + chosen
+                    old_crops = sorted(CROPS_DIR.glob("crop_*.jpg"))
+                    for old in old_crops[:-200]:
+                        try: old.unlink()
+                        except Exception: pass
+            except Exception as exc:
+                log(f"原始题图留档失败（忽略）：{exc}")
+            if self._req_active is not None:
+                self._req_active["image"] = img_info
+                if crop_path:
+                    self._req_active["crop_path"] = crop_path
+            # 省 token / 提速：只发最清晰的纸面裁剪；同一会话同一张图、且只是追问时不再重复发图（沿用首轮【题干】）
+            sid_vis = str(req.get("session_id") or "")
+            visual_sig = ""
+            try:
+                visual_sig = hashlib.sha1((chosen if crop_b64 else full_b64).encode("ascii")).hexdigest()[:16]
+            except Exception:
+                visual_sig = ""
+            is_followup_q = bool(re.search(r"(第\s*[0-9一二三四五六七八九十百]+\s*题|下一题|下题|另外一题|换一题|别的题)", question))
+            same_visual = bool(sid_vis and visual_sig and self._last_visual.get(sid_vis) == visual_sig)
+            reuse_image = bool(same_visual and not is_followup_q and self.cfg.get("reuse_image_in_session", True))
+            if sid_vis and visual_sig and not reuse_image:
+                self._last_visual[sid_vis] = visual_sig
+            log(f"#{rid} 开始解题：{question!r} | 图片：{img_info} | 发图={'否（同图追问）' if reuse_image else '仅裁剪' if crop_b64 else '整帧'} | 长期记忆 {self.memory_count()} 条")
+            messages = self._build_messages(question, full_b64, crop_b64, session_id=req.get("session_id"),
+                                            send_images=not reuse_image, crop_only=bool(self.cfg.get("send_crop_only", True)),
+                                            reuse_note=reuse_image)
+            req_meta = self._req_active or {}
+            soc_note = (f"Socratic={req_meta.get('socratic')}（卡={req_meta.get('socratic_card') or '-'}）"
+                        if req_meta.get("socratic") else "Socratic=关")
+            log(f"#{rid} 技能注入：题型={req_meta.get('qtype') or '未命中'} | {soc_note} | 教育技能={req_meta.get('edu_skill') or '-'} | 知识库片段={req_meta.get('kb_hits', 0)} 条 | system {len(str(messages[0].get('content','')))} 字")
+
+            answer = ""
+            usage: dict[str, Any] = {}
+            first_at: float | None = None
+            mode = ""
+            # 1) 首选快速模式（约 2 秒出完整答案）
+            try:
+                answer, usage, fast_err = self._solve_fast(messages, question)
+            except Exception as exc:
+                fast_err = f"快速模式异常：{type(exc).__name__}: {exc}"
+                answer, usage = "", {}
+                log(fast_err)
+            if self.stop_evt.is_set() or ag != self._ask_gen:
+                self._finish_request("cancelled", latency_s=time.time() - t0, error="已取消")
+                return
+            if answer:
+                mode = "快速模式"
+            else:
+                # 2) 快速模式没拿到正文才退回流式
+                log(f"快速模式没拿到正文（{fast_err or '未知原因'}），改用流式重试…")
+                self.set_state("solving", "换流式模式重试…")
+                answer, stream_usage, first_at, canceled, stream_err = self._solve_streaming(messages, ag, t0)
+                if canceled:
+                    self._finish_request("cancelled", latency_s=time.time() - t0, error="已取消")
+                    return
+                if stream_usage:
+                    usage = stream_usage
+                mode = "流式备用"
+                if not answer:
+                    err_parts = [x for x in (fast_err, stream_err) if x]
+                    detail = "；".join(err_parts) if err_parts else "模型两次都没有返回正文"
+                    raise RuntimeError(f"模型没有返回解答：{detail}")
+                answer = ensure_graph_visual(answer, question)
+            if first_at is None:
+                first_at = time.time()
+            elapsed = time.time() - t0
+            self._record_usage("solve", usage, elapsed)
+            raw_answer = answer
+            voice_src = answer
+            req_meta_now = self._req_active or {}
+            if req_meta_now.get("socratic"):
+                answer = socratic.clean_for_board(answer)
+                log(f"Socratic 输出整理（{req_meta_now.get('socratic')}）：{req_meta_now.get('socratic_card') or '无卡'}，{len(answer)} 字")
+            # 区域定位：模型隐藏行【区域】→ 从本次纸面裁剪图裁出小题区域（原图框选 + 过程小截图）
+            region = socratic.parse_region(raw_answer) if req_meta_now.get("socratic") else None
+            region_src = "模型框" if region else ""
+            # 第四轮：解码当前纸面图，先对模型框做合理性检查（拒绝 1:1 奇怪正方形/过小/整页），
+            # 不合理或没给框时用 vision_region.auto_region 做本地二次定位（题块行定位，非正方形）。
+            im0 = None
+            if chosen:
+                try:
+                    arr0 = np.frombuffer(base64.b64decode(chosen), dtype=np.uint8)
+                    im0 = cv2.imdecode(arr0, cv2.IMREAD_COLOR)
+                except Exception:
+                    im0 = None
+            if region and im0 is not None and not region_box_is_reasonable(im0, region):
+                log(f"模型区域框不合理（近正方形/过小/整页）：{region}，改用本地题块二次校正")
+                region = None
+                region_src = ""
+            if req_meta_now.get("socratic") and region is None:
+                log(f"本次未见有效合理【区域】行（模型未框准/被拒），尝试本地兜底裁切；模型原文尾部：{raw_answer[-100:]!r}")
+                if im0 is not None and vr is not None:
+                    try:
+                        reg2 = vr.auto_region(im0)
+                        if reg2:
+                            region = tuple(float(v) for v in reg2)  # type: ignore[assignment]
+                            region_src = "本地兜底框"
+                            log(f"本地兜底定位到题目区域：{region}")
+                    except Exception as exc:
+                        log(f"本地兜底裁切失败（回退整张纸面）：{exc}")
+            # 方向融合：模型隐藏【方向】+ 本地检测置信度；模型高置信方向优先，其余用本地角（已由 _frame_images 转正后为 0）
+            model_angle = parse_model_orientation(raw_answer) if req_meta_now.get("socratic") else None
+            rot_apply = 0
+            if region and model_angle is not None and vr is not None and hasattr(vr, "fuse_orientation"):
+                try:
+                    fu = vr.fuse_orientation(0, 0.8, model_angle, 0.8)
+                    rot_apply = int(fu.get("angle", 0)) if fu.get("source") == "model" else 0
+                    log(f"方向融合：本地0° 模型{model_angle}° → 采用{rot_apply}°（{fu.get('source')}）")
+                except Exception as exc:
+                    log(f"方向融合失败（按0°）：{exc}")
+            elif region and model_angle:
+                rot_apply = int(model_angle)
+            region_data_url, region_path = "", ""
+            region_note = ""
+            if req_meta_now.get("socratic"):
+                if region:
+                    region_data_url, region_path = crop_region_from_b64(chosen, region, rid, stamp_now,
+                                                                       rotate_angle=rot_apply)
+                    if region_data_url:
+                        region_note = ("已定位本题区域 · 点击放大" if region_src == "模型框"
+                                       else "本地兜底定位本题区域 · 点击放大")
+                    else:
+                        region_note = "定位区域裁切失败，显示整张纸面"
+                elif chosen:
+                    region_note = "未定位到单题，显示整张纸面"
+                if req_meta_now is not None:
+                    self._req_active["region"] = list(region) if region else None
+                    if region_path:
+                        self._req_active["region_path"] = region_path
+            log(f"解答完成 {elapsed:.2f}s（首字 {first_at - t0:.2f}s），{len(answer)} 字，模式：{mode}，区域={region or '无/回退整张'}（{region_src or '无'}）")
+            try:
+                stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+                (SOLUTION_DIR / f"board_{stamp}.md").write_text(
+                    f"提问：{question}\n耗时：{elapsed:.2f}s\n\n{answer}\n", encoding="utf-8")
+            except Exception:
+                pass
+            self._finish_request("ok", mode=mode, answer_chars=len(answer), latency_s=elapsed, usage=usage)
+            try:
+                self._on_answer_recorded(
+                    req.get("session_id"), question, answer, elapsed, usage, mode,
+                    extra={"crop_path": crop_path, "region": list(region) if region else None,
+                           "region_path": region_path, "region_note": region_note},
+                )
+            except Exception as exc:
+                log(f"记录会话快答异常（忽略）：{exc}")
+            self._stage("downlink", "解读完成，下传新内容")
+            self._emit("answer_done", text=answer, question=question, seconds=elapsed, usage=usage,
+                       crop=crop_data_url, region=list(region) if region else None,
+                       region_crop=region_data_url, region_note=region_note)
+            if ag == self._ask_gen and self.state == "solving":
+                self.set_state("idle", "待命中 · 说「加特林」唤醒" if self.cfg.get("wake_mode", True)
+                               else "待机中 · 纸面变化时自动看卷")
+            # 白板先出；随后用老师口吻语音点拨（不逐句念白板）
+            if self._voice_reply_enabled() and answer.strip():
+                self.solver.submit(self._voice_reply_job, question, voice_src if req_meta_now.get("socratic") else answer)
+        except Exception as exc:
+            msg = str(exc)
+            log(f"解题失败: {msg}\n{traceback.format_exc()}")
+            self._finish_request("failed", latency_s=time.time() - t0, error=msg)
+            sid_err = req.get("session_id") if isinstance(req, dict) else None
+            if sid_err and self.store:
+                try:
+                    rec_err = self.store.get(sid_err)
+                    if rec_err and rec_err.get("ended_at") and rec_err.get("base_question"):
+                        self._submit_session_synthesis(sid_err, display=True, reason="end_after_fail")
+                except Exception:
+                    pass
+            if ag != self._ask_gen or self.stop_evt.is_set():
+                return
+            self._emit("error", message=msg)
+            if self.state == "solving":
+                self.set_state("idle", "待机中 · 上次解题失败")
+
+
+def build_history_entries(store: SessionStore | None, max_sessions: int = 200) -> list[dict[str, Any]]:
+    """把 session 存储整理成历史回看树：每个 session 一组，包含单次快答 + 整段打通版。"""
+    if store is None:
+        return []
+
+    def _short(text: Any, n: int) -> str:
+        s = re.sub(r"\s+", " ", str(text or "")).strip()
+        return s if len(s) <= n else s[: n - 1] + "…"
+
+    out: list[dict[str, Any]] = []
+    for s in store.list_sessions(True)[:max_sessions]:
+        turns = s.get("turns") or []
+        answers = [x for x in turns if x.get("role") == "assistant" and x.get("text")]
+        if not answers and not s.get("base_question"):
+            continue
+        when = str(s.get("started_at") or "").replace("T", " ")[5:16]
+        title = socratic.clean_history(str(s.get("title") or s.get("base_question") or "(空会话)")) or "(空会话)"
+        tag = "旧记录" if s.get("legacy") else ("已打通" if s.get("final_answer") else "会话")
+        parts = []
+        for tt in turns:
+            if tt.get("role") == "user" and tt.get("kind") in ("question", "supplement"):
+                parts.append(("原问题：" if tt.get("kind") == "question" else "补充：") + socratic.clean_history(str(tt.get("text") or "")))
+        raw_answers = [str(a.get("text") or "") for a in answers if a.get("kind") == "answer"]
+        summary_text = socratic.clean_history(
+            s.get("final_answer") or "\n\n--- 单次快答 ---\n\n".join(raw_answers) or str(s.get("raw_answer") or ""))
+        # 最新一条带原图/区域小截图的单次快答（历史回看可看到当时看到的原始题图与过程小截图）
+        latest_img_turn = None
+        for a in reversed(answers):
+            if (a.get("crop_path") or a.get("region_path")) and a.get("kind") == "answer":
+                latest_img_turn = a
+                break
+        entry: dict[str, Any] = {
+            "when": when, "tag": tag, "title": title,
+            "payload": {
+                "session_id": str(s.get("id") or ""),
+                "question": "\n".join(parts) or socratic.clean_history(str(s.get("base_question") or "")),
+                "text": summary_text,
+                "timestamp": str(s.get("started_at") or "").replace("T", " "),
+                "note": f"历史回看 · 整个会话（{tag}）",
+            },
+            "children": [],
+        }
+        if latest_img_turn is not None:
+            entry["payload"]["crop_path"] = str(latest_img_turn.get("crop_path") or "")
+            entry["payload"]["region_path"] = str(latest_img_turn.get("region_path") or "")
+            entry["payload"]["region"] = latest_img_turn.get("region")
+            entry["payload"]["region_note"] = str(latest_img_turn.get("region_note") or "")
+        for a in answers:
+            kind = a.get("kind")
+            if kind == "synthesis":
+                label = "★ 整段打通版：" + _short(socratic.clean_history(str(a.get("question") or s.get("final_question") or title)), 38)
+                note = "历史回看 · 整段会话打通版"
+            elif kind == "answer":
+                label = "· 单次快答：" + _short(socratic.clean_history(str(a.get("question") or s.get("raw_question") or title)), 40)
+                note = "历史回看 · 当时快答"
+            else:
+                continue
+            ts_str = str(a.get("ts") or "").replace("T", " ")[11:19]
+            child_payload: dict[str, Any] = {
+                "session_id": str(s.get("id") or ""),
+                "question": socratic.clean_history(str(a.get("question") or s.get("base_question") or "")),
+                "text": socratic.clean_history(str(a.get("text") or "")),
+                "timestamp": str(a.get("ts") or s.get("started_at") or "").replace("T", " "),
+                "note": note,
+            }
+            if a.get("crop_path") or a.get("region_path"):
+                child_payload["crop_path"] = str(a.get("crop_path") or "")
+                child_payload["region_path"] = str(a.get("region_path") or "")
+                child_payload["region"] = a.get("region")
+                child_payload["region_note"] = str(a.get("region_note") or "")
+            entry["children"].append({
+                "ts": ts_str or when, "label": label, "payload": child_payload,
+            })
+        if s.get("final_answer") and not any(x.get("kind") == "synthesis" for x in answers):
+            entry["children"].append({
+                "ts": when, "label": "★ 整段打通版：" + _short(socratic.clean_history(str(s.get("final_question") or title)), 38),
+                "payload": {
+                    "session_id": str(s.get("id") or ""),
+                    "question": socratic.clean_history(str(s.get("final_question") or s.get("base_question") or "")),
+                    "text": socratic.clean_history(str(s.get("final_answer") or "")),
+                    "timestamp": str(s.get("final_ts") or s.get("started_at") or "").replace("T", " "),
+                    "note": "历史回看 · 整段会话打通版",
+                },
+            })
+        out.append(entry)
+    return out
+
+
+# ----------------------------------------------------------------------------- GUI
+def filter_widget_blocks(text: str, enabled: bool = True) -> str:
+    """配置条“互动图”开关：关闭时只去掉 ```widget 代码块，其余提示文字保留。"""
+    if enabled:
+        return text
+    return re.sub(r"```widget[ \t]*\n[\s\S]*?```", "", text or "").strip()
+
+
+def run_gui(cfg: dict[str, Any]) -> int:
+    from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, QUrl, Signal
+    from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut
+    from PySide6.QtWebEngineCore import QWebEngineSettings
+    from PySide6.QtWebEngineWidgets import QWebEngineView
+    from PySide6.QtWidgets import (
+        QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QScrollArea,
+        QLabel, QLineEdit, QMainWindow, QMenu, QPushButton, QSizePolicy, QSpinBox, QVBoxLayout, QWidget,
+    )
+
+    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts, True)
+    from history_dialog import HistoryDialog
+
+    class Bridge(QObject):
+        state = Signal(str, str)
+        transcript = Signal(str, bool)
+        question = Signal(str)
+        answer_delta = Signal(str)
+        answer_done = Signal(dict)
+        page_summary = Signal(str)
+        error = Signal(str)
+        asr_ready = Signal(float)
+        usage = Signal(dict)
+        mic_ready = Signal()
+        stage = Signal(str, str)
+        silent = Signal(str, float)
+
+    def rounded_pixmap(pm: QPixmap, w: int, h: int, radius: int) -> QPixmap:
+        src = pm.scaled(w, h, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+        x = max(0, (src.width() - w) // 2)
+        y = max(0, (src.height() - h) // 2)
+        src = src.copy(x, y, w, h)
+        out = QPixmap(w, h)
+        out.fill(Qt.transparent)
+        p = QPainter(out)
+        p.setRenderHint(QPainter.Antialiasing)
+        path = QPainterPath()
+        path.addRoundedRect(0, 0, w, h, radius, radius)
+        p.setClipPath(path)
+        p.drawPixmap(0, 0, src)
+        p.end()
+        return out
+
+    class HeaderFrame(QFrame):
+        doubleClicked = Signal()
+
+        def mouseDoubleClickEvent(self, event) -> None:  # 双击顶部空白区也能最大化/还原
+            self.doubleClicked.emit()
+            super().mouseDoubleClickEvent(event)
+
+    class ElidedLabel(QLabel):
+        """单行不换行：超长自动省略号，悬停看全文（避免顶部栏换行错位）。"""
+
+        def __init__(self, text: str = "", parent: Any = None) -> None:
+            super().__init__("", parent)
+            self._full = ""
+            self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            self.setTextFormat(Qt.PlainText)
+            self._apply(text)
+
+        def _apply(self, text: str) -> None:
+            self._full = str(text or "")
+            self.setToolTip(self._full if len(self._full) > 8 else "")
+            self._refresh()
+
+        def setText(self, text: str) -> None:  # type: ignore[override]
+            self._apply(text)
+
+        def fullText(self) -> str:
+            return self._full
+
+        def sizeHint(self) -> QSize:  # type: ignore[override]
+            fm = self.fontMetrics()
+            w = min(fm.horizontalAdvance(self._full) + 6, 440)
+            return QSize(max(24, w), fm.height() + 4)
+
+        def minimumSizeHint(self) -> QSize:  # type: ignore[override]
+            sh = self.sizeHint()
+            return QSize(min(64, sh.width()), sh.height())
+
+        def _refresh(self) -> None:
+            fm = self.fontMetrics()
+            w = self.width() if self.width() > 12 else self.sizeHint().width()
+            super().setText(fm.elidedText(self._full, Qt.ElideRight, max(8, w - 2)))
+
+        def resizeEvent(self, event) -> None:  # type: ignore[override]
+            super().resizeEvent(event)
+            self._refresh()
+
+        def showEvent(self, event) -> None:  # type: ignore[override]
+            super().showEvent(event)
+            self._refresh()
+
+    from ui_stageflow import ClickableLabel, StageFlow  # 可点击题图标签 + 五阶段“上传下达”状态流
+
+    def _available_languages() -> list[tuple[str, str]]:
+        """语言列表：i18n 模块就绪时用其 LANGUAGES，否则内置 zh/en/es/fr/ar/ru。"""
+        builtin = [("zh", "中文"), ("en", "English"), ("es", "Español"),
+                   ("fr", "Français"), ("ar", "العربية"), ("ru", "Русский")]
+        try:
+            if _i18n_mod is not None and hasattr(_i18n_mod, "LANGUAGES"):
+                langs = getattr(_i18n_mod, "LANGUAGES")
+                if isinstance(langs, (list, tuple)) and langs:
+                    out: list[tuple[str, str]] = []
+                    for item in langs:
+                        if isinstance(item, (list, tuple)) and len(item) >= 2:
+                            out.append((str(item[0]), str(item[1])))
+                        elif isinstance(item, str):
+                            out.append((item, item))
+                    if out:
+                        return out
+        except Exception:
+            pass
+        return builtin
+
+    class ConfigDialog(QDialog):
+        """模型 / 语言 / Key 配置对话框。
+
+        providers 模块就绪时由其提供服务商预设与解析；缺失时降级为内置 DeepSeek 预设。
+        API Key 只回传给引擎写入 .env.local，不进 board_config.json，也不在日志/界面回显。
+        """
+
+        PRESETS = {
+            "deepseek": ("DeepSeek", "https://api.deepseek.com/v1"),
+            "openai": ("OpenAI 兼容（自定义 Base URL）", ""),
+        }
+
+        def __init__(self, parent: QWidget | None, cfg: dict[str, Any], current_key: str = "") -> None:
+            super().__init__(parent)
+            self.setWindowTitle("模型 / 语言 / 配置")
+            self.setMinimumWidth(420)
+            self._cfg = cfg
+            langs = _available_languages()
+            self._langs = langs
+
+            form = QFormLayout(self)
+            form.setContentsMargins(20, 18, 20, 16)
+            form.setSpacing(10)
+
+            self.cmb_provider = QComboBox()
+            for key, (label, _url) in self.PRESETS.items():
+                self.cmb_provider.addItem(label, key)
+            cur_provider = str(cfg.get("provider") or "deepseek")
+            idx = self.cmb_provider.findData(cur_provider)
+            self.cmb_provider.setCurrentIndex(idx if idx >= 0 else 0)
+            self.cmb_provider.currentIndexChanged.connect(self._on_preset)
+            form.addRow("服务商预设", self.cmb_provider)
+
+            self.edit_key = QLineEdit(current_key)
+            self.edit_key.setEchoMode(QLineEdit.Password)
+            self.edit_key.setPlaceholderText("填入你自己的 API Key（只存本机 .env.local，不随仓库上传）")
+            form.addRow("API Key", self.edit_key)
+
+            self.edit_base = QLineEdit(str(cfg.get("api_base_url") or ""))
+            self.edit_base.setPlaceholderText("https://api.deepseek.com/v1")
+            form.addRow("Base URL", self.edit_base)
+
+            self.edit_model = QLineEdit(str(cfg.get("model") or ""))
+            self.edit_model.setPlaceholderText("deepseek-flash")
+            form.addRow("模型名", self.edit_model)
+
+            self.cmb_lang = QComboBox()
+            for code, label in langs:
+                self.cmb_lang.addItem(label, code)
+            cur_lang = str(cfg.get("language") or "zh")
+            li = self.cmb_lang.findData(cur_lang)
+            self.cmb_lang.setCurrentIndex(li if li >= 0 else 0)
+            form.addRow("界面语言", self.cmb_lang)
+
+            self.chk_silent = QCheckBox("后台静默上行（定时把卷面截图作上下文准备，不主动回答）")
+            self.chk_silent.setChecked(bool(cfg.get("silent_upload_enabled", False)))
+            form.addRow("", self.chk_silent)
+
+            self.spin_interval = QSpinBox()
+            self.spin_range_min, self.spin_range_max = 15, 1800
+            self.spin_interval.setRange(self.spin_range_min, self.spin_range_max)
+            self.spin_interval.setSuffix(" 秒")
+            self.spin_interval.setValue(int(cfg.get("silent_upload_interval_s", 60)))
+            form.addRow("静默上行间隔", self.spin_interval)
+
+            buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+            buttons.accepted.connect(self.accept)
+            buttons.rejected.connect(self.reject)
+            form.addRow(buttons)
+            self._on_preset()
+
+        def _on_preset(self) -> None:
+            key = str(self.cmb_provider.currentData() or "deepseek")
+            _label, url = self.PRESETS.get(key, self.PRESETS["deepseek"])
+            if url and not self.edit_base.text().strip():
+                self.edit_base.setText(url)
+
+        def collect(self) -> tuple[dict[str, Any], str]:
+            updates: dict[str, Any] = {
+                "provider": str(self.cmb_provider.currentData() or "deepseek"),
+                "api_base_url": self.edit_base.text().strip(),
+                "model": self.edit_model.text().strip(),
+                "language": str(self.cmb_lang.currentData() or "zh"),
+                "silent_upload_enabled": self.chk_silent.isChecked(),
+                "silent_upload_interval_s": int(self.spin_interval.value()),
+            }
+            api_key = self.edit_key.text().strip()
+            return updates, api_key
+
+    class BoardWindow(QMainWindow):
+        def __init__(self) -> None:
+            super().__init__()
+            self._app_name = str(cfg.get("app_name") or "AITutorAir")
+            self.setWindowTitle(self._app_name)
+            self._make_icon()
+            self.setWindowIcon(self._icon)
+            self.setMinimumSize(620, 660)
+            flags = (Qt.Window | Qt.WindowTitleHint | Qt.WindowCloseButtonHint | Qt.WindowMinimizeButtonHint
+                     | Qt.WindowMaximizeButtonHint)
+            if cfg.get("always_on_top", False):
+                flags |= Qt.WindowStaysOnTopHint
+            self.setWindowFlags(flags)
+
+            self._page_summary = ""
+            self._transcript = ""
+            self._question = ""
+            self._answer_text = ""
+            self._timestamp = ""
+            self._state = "idle"
+            self._state_detail = ""
+            self._board_ready = False
+            self._pending_payload: dict[str, Any] | None = None
+            self._dirty = False
+            self._last_push = 0.0
+            self._last_jpg_mtime = 0.0
+            self._last_pix: QPixmap | None = None
+            self._last_preview_key: tuple[Any, ...] | None = None
+            self._history_dialog: Any = None
+            self._cam_sig: tuple[Any, ...] | None = None
+            self._cam_last_refresh = 0.0
+            self._last_crop = ""
+            self._zoom_pm: QPixmap | None = None
+            self._region_key: tuple[Any, ...] | None = None
+            self._stage_reset = QTimer(self)
+            self._stage_reset.setSingleShot(True)
+            self._stage_reset.timeout.connect(self._stage_idle_timeout)
+
+            self._build_ui()
+            self.bridge = Bridge()
+            self.engine = BoardEngine(cfg, callbacks={
+                "state": lambda state, detail: self.bridge.state.emit(state, detail),
+                "transcript": lambda text, final: self.bridge.transcript.emit(text, final),
+                "question": lambda text: self.bridge.question.emit(text),
+                "answer_delta": lambda text: self.bridge.answer_delta.emit(text),
+                "answer_done": lambda **kw: self.bridge.answer_done.emit(kw),
+                "page_summary": lambda text: self.bridge.page_summary.emit(text),
+                "error": lambda message: self.bridge.error.emit(message),
+                "asr_ready": lambda seconds: self.bridge.asr_ready.emit(seconds),
+                "usage": lambda record: self.bridge.usage.emit(record),
+                "mic_ready": lambda: self.bridge.mic_ready.emit(),
+                "stage": lambda stage, detail="": self.bridge.stage.emit(stage, detail),
+                "silent": lambda status="", at=0.0: self.bridge.silent.emit(status, at),
+            })
+            # 复用上次空闲看卷的纸面摘要：同一张试卷重启后不重复调用 API
+            if self.engine.page_summary:
+                self._page_summary = re.sub(r"^已看卷[：:]\s*", "", str(self.engine.page_summary)).strip()
+            self._wire()
+            self._refresh_camera_ui(force=True)
+            self.timer = QTimer(self)
+            self.timer.timeout.connect(self._tick)
+            self.timer.start(100)
+            QTimer.singleShot(60, self._start_engine)
+
+        def _make_icon(self) -> None:
+            pm = QPixmap(128, 128)
+            pm.fill(Qt.transparent)
+            p = QPainter(pm)
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setBrush(QColor("#2f6bff"))
+            p.setPen(Qt.NoPen)
+            p.drawRoundedRect(6, 6, 116, 116, 28, 28)
+            p.setPen(QColor("white"))
+            f = QFont("PingFang SC", 48)
+            f.setBold(True)
+            p.setFont(f)
+            p.drawText(pm.rect(), Qt.AlignCenter, "解")
+            p.end()
+            self._icon = QIcon(pm)
+
+        def resizeEvent(self, event) -> None:  # type: ignore[override]
+            try:
+                super().resizeEvent(event)
+                # 按窗口高度自适应上方三卡高度：常用屏(≥860)给 290px 让区域图/状态流完整可见；
+                # 小窗口(如 720 离屏)压到 226px，保证下方白板始终 ≥50% 高度。
+                target = 290 if self.height() >= 860 else 226
+                for w in (getattr(self, "left_card", None), getattr(self, "right_card", None), getattr(self, "rail", None)):
+                    if w is not None:
+                        w.setMaximumHeight(target)
+            except Exception:
+                pass
+
+        def _build_ui(self) -> None:
+            """第四轮版面（Apple 风）：矮顶栏（仅品牌+状态+卷面/花费）+ 左视频 + 中缝设置篮
+            （摄像头/按钮/内联 checkbox/状态流/提示/静默上行）+ 右题干区域 + 下方大面积白板。"""
+            geo = QApplication.primaryScreen().availableGeometry() if QApplication.primaryScreen() else None
+            if geo is not None:
+                w = min(1000, max(640, geo.width() - 80))
+                h = min(1068, max(680, geo.height() - 80))
+                self.resize(w, h)
+                self.move(geo.x() + 24, geo.y() + 26)
+            else:
+                self.resize(1000, 1068)
+            _env_size = os.environ.get("AI_FUZHU_WIN_SIZE", "")
+            if _env_size:
+                try:
+                    _w, _h = (int(x) for x in _env_size.split("x"))
+                    self.resize(_w, _h)
+                except Exception:
+                    pass
+
+            root = QWidget()
+            root.setObjectName("root")
+            outer = QVBoxLayout(root)
+            outer.setContentsMargins(0, 0, 0, 0)
+            outer.setSpacing(0)
+
+            # ============ 顶部矮横栏（30–36px，只留品牌 + 极简状态点/文字 + 卷面名与花费）============
+            header = HeaderFrame()
+            header.setObjectName("header")
+            header.setFixedHeight(34)
+            hl = QHBoxLayout(header)
+            hl.setContentsMargins(16, 0, 16, 0)
+            hl.setSpacing(10)
+
+            self.app_title = QLabel(self._app_name)
+            self.app_title.setObjectName("appTitle")
+            self.app_sub = QLabel("ATA · AI 巡光伴学")
+            self.app_sub.setObjectName("appSub")
+            self.dot = QLabel("●")
+            self.dot.setObjectName("dot")
+            self.dot.setStyleSheet("color:#34c759; font-size:11px;")
+            self.status = QLabel("正在启动…")
+            self.status.setObjectName("status")
+            hl.addWidget(self.app_title, 0, Qt.AlignVCenter)
+            hl.addWidget(self.app_sub, 0, Qt.AlignVCenter)
+            hl.addSpacing(6)
+            hl.addWidget(self.dot, 0, Qt.AlignVCenter)
+            hl.addWidget(self.status, 0, Qt.AlignVCenter)
+            hl.addStretch(1)
+
+            # 右：卷面名 + 花费（小字，不抢戏）
+            self.seen_label = ElidedLabel("")
+            self.seen_label.setObjectName("seenInfo")
+            self.seen_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            self.seen_label.setMaximumWidth(180)
+            self.seen_label.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+            self.cost = ElidedLabel("今日 ¥0.000 · 记忆 0 条")
+            self.cost.setObjectName("cost")
+            self.cost.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            self.cost.setMaximumWidth(170)
+            self.cost.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+            hl.addWidget(self.seen_label, 0, Qt.AlignVCenter)
+            hl.addWidget(self.cost, 0, Qt.AlignVCenter)
+            header.doubleClicked.connect(self._toggle_max)
+            outer.addWidget(header, 0)
+
+            # ============ 下方主体：上（左视频 + 中缝设置篮 + 右题图）下（思路白板） ============
+            body = QWidget()
+            body.setObjectName("body")
+            bl = QVBoxLayout(body)
+            bl.setContentsMargins(16, 12, 16, 14)
+            bl.setSpacing(12)
+
+            top_row = QHBoxLayout()
+            top_row.setSpacing(12)
+
+            # 左上角：实时摄像头视频
+            left_card = QFrame()
+            left_card.setObjectName("card")
+            self.left_card = left_card
+            left_card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+            left_card.setMaximumHeight(290 if self.height() >= 860 else 226)
+            lv = QVBoxLayout(left_card)
+            lv.setContentsMargins(10, 9, 10, 9)
+            lv.setSpacing(7)
+            lcap = QHBoxLayout()
+            lcap.setSpacing(6)
+            ltitle = QLabel("实时画面")
+            ltitle.setObjectName("capTitle")
+            self.live_badge = QLabel("● 实时")
+            self.live_badge.setObjectName("liveBadge")
+            lcap.addWidget(ltitle)
+            lcap.addStretch(1)
+            lcap.addWidget(self.live_badge)
+            lv.addLayout(lcap)
+            self.preview = QLabel("正在打开摄像头…")
+            self.preview.setObjectName("video")
+            self.preview.setAlignment(Qt.AlignCenter)
+            self.preview.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            self.preview.setMinimumSize(260, 160)
+            lv.addWidget(self.preview, 1)
+            lfoot = QHBoxLayout()
+            self.mic_label = ElidedLabel("麦克风：启动中…")
+            self.mic_label.setObjectName("micInfo")
+            self.mic_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            self.mic_label.setToolTip("语音输入设备（只听指令，不语音播报）")
+            lfoot.addWidget(self.mic_label, 1)
+            lv.addLayout(lfoot)
+            top_row.addWidget(left_card, 36)
+
+            # 中缝窄设置篮（140–170px）：摄像头下拉 + 按钮 + 内联 checkbox + 状态流 + 提示 + 静默上行
+            rail = QFrame()
+            rail.setObjectName("rail")
+            self.rail = rail
+            rail.setFixedWidth(196)
+            rail.setMaximumHeight(290 if self.height() >= 860 else 226)
+            rail_scroll = QScrollArea(rail)
+            rail_scroll.setWidgetResizable(True)
+            rail_scroll.setFrameShape(QFrame.NoFrame)
+            rail_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+            rail_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+            rail_scroll.setStyleSheet("QScrollArea{background:transparent;} QScrollArea>QWidget>QWidget{background:transparent;} QScrollBar:vertical{width:4px;background:transparent;} QScrollBar::handle:vertical{background:#d2d2d7;border-radius:2px;min-height:20px;}")
+            rail_inner = QWidget()
+            rail_inner.setObjectName("railInner")
+            rv = QVBoxLayout(rail_inner)
+            rv.setContentsMargins(8, 6, 8, 6)
+            rv.setSpacing(3)
+            self.cam_label = QLabel("摄像头")
+            self.cam_label.setObjectName("railCap")
+            self.cam_label.setAlignment(Qt.AlignCenter)
+            self.cam_combo = QComboBox()
+            self.cam_combo.setMinimumWidth(174)
+            self.cam_combo.setMaximumWidth(176)
+            self.cam_combo.setToolTip("默认自动：外置 USB 优先，其次 iPhone 连续互通/桌上视角（朝下），最后才内建；可在这里切换")
+            rv.addWidget(self.cam_label)
+            rv.addWidget(self.cam_combo)
+
+            self.btn_pause = QPushButton("暂停")
+            self.btn_pause.setObjectName("btnPrimary")
+            self.btn_pause.setToolTip("暂停 / 继续语音监听（空格）")
+            self.btn_history = QPushButton("历史")
+            self.btn_history.setObjectName("btnGhost")
+            self.btn_history.setToolTip("历史回看：回看问过的问题与解答（H）")
+            btn_row = QHBoxLayout()
+            btn_row.setSpacing(6)
+            btn_row.addWidget(self.btn_pause, 1)
+            btn_row.addWidget(self.btn_history, 1)
+            rv.addLayout(btn_row)
+
+            # 内联设置篮（不再有“设置”按钮/下拉菜单）
+            basket = QFrame()
+            basket.setObjectName("basket")
+            bv_box = QGridLayout(basket)
+            bv_box.setContentsMargins(5, 3, 5, 3)
+            bv_box.setHorizontalSpacing(4)
+            bv_box.setVerticalSpacing(2)
+            self.chk_widgets = QCheckBox("互动图")
+            self.chk_widgets.setChecked(True)
+            self.chk_widgets.setToolTip("允许显示可动手操作的互动图（关闭后只显示文字提示）")
+            self.chk_wake = QCheckBox("唤醒词")
+            self.chk_wake.setChecked(bool(cfg.get("wake_mode", True)))
+            self.chk_wake.setToolTip("唤醒词「加特林」：勾选后说「加特林」才进入提问，说「结束」收尾；取消则直接说话")
+            self.chk_pin = QCheckBox("窗口置顶")
+            self.chk_pin.setChecked(bool(cfg.get("always_on_top", False)))
+            self.chk_pin.setToolTip("默认不置顶；勾选后让本窗口始终显示在其他窗口前面")
+            self.chk_voice = QCheckBox("语音回复")
+            self.chk_voice.setChecked(bool(cfg.get("voice_reply", False)))
+            self.chk_voice.setToolTip("默认关闭；开启后答完白板会语音讲解（当前不推荐）")
+            # 2×2 紧凑内联设置篮（4 个 checkbox 全部可见，无需滚动）
+            bv_box.addWidget(self.chk_widgets, 0, 0)
+            bv_box.addWidget(self.chk_wake, 0, 1)
+            bv_box.addWidget(self.chk_pin, 1, 0)
+            bv_box.addWidget(self.chk_voice, 1, 1)
+            rv.addWidget(basket)
+
+            # 五阶段“上传下达”状态流（真实事件驱动，紧凑纵向；放在设置篮上方显眼位置）
+            self.stage_flow = StageFlow(self)
+            rv.addWidget(self.stage_flow)
+
+            # 模型 / 语言 / Key 配置对话框入口（角落小链接）
+            self.btn_settings_link = ClickableLabel("模型 / 语言…")
+            self.btn_settings_link.setObjectName("settingsLink")
+            self.btn_settings_link.setToolTip("服务商预设、API Key、Base URL、模型名、界面语言（⌘,）")
+            self.btn_settings_link.clicked.connect(self._open_config_dialog)
+            rv.addWidget(self.btn_settings_link)
+
+            # 关键词 / 下一步提示（移入中缝）
+            self.detail = ElidedLabel("正在启动摄像头与语音识别…")
+            self.detail.setObjectName("detail")
+            self.detail.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            self.detail.setWordWrap(True)
+            self.detail.setToolTip("说「加特林」唤醒；说「给提示 / 下一步 / 换个方法 / 多来点互动」按你的意图回应；说「结束」收尾。"
+                                   "快捷键：空格 暂停/继续 · H 历史 · ⌘, 配置 · ⌘M 最大化/还原")
+            self.detail.setMaximumHeight(18)
+            rv.addWidget(self.detail)
+
+            # 静默式上行状态（后台上下文准备，不主动回答）
+            self.silent_label = QLabel("静默上行：未开启")
+            self.silent_label.setObjectName("silentHint")
+            self.silent_label.setAlignment(Qt.AlignCenter)
+            rv.addWidget(self.silent_label)
+
+            rail.setToolTip("快捷键：空格 暂停/继续 · H 历史 · ⌘, 模型/语言配置 · ⌘M 最大化/还原")
+            rail_scroll.setWidget(rail_inner)
+            rl = QVBoxLayout(rail)
+            rl.setContentsMargins(0, 0, 0, 0)
+            rl.addWidget(rail_scroll)
+            top_row.addWidget(rail, 0)
+
+            # 右侧一大长条：识别出的题干区域局部放大图（确认裁对了）
+            right_card = QFrame()
+            right_card.setObjectName("card")
+            self.right_card = right_card
+            right_card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+            right_card.setMaximumHeight(290 if self.height() >= 860 else 226)
+            rr = QVBoxLayout(right_card)
+            rr.setContentsMargins(12, 9, 12, 9)
+            rr.setSpacing(7)
+            rcap = QHBoxLayout()
+            rcap.setSpacing(8)
+            rtitle = QLabel("识别出的题干区域")
+            rtitle.setObjectName("capTitle")
+            self.region_badge = QLabel("等待识别")
+            self.region_badge.setObjectName("regionBadge")
+            self.region_badge.setStyleSheet("background:#f2f2f7; color:#6e6e73; border-radius:999px; padding:2px 10px; font-size:11px; font-weight:600;")
+            rcap.addWidget(rtitle)
+            rcap.addStretch(1)
+            rcap.addWidget(self.region_badge)
+            rr.addLayout(rcap)
+            self.region_view = ClickableLabel("把试卷放到镜头前 · 识别后会在这里放大显示这道题的区域")
+            self.region_view.setWordWrap(True)
+            self.region_view.setObjectName("regionView")
+            self.region_view.setAlignment(Qt.AlignCenter)
+            self.region_view.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            self.region_view.setMinimumSize(320, 160)
+            self.region_view.setCursor(Qt.PointingHandCursor)
+            self.region_view.setToolTip("只显示本次识别出的题目区域（不是整张卷子）；点击可全尺寸放大查看")
+            self.region_view.clicked.connect(self._zoom_region)
+            rr.addWidget(self.region_view, 1)
+            self.region_caption = ElidedLabel("确认裁对了：先看区域 → 再看题干 → 再提示（点图放大）")
+            self.region_caption.setObjectName("capHint")
+            self.region_caption.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            rr.addWidget(self.region_caption)
+            top_row.addWidget(right_card, 64)
+            bl.addLayout(top_row, 0)
+
+            # 下方：解题思路白板（占主要高度）
+            bottom = QFrame()
+            bottom.setObjectName("card")
+            self.bottom_card = bottom
+            bottom.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            bv = QVBoxLayout(bottom)
+            bv.setContentsMargins(12, 8, 12, 10)
+            bv.setSpacing(7)
+            bar = QHBoxLayout()
+            bar.setSpacing(12)
+            ptitle = QLabel("解题思路")
+            ptitle.setObjectName("panelTitle")
+            bar.addWidget(ptitle)
+            bar.addStretch(1)
+            self.btn_clear = QPushButton("清空白板")
+            self.btn_clear.setObjectName("btnGhost")
+            self.btn_clear.setToolTip("清空当前白板，回到待机提示")
+            bar.addWidget(self.btn_clear)
+            bv.addLayout(bar)
+
+            self.view = QWebEngineView(self)
+            self.view.setObjectName("board")
+            self.view.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+            self.view.setMinimumHeight(300)
+            try:
+                self.view.settings().setAttribute(QWebEngineSettings.LocalContentCanAccessFileUrls, True)
+                self.view.settings().setAttribute(QWebEngineSettings.LocalContentCanAccessRemoteUrls, False)
+                self.view.settings().setAttribute(QWebEngineSettings.JavascriptEnabled, True)
+            except Exception:
+                pass
+            self.view.loadFinished.connect(self._on_board_loaded)
+            self.view.load(QUrl.fromLocalFile(str(BOARD_HTML)))
+            bv.addWidget(self.view, 1)
+            bl.addWidget(bottom, 1)
+            outer.addWidget(body, 1)
+
+            self.setCentralWidget(root)
+            self.setStyleSheet("""
+                QWidget#root { background:#f5f5f7; }
+                QWidget#body { background:#f5f5f7; }
+                QFrame#header { background:#ffffff; border:none; border-bottom:1px solid #d2d2d7; }
+                QFrame#card { background:#ffffff; border:1px solid #e5e5ea; border-radius:16px; }
+                QFrame#rail { background:#ffffff; border:1px solid #e5e5ea; border-radius:14px; }
+                QFrame#basket { background:#f7f7f9; border:1px solid #ececf0; border-radius:10px; }
+                QLabel { color:#1d1d1f; font-family:"PingFang SC"; font-size:13px; }
+                QLabel#appTitle { font-size:15px; font-weight:700; color:#1d1d1f; }
+                QLabel#appSub { color:#86868b; font-size:10.5px; }
+                QLabel#status { font-size:12px; font-weight:600; color:#1d1d1f; }
+                QLabel#detail { color:#6e6e73; font-size:11px; }
+                QLabel#capTitle { color:#6e6e73; font-size:12px; font-weight:600; }
+                QLabel#liveBadge { color:#34c759; font-size:11px; font-weight:600; }
+                QLabel#capHint { color:#aeaeb2; font-size:10.5px; }
+                QLabel#micInfo { color:#86868b; font-size:10.5px; }
+                QLabel#seenInfo { color:#0071e3; font-size:11.5px; font-weight:600; }
+                QLabel#cost { color:#86868b; font-size:11px; }
+                QLabel#railCap { color:#86868b; font-size:11px; font-weight:600; }
+                QLabel#keyHint { color:#aeaeb2; font-size:10px; line-height:1.5; }
+                QLabel#silentHint { color:#86868b; font-size:10px; }
+                QLabel#settingsLink { color:#0071e3; font-size:11px; font-weight:600; }
+                QLabel#settingsLink:hover { color:#0077ed; }
+                QLabel#panelTitle { color:#1d1d1f; font-size:13px; font-weight:700; }
+                QLabel#video { background:#111114; color:#86868b; border-radius:12px; font-size:12px; }
+                QLabel#regionView { background:#fafafa; color:#86868b; border:1px dashed #d2d2d7; border-radius:12px; font-size:13px; }
+                QComboBox { background:#f5f5f7; color:#1d1d1f; border:1px solid #d2d2d7; border-radius:8px;
+                            padding:4px 7px; font-family:"PingFang SC"; font-size:11px; font-weight:600; }
+                QComboBox:hover { background:#ebebf0; }
+                QComboBox:disabled { color:#aeaeb2; background:#f5f5f7; border-color:#e5e5ea; }
+                QComboBox QAbstractItemView { background:#ffffff; color:#1d1d1f; selection-background-color:#e8f0fe;
+                                              selection-color:#0071e3; font-size:12px; outline:none; }
+                QPushButton { border:none; border-radius:9px; padding:7px 6px;
+                              font-family:"PingFang SC"; font-size:12px; font-weight:600; }
+                QPushButton#btnPrimary { background:#0071e3; color:#ffffff; }
+                QPushButton#btnPrimary:hover { background:#0077ed; }
+                QPushButton#btnPrimary:pressed { background:#0062c4; }
+                QPushButton#btnGhost { background:#f2f2f7; color:#1d1d1f; }
+                QPushButton#btnGhost:hover { background:#e8e8ed; }
+                QCheckBox { color:#3a3a3c; font-family:"PingFang SC"; font-size:12px; spacing:5px; }
+                QCheckBox::indicator { width:15px; height:15px; }
+                QLineEdit { background:#f5f5f7; border:1px solid #d2d2d7; border-radius:8px; padding:6px 8px;
+                            font-family:"PingFang SC"; font-size:12px; }
+                QWebEngineView#board { background:#ffffff; border:none; border-radius:12px; }
+            """)
+
+        def _wire(self) -> None:
+            b = self.bridge
+            b.state.connect(self._on_state)
+            b.transcript.connect(self._on_transcript)
+            b.question.connect(self._on_question)
+            b.answer_delta.connect(self._on_delta)
+            b.answer_done.connect(self._on_done)
+            b.page_summary.connect(self._on_page_summary)
+            b.error.connect(self._on_error)
+            b.mic_ready.connect(self._refresh_header)
+            b.asr_ready.connect(lambda *_: self._refresh_header())
+            b.stage.connect(self._on_stage)
+            b.silent.connect(self._on_silent)
+            self.btn_history.clicked.connect(self._open_history)
+            self.btn_pause.clicked.connect(self._toggle_pause)
+            self.cam_combo.currentIndexChanged.connect(self._on_camera_changed)
+            self.chk_widgets.toggled.connect(self._on_widgets_toggled)
+            self.chk_pin.toggled.connect(self._toggle_pin)
+            self.chk_wake.toggled.connect(self._toggle_wake)
+            self.chk_voice.toggled.connect(self._on_voice_toggled)
+            self.btn_clear.clicked.connect(self._clear_board)
+            # 快捷键：空格 暂停/继续 · H 历史 · ⌘, 配置 · ⌘M 最大化/还原
+            self.sc_pause = QShortcut(QKeySequence("Space"), self)
+            self.sc_pause.activated.connect(self._toggle_pause)
+            self.sc_history = QShortcut(QKeySequence("H"), self)
+            self.sc_history.activated.connect(self._open_history)
+            self.sc_settings = QShortcut(QKeySequence("Ctrl+,"), self)
+            self.sc_settings.activated.connect(self._open_config_dialog)
+            self.sc_max = QShortcut(QKeySequence("Ctrl+M"), self)
+            self.sc_max.activated.connect(self._toggle_max)
+
+        def _on_widgets_toggled(self, on: bool) -> None:
+            self.engine.cfg["show_widgets"] = bool(on)
+            log(f"互动图显示：{'开' if on else '关'}")
+
+        def _filter_widgets(self, text: str) -> str:
+            """配置条“互动图”关闭时，只去掉 ```widget 代码块，其余提示文字保留。"""
+            on = True if getattr(self, "chk_widgets", None) is None else self.chk_widgets.isChecked()
+            return filter_widget_blocks(text, on)
+
+        def _start_engine(self) -> None:
+            if os.environ.get("AI_FUZHU_NO_ENGINE"):  # 仅离线界面自检用：不启动摄像头/麦克风/引擎线程
+                return
+            threading.Thread(target=self.engine.start, kwargs={"camera": True, "audio": True}, daemon=True).start()
+
+        def _toggle_max(self) -> None:
+            if self.isMaximized():
+                self.showNormal()
+            else:
+                self.showMaximized()
+
+        def _toggle_pin(self, on: bool) -> None:
+            was_max = self.isMaximized()
+            on = bool(on)
+            self.engine.cfg["always_on_top"] = on
+            try:
+                self.engine._persist_settings()
+            except Exception:
+                pass
+            self.setWindowFlag(Qt.WindowStaysOnTopHint, on)
+            if was_max:
+                self.showMaximized()
+            else:
+                self.show()
+
+        def _toggle_wake(self, on: bool) -> None:
+            self.engine.set_wake_mode(bool(on))
+            try:
+                self.engine._persist_settings()
+            except Exception:
+                pass
+            self._refresh_header()
+
+        def _on_voice_toggled(self, on: bool) -> None:
+            self.engine.cfg["voice_reply"] = bool(on)
+            try:
+                self.engine._persist_settings()
+            except Exception:
+                pass
+            log(f"语音回复：{'开' if on else '关'}")
+            self._refresh_header()
+
+        def _on_silent(self, status: str, at: float) -> None:
+            self._refresh_silent_label(status, at)
+
+        def _refresh_camera_ui(self, force: bool = False) -> None:
+            """刷新“摄像头”选择键：列出所有摄像头；默认项显示当前自动选中的实际设备。"""
+            if not hasattr(self, "cam_combo"):
+                return
+            now = time.time()
+            if not force and now - self._cam_last_refresh < 2.5:
+                return
+            self._cam_last_refresh = now
+            try:
+                info = self.engine.list_camera_devices()
+            except Exception:
+                info = {}
+            devices = info.get("devices") if isinstance(info, dict) else []
+            if not isinstance(devices, list):
+                devices = []
+            selected_name = str(info.get("selected_name") or info.get("device") or "")
+            selected_auto = bool(info.get("selected_auto", True))
+            sig = tuple((str(d.get("id") or ""), str(d.get("name") or ""), str(d.get("type") or "")) for d in devices if isinstance(d, dict))
+            short = selected_name if len(selected_name) <= 17 else selected_name[:16] + "…"
+            auto_text = f"自动（当前：{short}）" if (selected_name and selected_auto) else "自动（外置/朝下优先）"
+            type_cn = {"external": "外置 USB", "continuity": "iPhone 连续互通（后置）",
+                       "desk_view": "桌上视角（朝下）", "built_in": "内建自拍（朝人，不推荐）"}
+            if force or sig != self._cam_sig:
+                self._cam_sig = sig
+                self.cam_combo.blockSignals(True)
+                self.cam_combo.clear()
+                self.cam_combo.addItem(auto_text, "")
+                self.cam_combo.setItemData(0, "默认自动：优先外置 USB，其次 iPhone 后置/桌上视角，最后才内建自拍；不主动朝人拍", Qt.ToolTipRole)
+                for d in devices:
+                    if not isinstance(d, dict):
+                        continue
+                    did = str(d.get("id") or "")
+                    if not did:
+                        continue
+                    name = str(d.get("name") or did)
+                    star = " ★" if d.get("recommended") else ""
+                    short_name = name
+                    if len(short_name) > 18:
+                        parts = short_name.split()
+                        short_name = " ".join(parts[1:]) if len(parts) > 2 and len(" ".join(parts[1:])) <= 20 else (short_name[:17] + "…")
+                    self.cam_combo.addItem(short_name + star, did)
+                    self.cam_combo.setItemData(self.cam_combo.count() - 1, name, Qt.ToolTipRole)
+                    desc = type_cn.get(str(d.get("type") or ""), "摄像头")
+                    if d.get("recommended"):
+                        desc += "；默认推荐"
+                    self.cam_combo.setItemData(self.cam_combo.count() - 1, desc, Qt.ToolTipRole)
+                want = str(self.engine.cfg.get("camera_device_id", "") or "")
+                idx = self.cam_combo.findData(want) if want else 0
+                if idx < 0:
+                    idx = 0
+                self.cam_combo.setCurrentIndex(idx)
+                self.cam_combo.blockSignals(False)
+                self.cam_combo.setEnabled(len(devices) > 1 or bool(want))
+            else:
+                if self.cam_combo.count() > 0:
+                    self.cam_combo.blockSignals(True)
+                    self.cam_combo.setItemText(0, auto_text)
+                    self.cam_combo.blockSignals(False)
+            cur_txt = selected_name or "未取到画面"
+            mode = "自动选择" if selected_auto else "手动指定"
+            self.cam_combo.setToolTip(
+                f"当前画面：{cur_txt}（{mode}）\n默认自动优先外置/朝下摄像头，绝不优先内建自拍；\n检测到 {len(devices)} 个摄像头，可点这里切换（选择会记住）。"
+            )
+
+        def _on_camera_changed(self, idx: int) -> None:
+            if idx < 0:
+                return
+            did = str(self.cam_combo.itemData(idx) or "")
+            name = ""
+            if did:
+                name = str(self.cam_combo.itemText(idx) or "").replace(" ★", "").strip()
+            self.detail.setText("正在切换摄像头" + (f"：{name}" if name else "（自动优先外置/朝下）") + "…")
+            self._cam_last_refresh = 0.0
+            self.engine.set_camera(did, name)
+
+        def changeEvent(self, event) -> None:
+            super().changeEvent(event)
+
+        def resizeEvent(self, event) -> None:
+            super().resizeEvent(event)
+            # 视频与右侧题图都随窗口自适应缩放
+            try:
+                if hasattr(self, "region_view"):
+                    self._refresh_region_view()
+                if hasattr(self, "preview") and self._last_pix is not None:
+                    self._last_preview_key = None
+            except Exception:
+                pass
+
+        def _toggle_pause(self) -> None:
+            paused = not self.engine.paused
+            self.engine.set_paused(paused)
+            self.btn_pause.setText("继续" if paused else "暂停")
+            if paused:
+                self.stage_flow.set_stage("idle")
+
+        def _open_config_dialog(self) -> None:
+            dlg = ConfigDialog(self, self.engine.cfg, getattr(self.engine, "api_key", ""))
+            if dlg.exec() != QDialog.Accepted:
+                return
+            updates, api_key = dlg.collect()
+            self.engine.apply_settings(updates, api_key)
+            # 回填界面控件（唤醒词开关要走引擎会话状态）
+            self.chk_wake.blockSignals(True)
+            self.chk_wake.setChecked(bool(self.engine.cfg.get("wake_mode", True)))
+            self.chk_wake.blockSignals(False)
+            self.engine.set_wake_mode(bool(self.engine.cfg.get("wake_mode", True)))
+            self.chk_pin.blockSignals(True)
+            self.chk_pin.setChecked(bool(self.engine.cfg.get("always_on_top", False)))
+            self.chk_pin.blockSignals(False)
+            self.setWindowFlag(Qt.WindowStaysOnTopHint, bool(self.engine.cfg.get("always_on_top", False)))
+            self.show()
+            self.chk_voice.blockSignals(True)
+            self.chk_voice.setChecked(bool(self.engine.cfg.get("voice_reply", False)))
+            self.chk_voice.blockSignals(False)
+            self._refresh_header()
+
+        def _open_history(self) -> None:
+            store = getattr(self.engine, "store", None)
+            if store is None:
+                self.detail.setText("历史回看未启用（请检查 board_config.json 的 session_enabled）")
+                return
+            if self._history_dialog is None:
+                self._history_dialog = HistoryDialog(store, self, self._show_history_payload,
+                                                     build_history_entries, on_continue=self._continue_history_payload)
+            else:
+                self._history_dialog.reload()
+            self._history_dialog.show()
+            self._history_dialog.raise_()
+            self._history_dialog.activateWindow()
+
+        def _show_history_payload(self, payload: dict[str, Any]) -> None:
+            q = str(payload.get("question") or "")
+            text = socratic.clean_history(str(payload.get("text") or ""))
+            ts = str(payload.get("timestamp") or "")
+            self._question = q
+            self._answer_text = text
+            self._timestamp = ts
+            self._dirty = False
+            out: dict[str, Any] = {
+                "question": self._pretty_question(q), "text": text, "final": True, "timestamp": ts,
+                "note": str(payload.get("note") or "历史回看"),
+            }
+            # 历史回看也带当时看到的原始题图 + 小红框 + 过程小区域放大图（旧记录无图则自动省略）
+            crop_url = _img_path_to_data_url(payload.get("crop_path"))
+            if not crop_url and payload.get("crop"):
+                crop_url = str(payload.get("crop") or "")
+            if crop_url:
+                out["crop"] = crop_url
+            region = payload.get("region")
+            if isinstance(region, (list, tuple)) and len(region) == 4:
+                try:
+                    out["region"] = [float(x) for x in region]
+                except Exception:
+                    pass
+            reg_url = _img_path_to_data_url(payload.get("region_path"))
+            if reg_url:
+                out["region_crop"] = reg_url
+            if payload.get("region_note"):
+                out["region_note"] = str(payload.get("region_note") or "")
+            self._update_region(out)
+            self.stage_flow.set_stage("idle")
+            self._push_board(out)
+            self._refresh_header()
+
+        def _continue_history_payload(self, payload: dict[str, Any]) -> None:
+            """从历史回看回到旧题并设为继续讨论上下文；仍遵守唤醒词：说「加特林 + 新要求」开始。"""
+            self._show_history_payload(payload)
+            self.engine.set_resume_context(payload)
+            q = str(payload.get("question") or "").strip().replace("\n", " ")
+            self.detail.setText(
+                "已回到历史问题：" + (q[:46] + ("…" if len(q) > 46 else "")) +
+                "　继续说「加特林 + 你的新要求」会接着这道题讨论；说「结束」可收尾，下一个「加特林」照常开新会话。"
+            )
+
+        def _clear_board(self) -> None:
+            """配置条“清空白板”：清掉当前解答和右侧题图，回到待机。"""
+            self._question = ""
+            self._answer_text = ""
+            self._dirty = False
+            self._last_crop = ""
+            self._timestamp = ""
+            self._set_region_placeholder("把试卷放到镜头前 · 识别后会在这里放大显示这道题的区域", "等待识别")
+            self.stage_flow.set_stage("idle")
+            self._push_board({"status": "", "text": "", "final": True, "timestamp": "", "question": ""})
+            self._refresh_header()
+
+        @staticmethod
+        def _pretty_question(q: str) -> str:
+            """历史续聊的内部上下文很长，顶部问题条只展示学生实际问的新要求。"""
+            s = str(q or "")
+            if "【继续讨论之前的问题】" in s and "现在我的新要求：" in s:
+                tail = s.split("现在我的新要求：", 1)[1].strip()
+                if "。补充要求：" in tail:
+                    head = tail.split("。补充要求：", 1)[0]
+                    tail = head.strip() + "（含补充）"
+                return "↩ 继续讨论：" + tail.strip()
+            return s
+
+        def _on_board_loaded(self, ok: bool) -> None:
+            self._board_ready = bool(ok)
+            if ok:
+                pend = self._pending_payload
+                if pend:
+                    # 白板加载完成前已有待显示内容（启动即来题 / 自检注入）：优先显示它，不覆盖成空态
+                    self._pending_payload = None
+                    self._push_board(pend)
+                else:
+                    self._push_board({"status": "", "timestamp": "", "text": "", "final": True})
+            else:
+                log("board.html 加载失败")
+
+        def _push_board(self, payload: dict[str, Any]) -> None:
+            if not self._board_ready:
+                self._pending_payload = payload
+                return
+            try:
+                script = "window.setBoard(" + json.dumps(payload, ensure_ascii=True) + ");"
+                self.view.page().runJavaScript(script)
+            except Exception as exc:
+                log(f"board push 失败: {exc}")
+
+        def _now_str(self) -> str:
+            return _dt.datetime.now().strftime("%H:%M:%S")
+
+        # ---- engine events
+        def _on_stage(self, stage: str, detail: str = "") -> None:
+            """五阶段状态流：只按引擎真实事件更新（接收→转换→处理→下发→执行）。"""
+            st = str(stage or "idle")
+            self.stage_flow.set_stage(st, detail)
+            try:
+                self.stage_flow.setToolTip("上传下达状态流（真实事件驱动）：接收（听到声音）→ 转换（语音转文字）→ "
+                                           "处理（上传 DeepSeek 解读）→ 下发（解读完成下传）→ 执行（白板绘制并给出提示）"
+                                           + (f"\n当前：{detail}" if detail else ""))
+            except Exception:
+                pass
+            if st == "execute":
+                # 执行完成后停留几秒展示“执行”完成态，再回到静止（不是假动画：空闲由真实计时收尾）
+                self._stage_reset.start(5000)
+            elif st != "idle":
+                self._stage_reset.stop()
+
+        def _stage_idle_timeout(self) -> None:
+            if self._state in ("idle", "paused") and self.stage_flow.current == "execute":
+                self.stage_flow.set_stage("idle")
+
+        def _on_state(self, state: str, detail: str) -> None:
+            self._state = state
+            self._state_detail = detail
+            colors = {"idle": "#34c759", "listening": "#ff9f0a", "recognizing": "#ff9f0a",
+                      "solving": "#0071e3", "paused": "#8e8e93"}
+            self.dot.setStyleSheet(f"color:{colors.get(state, '#34c759')}; font-size:12px;")
+            # 状态兜底：阶段事件偶发丢失时，用真实 state 把状态流带到正确阶段（不凭空前进）
+            cur = self.stage_flow.current
+            if state == "listening" and cur in ("idle", "execute"):
+                self.stage_flow.set_stage("receive")
+            elif state == "recognizing" and cur in ("idle", "execute", "receive"):
+                self.stage_flow.set_stage("convert")
+            elif state == "solving" and cur in ("idle", "execute", "receive", "convert"):
+                self.stage_flow.set_stage("process")
+            elif state in ("idle", "paused") and cur in ("receive", "convert", "process", "downlink"):
+                # 等 answer_done 推完“执行”后由定时器收尾；只有没进入执行态才直接归静止
+                self.stage_flow.set_stage("idle")
+            self._refresh_header()
+
+        def _refresh_header(self) -> None:
+            if hasattr(self, "mic_label"):
+                mn = str(getattr(self.engine, "mic_device_name", "") or "")
+                ms = str(getattr(self.engine, "mic_source", "") or "")
+                mn_disp = mn.replace(" Audio", "").strip()
+                self.mic_label.setText(f"麦克风：{mn_disp}" if mn else "麦克风：启动中…")
+                if mn:
+                    self.mic_label.setToolTip(f"当前语音输入设备：{mn}（{ms or '自动'}）\n只用于听指令（不播报语音）；默认跟随所选摄像头自带麦克风。")
+            ps = re.sub(r"^已看卷[：:]\s*", "", str(self._page_summary or "")).strip()
+            if hasattr(self, "seen_label"):
+                self.seen_label.setText(("已看卷：" + ps) if ps else "")
+            st = self._state
+            active = bool(getattr(self.engine, "session_active", False))
+            wake_mode = bool(self.engine.cfg.get("wake_mode", True))
+            if st == "idle":
+                if wake_mode and not active:
+                    self.status.setText("待命中（未唤醒）")
+                    if not self.engine.asr_ready:
+                        self.detail.setText("语音识别模型加载中…")
+                    else:
+                        self.detail.setText("说「加特林」唤醒 · 给提示 / 下一步 / 换个方法 / 多来点互动 · 说「结束」收尾")
+                elif wake_mode and active:
+                    self.status.setText("已唤醒 · 等待提问")
+                    rec = None
+                    try:
+                        sid = getattr(self.engine, "_current_session_id", None)
+                        rec = self.engine.store.get(sid) if (sid and self.engine.store) else None
+                    except Exception:
+                        rec = None
+                    extra = ""
+                    if rec and rec.get("base_question"):
+                        extra = f" · 本会话 {int(rec.get('revision') or 0)} 条要求"
+                        if rec.get("final_answer") and rec.get("synthesis_revision") == rec.get("revision"):
+                            extra += " · 已整段打通"
+                    self.detail.setText("直接说问题或补充；「加特林」或「结束」前都算同一会话" + extra)
+                else:
+                    self.status.setText("待机中")
+                    if not self.engine.asr_ready:
+                        self.detail.setText("语音识别模型加载中…")
+                    else:
+                        self.detail.setText("把试卷放镜头前，直接开口问即可")
+            elif st == "listening":
+                self.status.setText("已唤醒 · 正在听…" if wake_mode else "正在听…")
+                self.detail.setText(("你：" + self._transcript) if self._transcript else "请说你的问题（补充直接说；「加特林」或「结束」结束本会话）")
+            elif st == "recognizing":
+                self.status.setText("正在识别语音…")
+                self.detail.setText(("你：" + self._transcript) if self._transcript else "")
+            elif st == "solving":
+                self.status.setText("正在看卷解题…")
+                self.detail.setText(("你：" + self._pretty_question(self._question)) if self._question else self._state_detail)
+            elif st == "paused":
+                self.status.setText("已暂停")
+                self.detail.setText("点“暂停/继续”恢复语音监听（空格）")
+            else:
+                self.status.setText(st)
+                self.detail.setText(self._state_detail)
+            self._refresh_silent_label(getattr(self.engine, "last_silent_status", "off"),
+                                       getattr(self.engine, "last_silent_upload_at", 0.0))
+
+        def _refresh_silent_label(self, status: str = "", at: float = 0.0) -> None:
+            if not hasattr(self, "silent_label"):
+                return
+            enabled = bool(self.engine.cfg.get("silent_upload_enabled", False))
+            if not enabled:
+                self.silent_label.setText("静默上行：未开启")
+                self.silent_label.setToolTip("后台定时把卷面截图作上下文准备，不主动回答；可在“模型 / 语言…”里开启")
+                return
+            if not at:
+                self.silent_label.setText("静默上行：待命")
+                return
+            age = max(0.0, time.time() - at)
+            if status == "ok":
+                self.silent_label.setText(f"静默上行 {int(age)}s 前")
+            else:
+                self.silent_label.setText("静默上行：上次失败")
+            self.silent_label.setToolTip(f"后台上下文准备最近一次：{time.strftime('%H:%M:%S', _dt.datetime.fromtimestamp(at).timetuple())}"
+                                         f"（{status or '未知'}）")
+
+        def _on_transcript(self, text: str, final: bool) -> None:
+            # 只更新顶部“你说了什么”；不因为收音开始/环境说话而清空白板上已有的解答。
+            self._transcript = text if text else ""
+            self._refresh_header()
+
+        def _on_question(self, question: str) -> None:
+            # 新问题立刻刷新对话框：清掉上一题，显示本题问题 + 思考中（滚动条回到顶部）
+            self._question = question
+            self._answer_text = ""
+            self._dirty = False
+            self._last_crop = ""
+            self._timestamp = self._now_str()
+            self._last_push = 0.0
+            self._set_region_placeholder("正在定位这道题的区域…", "识别中", "#e8f0fe", "#0071e3")
+            self._push_board({
+                "question": self._pretty_question(question), "loading": True,
+                "timestamp": self._timestamp, "text": "", "final": True, "note": "",
+            })
+            self._refresh_header()
+
+        # ---- 右侧“识别出的题干区域”局部放大图（只显示目标题目区域，不显示整张卷子）
+        def _set_region_badge(self, text: str, bg: str = "#f2f2f7", fg: str = "#6e6e73") -> None:
+            self.region_badge.setText(text)
+            self.region_badge.setStyleSheet(
+                f"background:{bg}; color:{fg}; border-radius:999px; padding:2px 10px; font-size:11px; font-weight:600;")
+
+        def _set_region_placeholder(self, text: str, badge: str, bg: str = "#f2f2f7", fg: str = "#6e6e73") -> None:
+            self._zoom_pm = None
+            self._region_key = None
+            self.region_view.clear()
+            self.region_view.setText(text)
+            self._set_region_badge(badge, bg, fg)
+            self.region_caption.setText("确认裁对了：先看区域 → 再看题干 → 再提示（点图放大）")
+
+        def _update_region(self, info: dict) -> None:
+            """用 answer_done/历史 payload 更新右侧题图：优先 region_crop（只含这道题），没有才退回 crop。"""
+            rc = str(info.get("region_crop") or "")
+            cp = str(info.get("crop") or "")
+            src = rc or cp
+            note = str(info.get("region_note") or "")
+            if not src.startswith("data:image"):
+                self._set_region_placeholder("等待识别题目区域…", "等待识别")
+                return
+            try:
+                raw = base64.b64decode(src.split(",", 1)[1])
+                pm = QPixmap()
+                pm.loadFromData(raw)
+                if pm.isNull():
+                    raise ValueError("bad image")
+            except Exception as exc:
+                log(f"右侧题图解码失败：{exc}")
+                return
+            key = (hashlib.sha1(raw).hexdigest()[:16], "region" if rc else "crop")
+            if key == self._region_key:
+                return
+            self._region_key = key
+            self._zoom_pm = pm
+            self._refresh_region_view()
+            if rc:
+                self._set_region_badge("已定位本题 · 点击放大", "#e8f7ee", "#1f8f47")
+                self.region_caption.setText(note or "已定位本题区域（点击图片可全尺寸放大）")
+            else:
+                self._set_region_badge("整张纸面 · 未定位单题", "#fff4e5", "#b25e09")
+                self.region_caption.setText(note or "未能只裁出这一道题，暂显示整张纸面（可点图放大）")
+
+        def _refresh_region_view(self) -> None:
+            if self._zoom_pm is None or not hasattr(self, "region_view"):
+                return
+            w = max(120, self.region_view.width() - 2)
+            h = max(90, self.region_view.height() - 2)
+            if w <= 120 or h <= 90:
+                return
+            self.region_view.setPixmap(rounded_pixmap(self._zoom_pm, w, h, 12))
+
+        def _zoom_region(self) -> None:
+            if self._zoom_pm is None or self._zoom_pm.isNull():
+                return
+            dlg = QDialog(self)
+            dlg.setWindowTitle("识别出的题干区域 · 放大查看")
+            dlg.setStyleSheet("QDialog { background:#1d1d1f; }")
+            lay = QVBoxLayout(dlg)
+            lay.setContentsMargins(16, 16, 16, 16)
+            lab = QLabel()
+            lab.setAlignment(Qt.AlignCenter)
+            scr = QApplication.primaryScreen().availableGeometry() if QApplication.primaryScreen() else None
+            maxw = int((scr.width() if scr else 1200) * 0.86)
+            maxh = int((scr.height() if scr else 900) * 0.86)
+            pm = self._zoom_pm.scaled(maxw, maxh, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            lab.setPixmap(pm)
+            lay.addWidget(lab)
+            dlg.resize(pm.width() + 32, pm.height() + 32)
+            dlg.setModal(True)
+            dlg.exec()
+
+        def _on_delta(self, chunk: str) -> None:
+            self._answer_text += chunk
+            self._dirty = True
+
+        def _on_done(self, info: dict) -> None:
+            text = str(info.get("text") or "")
+            if text:
+                q = str(info.get("question") or self._question)
+                if q:
+                    self._question = q
+                self._answer_text = text
+                self._dirty = False
+                self._last_crop = str(info.get("crop") or "")
+                secs = float(info.get("seconds") or 0)
+                kind = str(info.get("kind") or "")
+                if kind == "session_synthesis":
+                    note = f"整段会话打通版 · {secs:.1f} 秒 · DeepSeek flash · 已在本地留档（可点“历史”回看）"
+                    ts = self._now_str()
+                else:
+                    note = f"本题用时 {secs:.1f} 秒 · DeepSeek flash · 已在本地留档（安静几秒后会自动整段打通）"
+                    ts = self._timestamp
+                payload = {
+                    "question": self._pretty_question(self._question), "text": text, "final": True,
+                    "timestamp": ts, "note": note,
+                }
+                text = self._filter_widgets(text)
+                payload["text"] = text
+                if self._last_crop and kind != "session_synthesis":
+                    payload["crop"] = self._last_crop
+                if kind != "session_synthesis":
+                    region = info.get("region")
+                    if isinstance(region, (list, tuple)) and len(region) == 4:
+                        payload["region"] = [float(x) for x in region]
+                    rc = str(info.get("region_crop") or "")
+                    if rc:
+                        payload["region_crop"] = rc
+                    rn = str(info.get("region_note") or "")
+                    if rn:
+                        payload["region_note"] = rn
+                    self._update_region(payload)
+                self._push_board(payload)
+                # 白板已收到最终内容并开始绘制 → 状态流进入“执行”阶段（真实事件）
+                self.stage_flow.set_stage("execute", "绘制交互页面并给出提示")
+                self._stage_reset.start(5000)
+            self._refresh_header()
+
+        def _on_page_summary(self, text: str) -> None:
+            text = re.sub(r"^已看卷[：:]\s*", "", str(text or "")).strip()
+            self._page_summary = text
+            self._refresh_header()
+
+        def _on_error(self, message: str) -> None:
+            self.stage_flow.set_stage("idle")
+            self._push_board({
+                "question": self._pretty_question(self._question), "error": message, "final": True, "timestamp": self._timestamp,
+            })
+            self.detail.setText("⚠︎ " + message + "（详情已记入 requests.log）")
+
+        def _tick(self) -> None:
+            # 仅自检/截图用：设置 AI_FUZHU_ASK_FILE 后，把文本写进该文件即可触发一次真实提问（不设环境变量时完全不生效）
+            _askf = os.environ.get("AI_FUZHU_ASK_FILE", "")
+            if _askf:
+                try:
+                    ap = Path(_askf)
+                    if ap.exists():
+                        _mt = ap.stat().st_mtime
+                        if _mt != getattr(self, "_askf_mtime", 0.0):
+                            self._askf_mtime = _mt
+                            qtext = ap.read_text(encoding="utf-8").strip()
+                            try:
+                                ap.unlink()
+                            except Exception:
+                                pass
+                            if qtext and not self.engine.paused:
+                                log(f"AI_FUZHU_ASK_FILE 触发提问：{qtext}")
+                                self.engine.ask_async(qtext)
+                except Exception as exc:
+                    log(f"AI_FUZHU_ASK_FILE 读取失败：{exc}")
+            jpg = CAMDIR / "latest.jpg"
+            try:
+                if jpg.exists():
+                    mt = jpg.stat().st_mtime
+                    if mt != self._last_jpg_mtime:
+                        self._last_jpg_mtime = mt
+                        data = jpg.read_bytes()
+                        pm = QPixmap()
+                        if pm.loadFromData(data, "JPG"):
+                            self._last_pix = pm
+                if self._last_pix is not None:
+                    key = (self._last_jpg_mtime, self.preview.width(), self.preview.height())
+                    if key != self._last_preview_key:
+                        self._last_preview_key = key
+                        self.preview.setPixmap(rounded_pixmap(self._last_pix, self.preview.width(), self.preview.height(), 12))
+                elif not jpg.exists():
+                    self.preview.setText("摄像头准备中…")
+            except Exception:
+                pass
+            try:
+                if self._zoom_pm is not None:
+                    rk = (self.region_view.width(), self.region_view.height(), id(self._zoom_pm))
+                    if rk != getattr(self, "_region_view_key", None):
+                        self._region_view_key = rk
+                        self._refresh_region_view()
+            except Exception:
+                pass
+            self._refresh_camera_ui()
+            h, d = self.engine.usage_costs()
+            self.cost.setText(f"今日 ¥{d:.3f} · 记忆 {self.engine.memory_count()} 条")
+            self.cost.setToolTip(f"近1小时 ¥{h:.3f} · 今日 ¥{d:.3f} · 长期记忆 {self.engine.memory_count()} 条\n长期记忆文件：{MEMORY_PATH}")
+
+            if self._dirty and self._answer_text:
+                now = time.time()
+                if now - self._last_push >= 0.09:
+                    self._last_push = now
+                    self._dirty = False
+                    self._push_board({
+                        "question": self._pretty_question(self._question), "text": self._answer_text, "final": False,
+                        "timestamp": self._timestamp, "note": "正在生成…",
+                    })
+            if self._state == "idle":
+                self._refresh_header()
+
+        def closeEvent(self, event) -> None:  # type: ignore[override]
+            try:
+                self.timer.stop()
+                self.engine.shutdown()
+            except Exception:
+                pass
+            event.accept()
+
+    app = QApplication(sys.argv)
+    app.setApplicationName("AITutorAir")
+    win = BoardWindow()
+    win.show()
+
+    # 仅离线界面自检/证据截图用：AI_FUZHU_GUI_DEMO_JSON 指向一份样例 payload，按 mode 展示不同真实状态
+    # （receive/convert/process/downlink/execute/answered/history），走的是同一套 _on_stage/_update_region/_on_done 逻辑。
+    def _apply_gui_demo(demo_path: str) -> None:
+        try:
+            demo = json.loads(Path(demo_path).read_text(encoding="utf-8"))
+            if os.environ.get("AI_FUZHU_GUI_DEMO_FULLSIZE"):
+                win.resize(1000, 1068)
+            try:
+                # 自检注入时引擎未启动：补上真实的就绪展示信息，避免截图停在“加载中”
+                win.engine.asr_ready = True
+                if not getattr(win.engine, "mic_device_name", ""):
+                    win.engine.mic_device_name = "外置摄像头麦克风"
+                win._refresh_header()
+            except Exception:
+                pass
+            mode = str(demo.get("mode") or "answered")
+            stage = str(demo.get("stage") or "execute")
+            detail = str(demo.get("detail") or "")
+            if mode == "receive":
+                win._on_state("listening", "听到声音，正在接收")
+                win._on_stage("receive", detail or "听到声音，正在接收")
+                win._transcript = "加特林"
+                win.detail.setText("已唤醒：听到了「加特林」")
+                return
+            q = str(demo.get("question") or "")
+            if mode in ("processing", "convert"):
+                win._question = q
+                win._on_stage("process" if mode == "processing" else "convert", detail)
+                win._on_question(q)
+                if mode == "convert":
+                    win._on_state("recognizing", "")
+                    win._on_stage("convert", detail or "语音转文字完成")
+                else:
+                    win._on_state("solving", "")
+                    win._on_stage("process", detail or "把题目上传 DeepSeek 解读")
+                return
+            text = str(demo.get("text") or "")
+            rc_path = str(demo.get("region_path") or "")
+            region_url = _img_path_to_data_url(rc_path) if rc_path else ""
+            crop_path = str(demo.get("crop_path") or "")
+            crop_url = _img_path_to_data_url(crop_path) if crop_path else ""
+            note = str(demo.get("region_note") or "已定位本题区域 · 点击放大")
+            cam_path = str(demo.get("camera_path") or "")
+            if cam_path:
+                try:
+                    cpm = QPixmap(cam_path)
+                    if not cpm.isNull():
+                        win._last_pix = cpm
+                        win.preview.setPixmap(rounded_pixmap(cpm, win.preview.width(), win.preview.height(), 12))
+                        jpg_demo = CAMDIR / "latest.jpg"
+                        win._last_jpg_mtime = jpg_demo.stat().st_mtime if jpg_demo.exists() else None
+                except Exception:
+                    pass
+            if mode == "downlink":
+                win._question = q
+                win._on_question(q)
+                win._on_state("solving", "")
+                win._on_stage("downlink", detail or "解读完成，下传新内容")
+                return
+            info = {"text": text, "question": q, "seconds": float(demo.get("seconds") or 1.8), "kind": "",
+                    "crop": crop_url, "region_crop": region_url, "region_note": note,
+                    "region": demo.get("region")}
+            win._on_question(q)
+            win._on_done(info)
+            if demo.get("page_summary"):
+                try:
+                    win._page_summary = str(demo.get("page_summary"))
+                    win._refresh_header()
+                except Exception:
+                    pass
+            try:
+                win._on_state("idle", "待命中 · 说「加特林」唤醒")
+            except Exception:
+                pass
+            if demo.get("hold_stage"):
+                try:
+                    win._stage_reset.stop()
+                    win._on_stage("execute", "渲染交互页面并给出提示")
+                    win._stage_reset.stop()
+                except Exception:
+                    pass
+        except Exception as exc:
+            log(f"GUI demo 注入失败：{exc}")
+
+    _demo_path = os.environ.get("AI_FUZHU_GUI_DEMO_JSON", "")
+    if _demo_path:
+        QTimer.singleShot(700, lambda: _apply_gui_demo(_demo_path))
+
+    _smoke_ms = int(os.environ.get("AI_FUZHU_SMOKE_MS", "0") or 0)
+    if _smoke_ms > 0:  # 仅离线界面自检用：到点自动退出
+        QTimer.singleShot(_smoke_ms, win.close)
+    _dump_path = os.environ.get("AI_FUZHU_GUI_DUMP", "")
+    if _dump_path and _smoke_ms > 0:  # 仅离线界面自检用：导出顶部栏文本与窗口截图
+        def _dump_ui() -> None:
+            try:
+                chk_attrs = ("chk_widgets", "chk_wake", "chk_pin", "chk_voice")
+                inline = [(getattr(win, a).text(), bool(getattr(win, a).isChecked())) for a in chk_attrs]
+                header = win.findChild(QFrame, "header")
+                silent_enabled = bool(win.engine.cfg.get("silent_upload_enabled", False))
+                silent_at = float(getattr(win.engine, "last_silent_upload_at", 0.0) or 0.0)
+                silent_age = max(0.0, time.time() - silent_at) if silent_at else None
+                win_h = max(1, win.height())
+                info = {
+                    "title": win.windowTitle(),
+                    "app_name": getattr(win, "_app_name", ""),
+                    "status": win.status.text(),
+                    "detail": win.detail.fullText() if hasattr(win.detail, "fullText") else win.detail.text(),
+                    "detail_shown": win.detail.text(),
+                    "mic": win.mic_label.fullText() if hasattr(win.mic_label, "fullText") else win.mic_label.text(),
+                    "seen": win.seen_label.fullText() if hasattr(win.seen_label, "fullText") else win.seen_label.text(),
+                    "cost": win.cost.fullText() if hasattr(win.cost, "fullText") else win.cost.text(),
+                    # 不再有“设置”按钮/下拉菜单
+                    "settings_button_present": hasattr(win, "btn_more") or hasattr(win, "settings_menu"),
+                    "settings_link": win.btn_settings_link.text(),
+                    "inline_checkboxes": inline,
+                    "inline_checkbox_count": len(inline),
+                    "always_on_top": bool(win.engine.cfg.get("always_on_top", False)),
+                    "always_on_top_flag": bool(win.windowFlags() & Qt.WindowStaysOnTopHint),
+                    "size": [win.width(), win.height()],
+                    "header_height": header.height() if header else -1,
+                    "whiteboard_height_ratio": round(win.view.height() / win_h, 3),
+                    "stage": win.stage_flow.current,
+                    "stage_done": sorted(win.stage_flow.done),
+                    "stages": [s[1] for s in win.stage_flow.STAGES],
+                    "stage_order": win.stage_flow.ORDER,
+                    "region_badge": win.region_badge.text(),
+                    "region_has_pixmap": win._zoom_pm is not None and not win._zoom_pm.isNull(),
+                    "caption_left": win.cam_label.text(),
+                    "caption_right": "识别出的题干区域",
+                    "panel_title": "解题思路",
+                    "buttons_all": [win.btn_history.text(), win.btn_pause.text(), win.btn_clear.text()],
+                    "shortcuts": [win.sc_pause.key().toString(), win.sc_history.key().toString(),
+                                  win.sc_settings.key().toString(), win.sc_max.key().toString()],
+                    "silent_upload": {
+                        "enabled": silent_enabled,
+                        "interval_s": int(win.engine.cfg.get("silent_upload_interval_s", 60)),
+                        "status": getattr(win.engine, "last_silent_status", "off"),
+                        "last_age_s": silent_age,
+                    },
+                    "language": str(win.engine.cfg.get("language", "zh")),
+                    "model": str(win.engine.cfg.get("model", "")),
+                    "video_size": [win.preview.width(), win.preview.height()],
+                    "region_size": [win.region_view.width(), win.region_view.height()],
+                    "geom": {
+                        "win": [win.width(), win.height()],
+                        "left": [win.left_card.width(), win.left_card.height()],
+                        "rail": [win.rail.width(), win.rail.height()],
+                        "right": [win.right_card.width(), win.right_card.height()],
+                        "bottom": [win.bottom_card.width(), win.bottom_card.height()],
+                        "view": [win.view.width(), win.view.height()],
+                    },
+                    "audio_reply_enabled": win.engine._voice_reply_enabled(),
+                    "tts_engine": str(win.engine.cfg.get("tts_engine", "")),
+                    "voice_reply": bool(win.engine.cfg.get("voice_reply", False)),
+                }
+                Path(_dump_path).write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
+                win.grab().save(str(Path(_dump_path).with_suffix(".png")))
+            except Exception:
+                pass
+        QTimer.singleShot(max(500, _smoke_ms - 250), _dump_ui)
+    return app.exec()
+
+
+# ----------------------------------------------------------------------------- CLI
+def main() -> int:
+    parser = argparse.ArgumentParser(description="AITutorAir")
+    parser.add_argument("--ask", help="无 GUI 自检：用当前摄像头画面问一句，把解答打印出来")
+    args = parser.parse_args()
+    legacy.ensure_dirs()
+    cfg = load_config()
+
+    if args.ask:
+        cfg["memory_auto_learn"] = False  # 自检不能污染真实长期记忆
+        cfg["session_enabled"] = False    # 自检不能污染真实会话/历史记录
+        log(f"=== --ask 自检：{args.ask}")
+        result: dict[str, Any] = {}
+
+        engine = BoardEngine(cfg, callbacks={
+            "state": lambda **kw: print(f"[state] {kw.get('state')} {kw.get('detail','')}", flush=True),
+            "error": lambda **kw: print(f"[error] {kw.get('message')}", flush=True),
+            "page_summary": lambda **kw: print(f"[page] {kw.get('text')}", flush=True),
+        }, enable_idle=False)
+        try:
+            engine.start(camera=True, audio=False)
+            ok, text, info = engine.ask_sync(args.ask)
+            print("\n===== 解答 =====\n" + text + "\n================", flush=True)
+            print(f"seconds={float(info.get('seconds') or 0):.2f}", flush=True)
+            return 0 if ok else 1
+        finally:
+            engine.shutdown()
+
+    # 单实例锁（离线界面自检 AI_FUZHU_SMOKE_MS 时跳过，避免和正在运行的真实窗口冲突）
+    _lock = (APPDIR / "board.lock").open("w")
+    if not os.environ.get("AI_FUZHU_SMOKE_MS"):
+        try:
+            fcntl.flock(_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("AITutorAir 已在运行，忽略重复启动", flush=True)
+            return 0
+
+    return run_gui(cfg)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

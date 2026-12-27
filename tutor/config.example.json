@@ -1,0 +1,19 @@
+{
+  "_comment": "Copy this file to `tutor/config.json` (gitignored). Fill in your own model / base URL. The real API key lives in .env.local (DEEPSEEK_API_KEY / SKYDIVE_API_TOKEN), never in this file.",
+  "model": "deepseek-chat",
+  "api_base_url": "https://api.deepseek.com/v1",
+  "idle_first_scan_delay_s": 6,
+  "idle_min_interval_s": 15,
+  "idle_change_threshold": 0.045,
+  "idle_scan_max_tokens": 220,
+  "solve_max_tokens": 2200,
+  "temperature": 0.1,
+  "request_timeout_s": 120,
+  "voice": "Tingting",
+  "tts_use_builtin_speaker": true,
+  "speak_answers": false,
+  "auto_write_word": false,
+  "activate_word_after_write": false,
+  "camera_fps": 4,
+  "preview_jpeg_quality": 85
+}
