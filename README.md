@@ -1,9 +1,7 @@
 <div align="center">
 
 <p>
-  <img src="assets/branding/avatar_tudiwen_512.png" width="88" alt="Tu Di Wen — author avatar" />
-  &nbsp;&nbsp;
-  <img src="assets/branding/icon_ar_turtle_512.png" width="112" alt="AR Turtle — AITutorAir project icon" />
+  <img src="assets/branding/aitutorair_icon_512.png" width="112" alt="AITutorAir project icon" />
 </p>
 
 # AITutorAir <sup>ATA</sup>
@@ -120,6 +118,8 @@ readable, upright question on the right.
 </div>
 
 ### About the author
+
+<img src="assets/branding/terrashrine_avatar_512.png" width="64" alt="TerraShrine — author avatar" />
 
 AITutorAir is an independent open-source project founded by a mathematics
 enthusiast at **Fudan University High School (Fudan Affiliated High School)** in

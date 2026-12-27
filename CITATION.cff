@@ -3,7 +3,8 @@ message: "If you use AITutorAir in teaching, research or a publication, please c
 title: "AITutorAir (ATA): an open-source, local-first AI tutor for macOS with 4K worksheet capture, any-angle deskew and a Socratic interactive whiteboard"
 type: software
 authors:
-  - name: "Tu Di Wen"
+  - name: "TerraShrine"
+    alias: "TerraShrine"
     affiliation: "Fudan University High School (Fudan Affiliated High School), Shanghai"
 version: "0.1.0-r7"
 date-released: "2026-12-27"

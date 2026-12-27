@@ -65,9 +65,9 @@
 - [x] **⑦ CHANGELOG + tag + GitHub Release**
   - 新增本 `CHANGELOG.md`；发布 tag `v0.1.0-r7`。
 - [x] **⑧ 品牌矢量素材入库**
-  - 新增 `assets/branding/avatar_tudiwen.svg`、`icon_ar_turtle.svg` 及预览/512 PNG；`tools/build_brand_assets.py` 一并入库。
-  - README / README.zh-CN 顶部展示：土地文头像作为作者头像，AR Turtle 图标作为项目图标。
-  - App 图标已替换为 AR Turtle（`tutor/assets/app_icon.icns`，AITutorAir.app 2.5.0）。
+  - 新增 `assets/branding/terrashrine_avatar.svg`、`aitutorair_icon.svg` 及预览/512 PNG；`tools/build_brand_assets.py` 一并入库。
+  - README / README.zh-CN 顶部展示项目图标（AI 助学图标）；作者个人头像（土地庙 / TerraShrine）放在 About the author / 关于作者 段落。
+  - App 图标已替换为 AITutorAir 项目图标（`tutor/assets/app_icon.icns`，AITutorAir.app 2.5.0）。
 
 ### Tests
 

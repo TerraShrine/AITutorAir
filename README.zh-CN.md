@@ -1,9 +1,7 @@
 <div align="center">
 
 <p>
-  <img src="assets/branding/avatar_tudiwen_512.png" width="88" alt="土地文 — 作者头像" />
-  &nbsp;&nbsp;
-  <img src="assets/branding/icon_ar_turtle_512.png" width="112" alt="AR Turtle — AITutorAir 项目图标" />
+  <img src="assets/branding/aitutorair_icon_512.png" width="112" alt="AITutorAir 项目图标" />
 </p>
 
 # AITutorAir <sup>ATA</sup>
@@ -87,6 +85,8 @@ AITutorAir 最初是作者自用的复习工具，如今开源出来，希望让
 </div>
 
 ### 关于作者
+
+<img src="assets/branding/terrashrine_avatar_512.png" width="64" alt="TerraShrine 个人头像（土地庙）" />
 
 AITutorAir 是一个独立开源项目，由就读于上海**复旦大学附属中学（复旦附中）**的一位热爱数学的学生发起。它起初只是作者自用的复习工具，后来长成了一个本地优先的辅导工作台：一个让人把题真正想明白、而不是替人把题做完的地方。项目公开出来，是希望更多同学、家长和老师能在自己的电脑上、用自己的模型密钥用上它。
 

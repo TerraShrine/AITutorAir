@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build AITutorAir / AR Turtle brand assets (pure vector SVG + raster previews).
+"""Build AITutorAir project icon and TerraShrine author avatar (pure vector SVG + raster previews).
 
 No pixel-generation model is used: every asset is assembled from vector shapes
 in this script and rendered locally through QtSvg.
@@ -27,7 +27,7 @@ def spark(cx: float, cy: float, s: float, fill: str = "url(#gold)") -> str:
             f'Q {cx - s * 0.22} {cy - s * 0.22} {cx} {cy - s} Z" fill="{fill}"/>')
 
 
-def make_avatar() -> str:
+def make_terrashrine_avatar() -> str:
     random.seed(1729)
     parts: list[str] = []
     parts.append("""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
@@ -211,7 +211,7 @@ def make_avatar() -> str:
     return "\n".join(parts)
 
 
-def make_ar_turtle_icon() -> str:
+def make_aitutorair_icon() -> str:
     random.seed(20261227)
     parts: list[str] = []
     parts.append("""<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
@@ -390,15 +390,15 @@ def render_svg(svg_path: Path, png_path: Path, size: int = 1024) -> None:
 
 
 def main() -> None:
-    avatar_text = make_avatar()
-    icon_text = make_ar_turtle_icon()
-    (OUT / "avatar_tudiwen.svg").write_text(avatar_text, encoding="utf-8")
-    (OUT / "icon_ar_turtle.svg").write_text(icon_text, encoding="utf-8")
-    render_svg(OUT / "avatar_tudiwen.svg", OUT / "avatar_tudiwen_preview.png", 1024)
-    render_svg(OUT / "avatar_tudiwen.svg", OUT / "avatar_tudiwen_512.png", 512)
-    render_svg(OUT / "icon_ar_turtle.svg", OUT / "icon_ar_turtle_preview.png", 1024)
-    render_svg(OUT / "icon_ar_turtle.svg", OUT / "icon_ar_turtle_512.png", 512)
-    for name in ("avatar_tudiwen.svg", "icon_ar_turtle.svg"):
+    avatar_text = make_terrashrine_avatar()
+    icon_text = make_aitutorair_icon()
+    (OUT / "terrashrine_avatar.svg").write_text(avatar_text, encoding="utf-8")
+    (OUT / "aitutorair_icon.svg").write_text(icon_text, encoding="utf-8")
+    render_svg(OUT / "terrashrine_avatar.svg", OUT / "terrashrine_avatar_preview.png", 1024)
+    render_svg(OUT / "terrashrine_avatar.svg", OUT / "terrashrine_avatar_512.png", 512)
+    render_svg(OUT / "aitutorair_icon.svg", OUT / "aitutorair_icon_preview.png", 1024)
+    render_svg(OUT / "aitutorair_icon.svg", OUT / "aitutorair_icon_512.png", 512)
+    for name in ("terrashrine_avatar.svg", "aitutorair_icon.svg"):
         text = (OUT / name).read_text(encoding="utf-8")
         shape_count = sum(text.count(tag) for tag in ("<path", "<circle", "<rect", "<polygon", "<ellipse", "<line"))
         print(f"{name}: {len(text)} bytes, approx {shape_count} vector primitives")

@@ -5,7 +5,7 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 ## Before Day 1 (done / 30 min)
 
 - [x] Repository description, homepage (Release link) and 20 topics set on GitHub.
-- [x] Author avatar (Tu Di Wen) and project icon (AR Turtle) in place.
+- [x] TerraShrine author avatar (land temple) and AITutorAir project icon (AI tutor emblem) in place.
 - [x] README: British-English hero, Fudan Affiliated High School author note, 324.9 ms local-response table.
 - [x] r7 release published with 4K capture, any-angle deskew, wide whiteboard.
 - [x] Performance round 8 committed: lighter camera preview/idle ASR, 480/1400 px deskew working copies.
@@ -30,7 +30,7 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 
 ## Day 3 — Product Hunt
 
-- Schedule the launch for 00:01 US Pacific; upload logo (AR Turtle), gallery, and 1280×640 social preview.
+- Schedule the launch for 00:01 US Pacific; upload logo (AITutorAir project icon), gallery, and 1280×640 social preview.
 - Use the Product Hunt draft from `launch_kit_en.md`; pin the maker comment.
 - Ask two or three people who actually tried it to leave honest feedback — not coordinated upvotes.
 

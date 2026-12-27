@@ -97,15 +97,11 @@ def make_social_preview():
         d.ellipse([80 + 470 * math.cos(ang) - 3, 320 + 470 * math.sin(ang) - 3,
                    80 + 470 * math.cos(ang) + 3, 320 + 470 * math.sin(ang) + 3], fill=(196, 181, 253, 90))
     # turtle icon card
-    icon = Image.open(BRAND / "icon_ar_turtle_512.png").convert("RGBA")
+    icon = Image.open(BRAND / "aitutorair_icon_512.png").convert("RGBA")
     card = Image.new("RGB", (330, 330), (255, 255, 255))
     ic = icon.resize((330, 330), Image.LANCZOS)
     card.paste(ic, (0, 0), ic)
     rounded_paste(img, card, (58, 135, 388, 465), radius=66, shadow=True)
-    # small author avatar badge
-    av = Image.open(BRAND / "avatar_tudiwen_512.png").convert("RGBA").resize((64, 64), Image.LANCZOS)
-    d.ellipse([338, 430, 414, 506], fill=(255, 255, 255, 255))
-    img.paste(av, (346, 438), av)
     # text block
     x = 440
     d.text((x, 92), "AITutorAir", font=font(92, True), fill=(255, 255, 255, 255))
@@ -147,7 +143,7 @@ def slide(title: str, subtitle: str, image: Image.Image | None, step: str, accen
 
 def make_demo():
     W, H = 1280, 720
-    icon = Image.open(BRAND / "icon_ar_turtle_512.png").convert("RGBA")
+    icon = Image.open(BRAND / "aitutorair_icon_512.png").convert("RGBA")
     icon_bg = Image.new("RGB", (280, 280), (255, 255, 255))
     ic280 = icon.resize((280, 280), Image.LANCZOS)
     icon_bg.paste(ic280, (0, 0), ic280)
@@ -274,7 +270,7 @@ def make_social_cards():
     """Extra share cards for X/LinkedIn, square posts and vertical Chinese posts."""
     cards_dir = OUT / "social_cards"
     cards_dir.mkdir(parents=True, exist_ok=True)
-    icon = Image.open(BRAND / "icon_ar_turtle_512.png").convert("RGBA")
+    icon = Image.open(BRAND / "aitutorair_icon_512.png").convert("RGBA")
     wide = Image.open(SS / "aitutorair_r7_wide_2400x1080_20261227.png").convert("RGB")
     out = []
 
