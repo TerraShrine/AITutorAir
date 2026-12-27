@@ -1,0 +1,18 @@
+{
+  "generated_by": "tools/build_launch_assets.py (Pillow + OpenCV, no generative models)",
+  "social_preview": "docs/launch/social_preview_1280x640.png",
+  "social_preview_size": [
+    1280,
+    640
+  ],
+  "demo_mp4": "docs/launch/demo_aitutorair_r7.mp4",
+  "demo_gif": "docs/launch/demo_aitutorair_r7.gif",
+  "demo_duration_s": 22.0,
+  "demo_sources": [
+    "docs/screenshots/demo_question_paper_20261227.png",
+    "docs/screenshots/r7_region_deskew15_synthetic_20261227.jpg",
+    "docs/screenshots/aitutorair_r7_wide_2400x1080_20261227.png",
+    "docs/screenshots/aitutorair_r5_stageflow_states_20261227.png"
+  ],
+  "notes": "Uses self-written synthetic demo paper and real r7 screenshots; 406 ms is the local first response, cloud model first token is additional."
+}

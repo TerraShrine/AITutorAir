@@ -113,6 +113,7 @@ scripts/
 tools/*
 !tools/bench_local_500ms.py
 !tools/bench_camera_cpu.py
+!tools/build_launch_assets.py
 skydive-arena/
 assets/platforms/
 install.sh

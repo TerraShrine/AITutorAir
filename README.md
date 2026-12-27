@@ -95,6 +95,10 @@ readable, upright question on the right.
 
 > All screenshots and demo assets use a **self-written synthetic demo paper**.
 
+*22-second walkthrough (GIF; MP4 in [`docs/launch/demo_aitutorair_r7.mp4`](docs/launch/demo_aitutorair_r7.mp4)):*
+
+![AITutorAir r7 walkthrough](docs/launch/demo_aitutorair_r7.gif)
+
 ![Answered question on the board](docs/screenshots/aitutorair_r5_answered_20261227.png)
 
 *Five-stage pipeline widget (Receive → Convert → Process → Downlink → Execute) with custom SVG icons, visible connectors, dual uplink pills (↑ direct / ↻ silent 60s/off), and 本机 → 云端 → 模型 → 白板 topology: idle, each active stage, completed timings, failure, and silent-upload-on states:*

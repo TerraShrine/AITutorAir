@@ -64,6 +64,10 @@ AITutorAir 最初是作者自用的复习工具，如今开源出来，希望让
 
 > 截图与演示素材使用**自编合成模拟题纸**。
 
+*22 秒演示（GIF；MP4 见 [`docs/launch/demo_aitutorair_r7.mp4`](docs/launch/demo_aitutorair_r7.mp4)）：*
+
+![AITutorAir r7 演示](docs/launch/demo_aitutorair_r7.gif)
+
 ![板上讲解完成的题目](docs/screenshots/aitutorair_r5_answered_20261227.png)
 
 *五阶段状态机（接收 → 转换 → 处理 → 下发 → 执行）：定制 SVG 图标、可见连线、双上行指示（↑ 指令式 / ↻ 静默 60s/关）与 本机 → 云端 → 模型 → 白板 拓扑；含待机、各阶段进行中、已完成耗时、失败态与静默上行开启态：*

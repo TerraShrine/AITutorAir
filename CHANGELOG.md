@@ -2,6 +2,22 @@
 
 本项目的正式版本记录。版本号与 Git tag / GitHub Release 一一对应。
 
+## Unreleased — 2026-12-27
+
+### Performance and local responsiveness
+
+- **Local first-response benchmark:** voice energy-gate → 4K capture request → stage-status update measured **406 ms median** on a four-core Intel i7 Mac (macOS 15.7.9, UGREEN FineCam 4K CM973). The cloud model's first token is additional (2.5–6.4 s observed with a low-cost DeepSeek flash tier). Raw data: `docs/launch/local_500ms_benchmark.json`; reproduce with `tools/bench_local_500ms.py`.
+- **Lighter 4K camera load:** CameraBridge default preview reduced to 800 px / 2 fps, full-resolution stream 0.5 fps when idle (4K frames remain 3840×2160); a `capture.request` still forces an immediate 4K frame.
+- **Lighter ASR load:** partial ASR disabled by default (`asr_partial_enabled=false`), optional 1.8 s interval; the pending final-ASR slot keeps only the newest utterance so stale queued speech is dropped; wake-standby gate requires 300 ms of speech while an active session keeps the 60 ms gate.
+- **Faster local deskew:** skew estimation runs on a 480 px working copy (coarse step 2°), region expansion on a 1400 px working copy, then maps coordinates back to the 4K frame; OpenCV threads capped at 2. Synthetic 4K: block expansion ~380 ms median, deskew + crop ~487 ms median; skew estimate on a 15° page ~431 ms median.
+- **Model vision input capped at 1800 px** on the long side (was 2200) to reduce upload time and token cost while keeping the local crop at full 4K resolution.
+
+### Documentation and launch assets
+
+- README (English and Chinese) rewritten in a British-English register; added the Fudan Affiliated High School / mathematics author note, the local `<500 ms` response table, the any-angle deskew explanation and a 22-second walkthrough GIF.
+- Added `docs/launch/`: English and Chinese launch kits, awesome-list and PR targets, a seven-day launch plan, two technical write-ups, six good-first-issue drafts, a 1280×640 social preview, and the demo GIF/MP4.
+- Added `.github/ISSUE_TEMPLATE/` and CI workflow.
+
 ## v0.1.0-r7 — 2026-12-27
 
 第七轮返工：4K 摄像头、任意角度完整题块摆正、右侧原图清晰显示、宽屏满屏白板、CPU 优化、大图分块 OCR 兜底与品牌素材入库。
