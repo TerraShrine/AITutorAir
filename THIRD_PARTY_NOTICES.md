@@ -12,7 +12,7 @@ in this document where the component is a small dependency.
 
 > If a component is listed as "not redistributed", it is referenced for
 > local-only builds or inspiration and its source/data is excluded from this
-> public repository (see [docs/License审计报告.md](docs/License审计报告.md)).
+> public repository.
 
 ---
 
@@ -98,7 +98,7 @@ commercial license; see https://www.qt.io/licensing/.
 | :--- | :--- |
 | Local textbook knowledge base (`knowledge/chunks.jsonl`, `catalog.json`, `sources/`, `.index_cache.pkl`) | Contains extracted excerpts from third-party textbooks (人教版 / 沪教版 / 沪科技版 etc.) whose copyright belongs to the respective publishers. Excluded from the public repo; the local KB is built only on the maintainer's own machine. |
 | Personal handouts and wrong-question lectures | Private study material; not redistributed. |
-| `skills/` methodology derived from DeepTutor / livebook / open-source teaching collections | Markdown notes compiled locally as inspiration; see provenance notes in [docs/License审计报告.md](docs/License审计报告.md). No upstream skill code is copied verbatim. |
+| `skills/` methodology derived from DeepTutor / livebook / open-source teaching collections | Markdown notes compiled locally as inspiration; no upstream skill code is copied verbatim. |
 | User voice samples, session recordings, screenshots of personal work | Personal data; excluded from the public repo. |
 
 ---

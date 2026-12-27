@@ -283,7 +283,7 @@ the knowledge base yourself from materials you are licensed to use. See
 ```
 
 - Core tutoring flow lives in `tutor/`; the reusable agent runtime is in `src/skydive_agent/`.
-- Read [docs/License审计报告.md](docs/License审计报告.md) before modifying bundled third-party assets.
+- Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before modifying bundled third-party assets.
 - Release notes and version history: see [CHANGELOG.md](CHANGELOG.md) and [Releases](https://github.com/TerraShrine/AITutorAir/releases).
 
 ---

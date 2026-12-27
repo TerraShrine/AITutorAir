@@ -210,7 +210,7 @@ python tutor/app.py
 ```
 
 - 家教流程在 `tutor/`；可复用的 agent 运行时在 `src/skydive_agent/`。
-- 修改打包的第三方资产前，请先阅读 [docs/License审计报告.md](docs/License审计报告.md)。
+- 修改打包的第三方资产前，请先阅读 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 版本记录见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/TerraShrine/AITutorAir/releases)。
 
 ---
