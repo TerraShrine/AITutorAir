@@ -4559,6 +4559,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 self._stage_reset.stop()
 
         def _stage_idle_timeout(self) -> None:
+            if self.stage_flow.failed_stage:
+                self.stage_flow.set_stage("idle")
+                return
             if self._state in ("idle", "paused") and self.stage_flow.current == "execute":
                 self.stage_flow.set_stage("idle")
 
@@ -4576,8 +4579,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 self.stage_flow.set_stage("convert")
             elif state == "solving" and cur in ("idle", "execute", "receive", "convert"):
                 self.stage_flow.set_stage("process")
-            elif state in ("idle", "paused") and cur in ("receive", "convert", "process", "downlink"):
-                # 等 answer_done 推完“执行”后由定时器收尾；只有没进入执行态才直接归静止
+            elif (state in ("idle", "paused") and cur in ("receive", "convert", "process", "downlink")
+                  and not self.stage_flow.failed_stage):
+                # 等 answer_done 推完“执行”后由定时器收尾；只有没进入执行态才直接归静止；失败红态保留数秒
                 self.stage_flow.set_stage("idle")
             self._refresh_header()
 
@@ -4805,7 +4809,11 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self._refresh_header()
 
         def _on_error(self, message: str) -> None:
-            self.stage_flow.set_stage("idle")
+            if self.stage_flow.current in self.stage_flow.ORDER:
+                self.stage_flow.mark_failed(detail=message)
+                self._stage_reset.start(6000)
+            else:
+                self.stage_flow.set_stage("idle")
             self._push_board({
                 "question": self._pretty_question(self._question), "error": message, "final": True, "timestamp": self._timestamp,
             })
@@ -4952,6 +4960,14 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     "region": demo.get("region")}
             win._on_question(q)
             win._on_done(info)
+            if cam_path:
+                try:
+                    cpm = QPixmap(cam_path)
+                    if not cpm.isNull():
+                        win._last_pix = cpm
+                        win.preview.setPixmap(rounded_pixmap(cpm, win.preview.width(), win.preview.height(), 12))
+                except Exception:
+                    pass
             if demo.get("page_summary"):
                 try:
                     win._page_summary = str(demo.get("page_summary"))
@@ -4967,6 +4983,12 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     win._stage_reset.stop()
                     win._on_stage("execute", "渲染交互页面并给出提示")
                     win._stage_reset.stop()
+                    se = demo.get("stage_elapsed") or {}
+                    if isinstance(se, dict):
+                        for k, v in se.items():
+                            if k in win.stage_flow.ORDER:
+                                win.stage_flow.elapsed[k] = float(v)
+                        win.stage_flow.update()
                 except Exception:
                     pass
         except Exception as exc:
@@ -5011,6 +5033,10 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     "whiteboard_height_ratio": round(win.view.height() / win_h, 3),
                     "stage": win.stage_flow.current,
                     "stage_done": sorted(win.stage_flow.done),
+                    "stage_failed": win.stage_flow.failed_stage,
+                    "stage_elapsed": dict(win.stage_flow.elapsed),
+                    "stage_icons": win.stage_flow.icon_paths(),
+                    "stage_reduced_motion": win.stage_flow.reduced_motion,
                     "stages": [s[1] for s in win.stage_flow.STAGES],
                     "stage_order": win.stage_flow.ORDER,
                     "region_badge": win.region_badge.text(),
