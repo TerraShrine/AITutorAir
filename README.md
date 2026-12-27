@@ -119,8 +119,6 @@ readable, upright question on the right.
 
 ### About the author
 
-<img src="assets/branding/terrashrine_avatar_512.png" width="64" alt="TerraShrine — author avatar" />
-
 AITutorAir is an independent open-source project founded by a mathematics
 enthusiast at **Fudan University High School (Fudan Affiliated High School)** in
 Shanghai — 复旦大学附属中学（复旦附中）. What began as a personal revision
