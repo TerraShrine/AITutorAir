@@ -637,20 +637,20 @@ def _mask_skew_score(mask: np.ndarray, angle_clockwise: float) -> float:
 
 
 def estimate_skew_angle(im_bgr: np.ndarray, max_angle: float = 28.0,
-                        coarse_step: float = 1.0, fine_step: float = 0.1) -> dict:
+                        coarse_step: float = 2.0, fine_step: float = 0.1) -> dict:
     """本地投影法估计精细倾斜角：先在 [-max_angle, max_angle] 粗搜，再 0.1° 精修。
     返回 {"angle": 需顺时针校正的角度, "confidence": 0~1, "method": "projection"}。
     """
     if im_bgr is None or getattr(im_bgr, "size", 0) == 0:
         return {"angle": 0.0, "confidence": 0.0, "method": "none"}
-    mask = _text_mask(im_bgr)
-    # 下采样掩码提高搜索速度（文字行仍保留）
-    h, w = mask.shape[:2]
-    if max(h, w) > 1000:
-        sc = 1000.0 / max(h, w)
-        mask_s = cv2.resize(mask, (max(1, int(w * sc)), max(1, int(h * sc))), interpolation=cv2.INTER_NEAREST)
+    # 性能：先按比例缩到长边 <= 480 再取文字掩码与做投影搜索（角度与分辨率无关；4K 下 ~5× 提速）
+    ih, iw = im_bgr.shape[:2]
+    if max(ih, iw) > 480:
+        sc0 = 480.0 / max(ih, iw)
+        _im_small = cv2.resize(im_bgr, (max(1, int(iw * sc0)), max(1, int(ih * sc0))), interpolation=cv2.INTER_AREA)
     else:
-        mask_s = mask
+        _im_small = im_bgr
+    mask_s = _text_mask(_im_small)
     if int(mask_s.sum()) < 120:
         return {"angle": 0.0, "confidence": 0.0, "method": "projection"}
     angles = np.arange(-abs(max_angle), abs(max_angle) + 1e-6, coarse_step)
@@ -677,11 +677,13 @@ def refine_skew_angle(im_bgr: np.ndarray, initial_angle: float, search: float = 
     """在融合角度附近用同一投影法小幅精修（±search°）。"""
     if im_bgr is None or getattr(im_bgr, "size", 0) == 0:
         return {"angle": float(initial_angle or 0.0), "confidence": 0.0, "method": "refine"}
-    mask = _text_mask(im_bgr)
-    h, w = mask.shape[:2]
-    if max(h, w) > 1000:
-        sc = 1000.0 / max(h, w)
-        mask = cv2.resize(mask, (max(1, int(w * sc)), max(1, int(h * sc))), interpolation=cv2.INTER_NEAREST)
+    ih, iw = im_bgr.shape[:2]
+    if max(ih, iw) > 480:
+        sc0 = 480.0 / max(ih, iw)
+        _im_small = cv2.resize(im_bgr, (max(1, int(iw * sc0)), max(1, int(ih * sc0))), interpolation=cv2.INTER_AREA)
+    else:
+        _im_small = im_bgr
+    mask = _text_mask(_im_small)
     if int(mask.sum()) < 120:
         return {"angle": _norm_deg(initial_angle or 0.0), "confidence": 0.0, "method": "refine"}
     init = _norm_deg(initial_angle or 0.0)
@@ -824,6 +826,18 @@ def expand_region_to_block(im_bgr: np.ndarray, region, pad_frac: float = 0.03) -
     if im_bgr is None or region is None:
         return tuple(region) if region is not None else (0.0, 0.0, 1.0, 1.0), {"method": "none"}
     h, w = im_bgr.shape[:2]
+    # 性能：4K 原图在长边 1400px 工作副本上做文字掩码/行块检测（归一化 bbox 不变），像素框按比例还原
+    if max(h, w) > 1400:
+        sc = 1400.0 / max(h, w)
+        small = cv2.resize(im_bgr, (max(1, int(round(w * sc))), max(1, int(round(h * sc)))), interpolation=cv2.INTER_AREA)
+        box_s, info_s = expand_region_to_block(small, region, pad_frac=pad_frac)
+        if "pixel_box" in info_s:
+            info_s["pixel_box"] = [int(round(v / sc)) for v in info_s["pixel_box"]]
+        for k in ("block_x", "block_y"):
+            if k in info_s:
+                info_s[k] = [int(round(v / sc)) for v in info_s[k]]
+        info_s["working_scale"] = round(float(sc), 4)
+        return box_s, info_s
     rx1, ry1, rx2, ry2 = [float(v) for v in region]
     rx1, rx2 = sorted([max(0.0, min(1.0, rx1)), max(0.0, min(1.0, rx2))])
     ry1, ry2 = sorted([max(0.0, min(1.0, ry1)), max(0.0, min(1.0, ry2))])

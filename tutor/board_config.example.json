@@ -61,5 +61,19 @@
   "send_crop_only": true,
   "reuse_image_in_session": true,
   "socratic_full_skill": false,
-  "socratic_max_tokens": 900
+  "socratic_max_tokens": 900,
+  "camera_full_fps": 0.5,
+  "camera_preview_fps": 2,
+  "camera_preview_width": 800,
+  "camera_preview_quality": 0.72,
+  "camera_quality": 0.92,
+  "vision_model_max_side": 1800,
+  "vision_model_max_bytes": 1800000,
+  "audio_gate_rms": 55,
+  "audio_gate_peak": 220,
+  "audio_gate_start_ms": 60,
+  "audio_gate_wake_start_ms": 300,
+  "audio_gate_preroll_ms": 300,
+  "asr_partial_enabled": false,
+  "asr_partial_interval_s": 1.8
 }

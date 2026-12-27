@@ -99,13 +99,20 @@ android/keystore/
 # ---- Excluded from this public release (kept locally only) ----------------
 # Upstream platform launchers / benchmark / tooling not part of the tutor release
 .github/
+!.github/
+.github/*
+!.github/ISSUE_TEMPLATE/
+!.github/ISSUE_TEMPLATE/*
+!.github/PULL_REQUEST_TEMPLATE.md
 android/
 app/
 linux/
 windows/
 plugin/
 scripts/
-tools/
+tools/*
+!tools/bench_local_500ms.py
+!tools/bench_camera_cpu.py
 skydive-arena/
 assets/platforms/
 install.sh
@@ -124,6 +131,7 @@ docs/read_instructions.py
 
 # Screenshots: keep only the images referenced in the README
 docs/screenshots/*.png
+!docs/screenshots/social_preview_r7_1280x640.png
 !docs/screenshots/aitutorair_r4_answered_20261227.png
 docs/screenshots/*.jpg
 !docs/screenshots/demo_region_synthetic_20261227.png

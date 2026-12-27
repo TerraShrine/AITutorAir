@@ -32,6 +32,8 @@ for p in (str(HERE), str(ROOT / "src")):
         sys.path.insert(0, p)
 
 import cv2
+# 4 核 Intel Mac 上限制 OpenCV 线程，避免图像处理与模型/ASR 抢核导致整机过载
+cv2.setNumThreads(2)
 import httpx
 import numpy as np
 
@@ -91,6 +93,19 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "temperature": 0.1,
     "request_timeout_s": 75,
     "camera_fps": 4,
+    "camera_full_fps": 0.5,       # 空闲 4K 抓拍 0.5 fps；提问瞬间 capture.request 仍立即强制抓拍
+    "camera_preview_fps": 2,      # 预览 2 fps（原 4 fps）
+    "camera_preview_width": 800,  # 预览宽 800（原 1024）
+    "camera_preview_quality": 0.72,
+    "vision_model_max_side": 1800,  # 上传模型长边 1800（原 2200），右侧显示仍用原 4K 裁剪
+    "vision_model_max_bytes": 1_800_000,
+    "audio_gate_rms": 55,
+    "audio_gate_peak": 220,
+    "audio_gate_start_ms": 60,       # 会话中 60 ms 激活
+    "audio_gate_wake_start_ms": 300, # 待命唤醒词要求连续有声 300 ms，避免短噪声触发 VAD/ASR
+    "audio_gate_preroll_ms": 300,    # 唤醒预卷 300 ms，防丢首字
+    "asr_partial_enabled": False,    # 默认关闭 partial ASR，避免与 final 抢 asr_lock
+    "asr_partial_interval_s": 1.8,
     "camera_device_id": "",      # 空=自动（外置/朝下优先，不选内建自拍）；否则用 uniqueID 指定摄像头
     "camera_device_name": "",
     # 麦克风路由：默认跟随当前摄像头的自带麦克风（如 UGREEN FineCam 音频），没有/打不开则自动回退系统默认/内建麦克风
@@ -731,6 +746,9 @@ class BoardEngine:
         self.asr = None
         self.asr_ready = False
         self.asr_lock = threading.Lock()
+        self._final_asr_pending: tuple[bytes, int, float, float] | None = None
+        self._final_asr_lock = threading.Lock()
+        self._final_asr_draining = False
         self._utterance_gen = 0
         self._speech_t0 = 0.0
         self._partial_busy = False
@@ -1288,9 +1306,9 @@ class BoardEngine:
             spawn_args = [
                 "/usr/bin/open", "-g", str(CAMERA_APP), "--args",
                 "--out", str(CAMDIR),
-                "--fps", str(self.cfg.get("camera_full_fps", 1)),
-                "--preview-fps", str(self.cfg.get("camera_preview_fps", 4)),
-                "--preview-width", str(self.cfg.get("camera_preview_width", 1024)),
+                "--fps", str(self.cfg.get("camera_full_fps", 0.5)),
+                "--preview-fps", str(self.cfg.get("camera_preview_fps", 2)),
+                "--preview-width", str(self.cfg.get("camera_preview_width", 800)),
                 "--preview-quality", str(self.cfg.get("camera_preview_quality", 0.72)),
                 "--width", "auto",
                 "--quality", str(self.cfg.get("camera_quality", 0.92)),
@@ -1548,7 +1566,7 @@ class BoardEngine:
         if not b64:
             return b64
         try:
-            max_side = int(max_side or self.cfg.get("vision_model_max_side", 2200))
+            max_side = int(max_side or self.cfg.get("vision_model_max_side", 1800))
             raw = base64.b64decode(b64)
             arr = np.frombuffer(raw, np.uint8)
             im = cv2.imdecode(arr, cv2.IMREAD_COLOR)
@@ -2002,7 +2020,8 @@ class BoardEngine:
         gate_rms_floor = float(self.cfg.get("audio_gate_rms", 55))
         gate_peak_floor = float(self.cfg.get("audio_gate_peak", 220))
         gate_start_ms = int(self.cfg.get("audio_gate_start_ms", 60))
-        gate_preroll_ms = int(self.cfg.get("audio_gate_preroll_ms", 120))
+        gate_wake_start_ms = max(gate_start_ms, int(self.cfg.get("audio_gate_wake_start_ms", 300)))
+        gate_preroll_ms = max(int(self.cfg.get("audio_gate_preroll_ms", 300)), gate_wake_start_ms)
         gate_preroll_n = max(1, gate_preroll_ms // 30)
         gate_hang_ms = int(self.cfg.get("vad_hangover_ms", 1400)) + 500
         noise_rms = 18.0
@@ -2088,7 +2107,8 @@ class BoardEngine:
                             if _is_loud:
                                 loud_ms += 30
                                 preroll.append(pcm)
-                                if loud_ms >= gate_start_ms:
+                                _need_ms = gate_start_ms if (self.session_active or not bool(self.cfg.get("wake_mode", True))) else gate_wake_start_ms
+                                if loud_ms >= _need_ms:
                                     # 有声达到 ~60ms：立即激活并补喂预卷（防丢首字）
                                     gate_active = True
                                     quiet_ms = 0
@@ -2119,7 +2139,7 @@ class BoardEngine:
                                                 if self.session_active or not bool(self.cfg.get("wake_mode", True)):
                                                     self.set_state("recognizing", "正在识别语音…")
                                                     self._stage("convert", "把声音转成文字")
-                                                self.asr_exec.submit(self._final_asr_job, ev.pcm, gen, self._speech_t0)
+                                                self._enqueue_final_asr(ev.pcm, gen, self._speech_t0)
                                     continue
                             else:
                                 loud_ms = 0
@@ -2166,7 +2186,7 @@ class BoardEngine:
                                 if self.session_active or not bool(self.cfg.get("wake_mode", True)):
                                     self.set_state("recognizing", "正在识别语音…")
                                     self._stage("convert", "把声音转成文字")
-                                self.asr_exec.submit(self._final_asr_job, ev.pcm, gen, self._speech_t0)
+                                self._enqueue_final_asr(ev.pcm, gen, self._speech_t0)
                     # 输入无声诊断：若连续 N 秒一个非零采样都没有，日志明确提示（而不是让“加特林”静默失效）
                     now = time.time()
                     warn_s = float(self.cfg.get("mic_silence_warn_s", 10.0))
@@ -2203,12 +2223,43 @@ class BoardEngine:
             except queue.Empty:
                 break
 
+    def _enqueue_final_asr(self, pcm: bytes, gen: int, speech_t0: float) -> None:
+        """final ASR 队列只保留最新一段待识别音频，避免旧任务排队拖慢后续提问。"""
+        with self._final_asr_lock:
+            if self._final_asr_pending is not None:
+                old = self._final_asr_pending
+                log(f"ASR 队列积压：丢弃过期待识别段（gen={old[1]}），只保留最新 gen={gen}")
+            self._final_asr_pending = (pcm, gen, speech_t0, time.time())
+            if self._final_asr_draining:
+                return
+            self._final_asr_draining = True
+        try:
+            self.asr_exec.submit(self._drain_final_asr)
+        except Exception:
+            with self._final_asr_lock:
+                self._final_asr_draining = False
+
+    def _drain_final_asr(self) -> None:
+        while True:
+            with self._final_asr_lock:
+                item = self._final_asr_pending
+                self._final_asr_pending = None
+                if item is None:
+                    self._final_asr_draining = False
+                    return
+            self._final_asr_job(*item)
+
     def _maybe_partial_asr(self, pcm: bytes, gen: int) -> None:
         now = time.time()
+        # 默认关闭 partial ASR：避免与 final ASR 争抢 asr_lock 造成识别排队；需要时可在配置打开并放慢到 1.8s
+        if not bool(self.cfg.get("asr_partial_enabled", False)):
+            return
         # 待命（未唤醒）阶段不做 partial ASR：只等句尾 final 识别出“加特林”，显著省 CPU/GPU
         if not self.session_active and bool(self.cfg.get("wake_mode", True)):
             return
-        if self._partial_busy or not self.asr_ready or now - self._partial_last_at < 0.7 or len(pcm) < 12000:
+        if (self._final_asr_draining or self._final_asr_pending is not None or self._partial_busy
+                or not self.asr_ready or now - self._partial_last_at < float(self.cfg.get("asr_partial_interval_s", 1.8))
+                or len(pcm) < 12000):
             return
         self._partial_busy = True
         self._partial_last_at = now
@@ -2229,8 +2280,9 @@ class BoardEngine:
 
         self.partial_exec.submit(_run)
 
-    def _final_asr_job(self, pcm: bytes, gen: int, speech_t0: float) -> None:
+    def _final_asr_job(self, pcm: bytes, gen: int, speech_t0: float, enq_at: float | None = None) -> None:
         t0 = time.time()
+        wait_s = max(0.0, t0 - (enq_at or t0))
         try:
             self._load_asr()
             with self.asr_lock:
@@ -2242,7 +2294,7 @@ class BoardEngine:
                 if self.state in ("listening", "recognizing"):
                     self.set_state("idle", "待机中 · 纸面变化时自动看卷")
             return
-        log(f"ASR {time.time()-t0:.2f}s -> {text!r}")
+        log(f"ASR 队列等待 {wait_s:.2f}s + 识别 {time.time()-t0:.2f}s -> {text!r}")
         if self.stop_evt.is_set() or self.paused:
             return
         if text:
@@ -3761,7 +3813,8 @@ class BoardEngine:
                     self._req_active["angle_meta"] = angle_meta
                     if region_path:
                         self._req_active["region_path"] = region_path
-            log(f"解答完成 {elapsed:.2f}s（首字 {first_at - t0:.2f}s），{len(answer)} 字，模式：{mode}，"
+            total_s = time.time() - t0
+            log(f"解答完成 模型 {elapsed:.2f}s（首字 {first_at - t0:.2f}s）+ 后处理 {max(0.0, total_s - elapsed):.2f}s = 总 {total_s:.2f}s，{len(answer)} 字，模式：{mode}，"
                 f"区域={region or '无/回退整张'}（{region_src or '无'}），校正角={region_angle_total:.1f}°，角度依据={angle_meta}")
             try:
                 stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")

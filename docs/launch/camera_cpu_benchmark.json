@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-12-27 20:54:48",
+  "old_default": {
+    "args": [
+      "--fps",
+      "1",
+      "--preview-fps",
+      "4",
+      "--preview-width",
+      "1024",
+      "--preview-quality",
+      "0.72",
+      "--width",
+      "auto",
+      "--quality",
+      "0.92"
+    ],
+    "cpu_samples_percent": [],
+    "cpu_mean_percent": null,
+    "cpu_median_percent": null,
+    "meta": {
+      "width": 3840,
+      "height": 2160,
+      "target_fps": 1,
+      "target_preview_fps": 4,
+      "preview_width": 1024,
+      "preview_bytes": 115878,
+      "bytes": 1106616,
+      "fps": 0.9742875486992323,
+      "preview_fps": 1.9485750973984646
+    }
+  },
+  "new_default": {
+    "args": [
+      "--fps",
+      "0.5",
+      "--preview-fps",
+      "2",
+      "--preview-width",
+      "800",
+      "--preview-quality",
+      "0.72",
+      "--width",
+      "auto",
+      "--quality",
+      "0.92"
+    ],
+    "cpu_samples_percent": [],
+    "cpu_mean_percent": null,
+    "cpu_median_percent": null,
+    "meta": {
+      "width": 3840,
+      "height": 2160,
+      "target_fps": 0.5,
+      "target_preview_fps": 2,
+      "preview_width": 800,
+      "preview_bytes": 67379,
+      "bytes": 1108549,
+      "fps": 0.6493936954232985,
+      "preview_fps": 1.298787390846597
+    }
+  }
+}

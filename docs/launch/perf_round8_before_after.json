@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-12-27 20:55:00",
+  "context": "Reported slowdown at 20:43: two orphan /tmp/CB_test CameraBridge processes (1h11m) + VTDecoderXPCService stuck ~95% CPU + Doubao browser ~190%; after cleanup, local pipeline optimized and camera preview/idle load reduced.",
+  "before": {
+    "orphan_cb_test": "2 processes, 30-60% CPU each, killed",
+    "vtdecoder_xpc": "VTDecoderXPCService pid 943 ~95% CPU stuck 6h50m; requires user to quit/restart video apps or reboot",
+    "camera_args": "--fps 1 --preview-fps 4 --preview-width 1024",
+    "camera_top_cpu_percent_sample": 56.9,
+    "camera_preview_bytes": 109400,
+    "vision_region_synthetic_4k_ms": {"expand": 868, "estimate_skew": 953, "deskew_question_image": 1047},
+    "log_baseline_single_question_s": {"asr_queue_and_decode": [3.89, 6.82, 10.29, 30.03], "solve_total": [11.86, 14.33, 15.85, 23.11, 24.73]},
+    "model_upload_max_side": 2200,
+    "partial_asr": "every 0.5-0.9s during active session, shares asr_lock with final",
+    "wake_gate": "60ms in wake standby"
+  },
+  "after": {
+    "camera_args": "--fps 0.5 --preview-fps 2 --preview-width 800",
+    "camera_top_cpu_percent_sample": 42.2,
+    "camera_preview_bytes": 64589,
+    "camera_4k_frame": "3840x2160 preserved (quality 0.92)",
+    "vision_region_synthetic_4k_ms": {"expand_median": 186, "estimate_skew_median": 196, "deskew_question_image_median": 487},
+    "vision_region_synthetic_4k_15deg_skew_ms": 431,
+    "vision_model_max_side": 1800,
+    "partial_asr": "disabled by default (asr_partial_enabled=false); optional 1.8s interval",
+    "final_asr_queue": "single pending slot, newest replaces stale queued utterance",
+    "wake_gate": "300ms continuous sound in wake standby; 60ms once session active",
+    "cv2_threads": 2
+  },
+  "notes": "Before/after local microbenchmarks are on the same Intel i7 Mac; model latency depends on provider (observed ~2.5-6.4s before). End-to-end after restart requires live voice test; local stages are deterministic and reproduced by tools/bench_local_500ms.py."
+}

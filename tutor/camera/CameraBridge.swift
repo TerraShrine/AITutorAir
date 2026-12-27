@@ -15,11 +15,11 @@ try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories
 
 func clamp(_ v: Double, _ lo: Double, _ hi: Double) -> Double { return min(hi, max(lo, v)) }
 // 全分辨率（latest.jpg）与低清预览（latest_preview.jpg）分开节流：
-// - 全分辨率默认约 1 fps（会话/说话时约每秒一张，提问瞬间还可由 capture.request 立即触发）
-// - 预览默认 4 fps，1280 宽，只给 Qt 左侧实时画面使用
+// - 全分辨率空闲默认 0.5 fps（提问瞬间由 capture.request 立即触发，不等节拍）
+// - 预览默认 2 fps，800 宽，只给 Qt 左侧实时画面使用（降 CPU，不牺牲 4K 抓拍清晰度）
 let targetFullFPS = clamp(Double(argValue("--fps") ?? argValue("--photo-fps") ?? "1") ?? 1.0, 0.2, 15.0)
-let targetPreviewFPS = clamp(Double(argValue("--preview-fps") ?? "4") ?? 4.0, 1.0, 15.0)
-let previewWidth = max(320, Int(argValue("--preview-width") ?? "1024") ?? 1024)
+let targetPreviewFPS = clamp(Double(argValue("--preview-fps") ?? "2") ?? 2.0, 1.0, 15.0)
+let previewWidth = max(320, Int(argValue("--preview-width") ?? "800") ?? 800)
 let quality = clamp(Double(argValue("--quality") ?? "0.92") ?? 0.92, 0.4, 1.0)
 let previewQuality = clamp(Double(argValue("--preview-quality") ?? "0.72") ?? 0.72, 0.3, 1.0)
 let widthArg = (argValue("--width") ?? "auto").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
