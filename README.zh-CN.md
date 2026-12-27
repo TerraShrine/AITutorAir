@@ -25,7 +25,9 @@
 
 ## AITutorAir 是什么？
 
-**AITutorAir**（读作 *AI-Tutor-Air*，简写 **ATA**，取自「AI Tutor + Air」；中文气质：**AI 巡光伴学**）是一个个人化、本地优先的 AI 学习伴学助手。它把摄像头对准你的作业本，读出你正在做的题目，用苏格拉底式提问引导你往下想——而不是直接把答案塞给你。
+**AITutorAir**（读作 *AI-Tutor-Air*，简写 **ATA**，取自「AI Tutor + Air」；中文气质：**AI 巡光伴学**）是一个开源、本地优先的 AI 学习伴学助手与 **AI 家教**。它把 Mac 变成一台 **4K 摄像头读题器**：用摄像头或照片拍下作业本，经过多模态 OCR 与**视觉语言模型（VLM）**的任意角度摆正 / 透视校正，在右侧还原出干净完整的题目区域，再在白板式**互动白板**上用苏格拉底式提问带你思考——而不是直接把答案塞给你。
+
+它也是一个面向 STEM 学习的 **AI 智能体**工作台：视觉流程能读印刷题干与公式，互动组件可画函数、平面与立体几何、电路和化学实验装置；模型侧支持 **DeepSeek** 以及任意 **OpenAI 兼容（OpenAI-compatible）**接口，采用**自带模型密钥（BYOK）**的方式。应用在 macOS 上保持本地优先，由你决定哪一帧画面或哪段文字发往云端模型。
 
 它最初是一个**高中生科创项目和自用工具**，现在开源出来，让其他同学、家长和自学者都能在自己的电脑上、用自己的模型密钥跑起来。
 
@@ -196,9 +198,11 @@ python tutor/app.py
 - **允许二次开发**：在遵守 Apache License 2.0 的前提下，可自由使用、修改、商用与再分发；请保留 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 中的声明与署名，标注你所做的修改，并保留专利授权条款。
 - AITutorAir 借鉴了快速陪伴式 AI 教学的思路，但未包含任何 Skydive / Skydive 风格项目的代码。
 
-## 关键词聚类
+## 关键词聚类（SEO keyword cluster）
 
-*AI 助教、视觉助教、摄像头作业辅导、苏格拉底式教学、Socratic tutoring、学习助手、教育辅助、高中数学、物理辅导、化学辅导、本地大模型学习工具、离线 AI 伴学、DeepSeek 助教、OpenAI 兼容学习应用、实时 AI 辅导、作业本识别、互动教学板、STEM 学习、自学者工具。*
+**中文：** AI 家教、AI 助教、AI 伴学、AI 智能体、AI 学习助手、摄像头读题、摄像头作业辅导、拍照解题、4K 试卷识别、4K 文档拍摄、拍照转文字、OCR 文字识别、多模态大模型、多模态 OCR、视觉语言模型（VLM）、任意角度摆正、透视校正、文档摆正、计算机视觉、苏格拉底式辅导、苏格拉底式教学、互动白板、互动教学板、本地优先、离线 AI 伴学、自带模型密钥（BYOK）、DeepSeek 助教、OpenAI 兼容学习应用、大语言模型、macOS、Python、STEM 学习、开源教育、EdTech、教育辅助、高中数学辅导、物理辅导、化学辅导、作业本识别、实时 AI 辅导、自学者工具。
+
+**English:** AI Tutor, AI Tutoring, AI Agent, AI Study Companion, Camera Homework Helper, 4K Document Capture, Photo-to-Text, OCR, Multimodal LLM, Multimodal OCR, Vision-Language Model (VLM), vision-language angle correction, Deskew / Perspective Correction, Document Deskew, Computer Vision, Socratic Tutoring, Interactive Whiteboard, Local-first, BYOK (bring your own key), DeepSeek, OpenAI-compatible, LLM, macOS, Python, STEM learning, EdTech, Open-source education, high-school math / physics / chemistry tutoring, study assistant, notebook reader, real-time AI coaching.
 
 ---
 

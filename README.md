@@ -26,9 +26,19 @@
 ## What is AITutorAir?
 
 **AITutorAir** (pronounced *AI-Tutor-Air*, short **ATA** — "AI Tutor + Air"; Chinese
-identity: **AI 巡光伴学**) is a personal, local-first AI study companion. It
-points a webcam at your notebook, reads the problem you are working on, and
-guides you forward with Socratic hints — instead of handing you the answer.
+identity: **AI 巡光伴学**) is an open-source, local-first AI study companion and
+Socratic AI tutor. It turns a Mac into a **4K camera notebook reader**: a
+webcam or phone-style photo of a worksheet goes through multimodal OCR and
+vision-language **deskew / perspective correction**, becomes a clean question
+region on the right, and is explored with Socratic hints on a full-width
+**interactive whiteboard** — instead of handing you the answer.
+
+It is also a practical **AI Agent** workspace for STEM learning: the vision
+pipeline reads printed questions and formulas, interactive widgets draw
+functions, geometry, circuits and chemistry setups, and the tutor works with
+**DeepSeek** or any **OpenAI-compatible** model via a bring-your-own-key
+(BYOK) setup. The app stays local-first on macOS while you control which frame
+or text is sent to the cloud model.
 
 It started as a **high-school science project and a self-use tool**, and it is
 open so that other students, parents, and self-learners can run it on their
@@ -233,11 +243,16 @@ build flow.
 
 ## SEO keyword cluster
 
-*AI tutor, vision tutor, camera homework helper, Socratic tutoring, Socratic
-AI, study assistant, learning assistant, education assistant, high-school
-math, physics tutor, chemistry tutor, local LLM study tool, offline AI
-companion, DeepSeek tutor, OpenAI-compatible study app, real-time AI coaching,
-notebook recognition, interactive board, STEM learning, self-learn tool.*
+**English:** AI Tutor, AI Tutoring, AI Agent, AI Study Companion, Camera
+Homework Helper, 4K Document Capture, Photo-to-Text, OCR, Multimodal LLM,
+Multimodal OCR, Vision-Language Model (VLM), vision-language angle correction,
+Deskew / Perspective Correction, Document Deskew, Computer Vision, Socratic
+Tutoring, Interactive Whiteboard, Local-first, BYOK (bring your own key),
+DeepSeek, OpenAI-compatible, LLM, macOS, Python, STEM learning, EdTech,
+Open-source education, high-school math / physics / chemistry tutoring,
+study assistant, notebook reader, real-time AI coaching.
+
+**中文：** AI 家教、AI 助教、AI 伴学、AI 智能体、AI 学习助手、摄像头读题、摄像头作业辅导、拍照解题、4K 试卷识别、4K 文档拍摄、拍照转文字、OCR 文字识别、多模态大模型、多模态 OCR、视觉语言模型（VLM）、任意角度摆正、透视校正、文档摆正、计算机视觉、苏格拉底式辅导、苏格拉底式教学、互动白板、互动教学板、本地优先、离线 AI 伴学、自带模型密钥（BYOK）、DeepSeek 助教、OpenAI 兼容学习应用、大语言模型、macOS、Python、STEM 学习、开源教育、EdTech、教育辅助、高中数学辅导、物理辅导、化学辅导、作业本识别、实时 AI 辅导、自学者工具。
 
 ---
 
