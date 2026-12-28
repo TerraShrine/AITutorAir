@@ -4,14 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aitutorair"
-version = "0.1.0"
-description = "AITutorAir (ATA): local-first open-source AI tutor for macOS with 4K camera reading, any-angle deskew and Socratic whiteboard coaching"
+version = "2.6.0"
+description = "AITutorAir (ATA): always-on local-first open-source AI companion tutor for macOS with standby watch, pre-think, Socratic whiteboard coaching and offline interactive widgets"
 keywords = [
     "ai-tutor", "ai-tutoring", "ai-agent", "study-assistant", "local-first",
     "camera-homework-helper", "4k-document-capture", "ocr", "document-deskew",
     "vision-language-model", "multimodal-ocr", "computer-vision", "socratic-tutoring",
     "interactive-whiteboard", "deepseek", "openai-compatible", "byok", "macos",
     "python", "stem-learning", "edtech", "open-source-education",
+    "seamless", "always-on", "standby", "real-time", "local-fast-response",
+    "companion", "proactive", "offline", "k12", "ai-companion",
+    "skydive", "stardive", "deepdive", "freefall", "openskydive", "deskdive",
+    "opendive", "中学", "小学", "大学",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",

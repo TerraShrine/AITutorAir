@@ -1,0 +1,5430 @@
+{
+  "subject": "数学",
+  "target": 100,
+  "minimums": {
+    "函数": 10,
+    "平面几何": 10,
+    "立体几何": 10,
+    "三角函数": 10,
+    "解析几何": 10,
+    "概率统计": 10,
+    "数列": 10,
+    "不等式": 10,
+    "平面向量": 6,
+    "导数与变化率": 8,
+    "复数": 6,
+    "集合与常用逻辑": 6
+  },
+  "entries": [
+    {
+      "id": "MATH-001",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "二次函数 y=a(x-h)²+k 顶点随参数拖动",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/parabola.html；jsxgraph/src/base/curve.js（Functiongraph）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块调 a/h/k，实时观察抛物线顶点 (h,k) 与开口方向变化",
+      "widget": "function_slider",
+      "params": [
+        "a",
+        "h",
+        "k"
+      ],
+      "skill_text": "讲二次函数顶点式时挂载；a 控开口、h/k 控平移，看顶点轨迹。",
+      "example": {
+        "prompt": "画出 y=2(x-1)²+3，说明顶点坐标与开口方向。",
+        "widget_json": {
+          "type": "function_slider",
+          "title": "二次函数顶点式",
+          "expr": "a*(x-h)^2+k",
+          "params": [
+            {
+              "name": "a",
+              "min": -3,
+              "max": 3,
+              "step": 0.1,
+              "value": 1
+            },
+            {
+              "name": "h",
+              "min": -3,
+              "max": 3,
+              "step": 0.1,
+              "value": 1
+            },
+            {
+              "name": "k",
+              "min": -3,
+              "max": 3,
+              "step": 0.1,
+              "value": 3
+            }
+          ],
+          "xrange": [
+            -4,
+            4
+          ],
+          "yrange": [
+            -2,
+            8
+          ]
+        }
+      },
+      "test": "单测：滑块 a=0 时退化为直线；截图 snapshots/func_quadratic_slider.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-002",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "指数函数底数 a>0 且 a≠1 分族对比",
+      "source": {
+        "project": "mathplotter (lofcz/mathplotter)",
+        "url": "https://github.com/lofcz/mathplotter",
+        "ref": "mathplotter/plotter.js（detectParameters / createParameterControls）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "滑块调底数 a，在同一坐标系对比 a>1 与 0<a<1 的指数曲线走向",
+      "widget": "function_slider",
+      "params": [
+        "a"
+      ],
+      "skill_text": "讲指数函数单调性时挂载；拖动底数区分递增/递减曲线并看渐近线。",
+      "example": {
+        "prompt": "对比 y=2^x 与 y=(1/2)^x 的图像关系。",
+        "widget_json": {
+          "type": "function_slider",
+          "title": "指数函数底数",
+          "expr": "a^x",
+          "params": [
+            {
+              "name": "a",
+              "min": 0.2,
+              "max": 3,
+              "step": 0.05,
+              "value": 2
+            }
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -1,
+            5
+          ]
+        }
+      },
+      "test": "单测：a=1 时函数恒为 1（边界情形）；截图 snapshots/func_exp_base.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-003",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "对数函数底数与单调性、过定点",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/curve.js（Functiongraph）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "同一坐标系叠加 y=log_a x 多条曲线，拖动点观察都过 (1,0) 及定义域",
+      "widget": "function_graph",
+      "params": [
+        "a"
+      ],
+      "skill_text": "讲对数函数图像时挂载；多曲线对比底数大小与升降、过定点 (1,0)。",
+      "example": {
+        "prompt": "说明 y=log₂x 与 y=log_{1/2}x 的对称关系。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "对数函数族",
+          "functions": [
+            {
+              "expr": "log(x)/log(2)",
+              "label": "y=log₂x",
+              "color": "#2f6bff"
+            },
+            {
+              "expr": "log(x)/log(0.5)",
+              "label": "y=log_{1/2}x",
+              "color": "#e07a2f"
+            }
+          ],
+          "points": [
+            {
+              "x": 1,
+              "label": "(1,0)",
+              "drag": false
+            }
+          ],
+          "xrange": [
+            0.05,
+            5
+          ],
+          "yrange": [
+            -3,
+            3
+          ],
+          "note": "两条曲线关于 x 轴对称"
+        }
+      },
+      "test": "单测：x=1 两曲线纵坐标均为 0；截图 snapshots/func_log_family.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-004",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "分段函数分界点可拖动",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/point.js（Glider 沿曲线拖动）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动分界点改变两段函数定义域，观察端点空心/实心与衔接",
+      "widget": "geometry",
+      "params": [
+        "c"
+      ],
+      "skill_text": "讲分段函数时挂载；拖动分界点 c，看两段定义域切换与端点开闭。",
+      "example": {
+        "prompt": "画出 f(x)=x (x<c) 与 f(x)=2x-c (x≥c)，观察衔接。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "分段函数分界点",
+          "points": [
+            {
+              "id": "C",
+              "x": 0,
+              "y": 0,
+              "drag": true
+            }
+          ],
+          "curves": [
+            {
+              "expr": "x",
+              "color": "#2f6bff"
+            },
+            {
+              "expr": "2*x",
+              "color": "#e07a2f"
+            }
+          ],
+          "measures": [
+            "coord:C"
+          ],
+          "xrange": [
+            -4,
+            4
+          ],
+          "yrange": [
+            -3,
+            4
+          ]
+        }
+      },
+      "test": "单测：分界点可拖动且两段曲线随 c 重绘；截图 snapshots/func_piecewise.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-005",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "反函数图像关于 y=x 对称拖动验证",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/transformations.html（反射变换）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "画出原函数、反函数与直线 y=x，拖动曲线上点看两点关于 y=x 镜像",
+      "widget": "function_graph",
+      "params": [
+        "f"
+      ],
+      "skill_text": "讲反函数时挂载；叠加 y=x 对称轴，拖动点验证原像与镜像互换。",
+      "example": {
+        "prompt": "由 y=2^x 图像说明其反函数 y=log₂x 的对称位置。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "反函数关于 y=x 对称",
+          "functions": [
+            {
+              "expr": "2^x",
+              "label": "y=2^x",
+              "color": "#2f6bff"
+            },
+            {
+              "expr": "log(x)/log(2)",
+              "label": "y=log₂x",
+              "color": "#e07a2f"
+            },
+            {
+              "expr": "x",
+              "label": "y=x",
+              "color": "#9aa7bd",
+              "dashed": true
+            }
+          ],
+          "points": [
+            {
+              "x": 1,
+              "label": "(1,2)/(2,1)",
+              "drag": true
+            }
+          ],
+          "xrange": [
+            -2,
+            4
+          ],
+          "yrange": [
+            -2,
+            4
+          ]
+        }
+      },
+      "test": "单测：两曲线到 y=x 距离对称；截图 snapshots/func_inverse.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-006",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "函数零点个数随参数变化",
+      "source": {
+        "project": "mathplotter (lofcz/mathplotter)",
+        "url": "https://github.com/lofcz/mathplotter",
+        "ref": "mathplotter/plotter.js（implicitCurve / 隐式曲线求值）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "滑块调参数，观察曲线与 x 轴交点个数从 0→1→2 变化",
+      "widget": "function_graph",
+      "params": [
+        "a"
+      ],
+      "skill_text": "讲零点个数讨论时挂载；拖动参数看图像与 x 轴交点增减并读数。",
+      "example": {
+        "prompt": "讨论 f(x)=x²-2x+a 零点个数随 a 的变化。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "二次函数零点个数",
+          "functions": [
+            {
+              "expr": "x^2-2*x+a",
+              "label": "f(x)=x²-2x+a",
+              "color": "#2f6bff"
+            }
+          ],
+          "lines": [
+            {
+              "y": 0,
+              "label": "x 轴",
+              "color": "#44567a"
+            }
+          ],
+          "points": [
+            {
+              "x": 0,
+              "label": "零点",
+              "drag": false
+            }
+          ],
+          "xrange": [
+            -2,
+            4
+          ],
+          "yrange": [
+            -3,
+            3
+          ],
+          "note": "判别式 Δ=4-4a 决定交点数"
+        }
+      },
+      "test": "单测：a=1 时一个交点、a>1 时无交点；截图 snapshots/func_zeros.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-007",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "幂函数族 y=x^α 指数滑块对比",
+      "source": {
+        "project": "mathplotter (lofcz/mathplotter)",
+        "url": "https://github.com/lofcz/mathplotter",
+        "ref": "mathplotter/plotter.js（参数自动滑块 detectParameters）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "滑块调指数 α，对比第一象限内不同幂函数曲线的升降与凸凹",
+      "widget": "function_slider",
+      "params": [
+        "a"
+      ],
+      "skill_text": "讲幂函数时挂载；在第一象限拖动指数 α，看曲线过 (1,1) 及陡缓。",
+      "example": {
+        "prompt": "对比 y=x²、y=x^(1/2)、y=x^(-1) 在第一象限的形状。",
+        "widget_json": {
+          "type": "function_slider",
+          "title": "幂函数族",
+          "expr": "x^a",
+          "params": [
+            {
+              "name": "a",
+              "min": -2,
+              "max": 3,
+              "step": 0.1,
+              "value": 2
+            }
+          ],
+          "xrange": [
+            0.05,
+            4
+          ],
+          "yrange": [
+            0,
+            4
+          ]
+        }
+      },
+      "test": "单测：α=0 时 y=1（x>0）；截图 snapshots/func_power.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-008",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "函数迭代与不动点蛛网图",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/collatz.js（数值迭代过程可视化）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "输入初值反复代入 f(x)，以蛛网折线展示收敛到不动点或发散",
+      "widget": "new:sequence_board",
+      "params": [
+        "f",
+        "x0",
+        "n"
+      ],
+      "skill_text": "讲不动点/迭代收敛时挂载；画蛛网折线，观察迭代序列趋向哪个不动点。",
+      "example": {
+        "prompt": "对 f(x)=0.5x+1 从 x0=0 迭代，看是否收敛到不动点。",
+        "widget_json": {
+          "title": "函数迭代蛛网图",
+          "mode": "cobweb",
+          "expr": "0.5*x+1",
+          "x0": 0,
+          "steps": 10,
+          "note": "横轴 x、纵轴 f(x)，蛛网折线逐次逼近不动点",
+          "type": "new:sequence_board"
+        }
+      },
+      "test": "单测：迭代 10 步后序列收敛到 x=2；截图 snapshots/func_cobweb.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-009",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "平移—伸缩变换链动态叠加",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/transformations2.html（Transform 变换链）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "依次开关平移、伸缩变换，观察 y=f(x) 到 y=af(bx+h)+k 的图像变化",
+      "widget": "function_graph",
+      "params": [
+        "a",
+        "b",
+        "h",
+        "k"
+      ],
+      "skill_text": "讲图像变换链时挂载；分步开关伸缩/平移，对照系数看横纵变化。",
+      "example": {
+        "prompt": "由 y=sin x 逐步变到 y=2sin(2x-π/3)+1。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "函数变换链",
+          "functions": [
+            {
+              "expr": "sin(x)",
+              "label": "y=sin x",
+              "color": "#9aa7bd"
+            },
+            {
+              "expr": "2*sin(2*x-1.047)+1",
+              "label": "y=2sin(2x-π/3)+1",
+              "color": "#2f6bff"
+            }
+          ],
+          "xrange": [
+            -2,
+            5
+          ],
+          "yrange": [
+            -2,
+            3
+          ]
+        }
+      },
+      "test": "单测：两条曲线可同时显示；截图 snapshots/func_transform_chain.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-010",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "复合函数 y=f(g(x)) 图像联动",
+      "source": {
+        "project": "manim (3Blue1Brown)",
+        "url": "https://github.com/ManimCommunity/manim",
+        "ref": "manim 函数复合动画（在线仓库，MIT）",
+        "license": "MIT（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "内层 g(x) 与外层 f 曲线并排，拖动 x 看复合值 f(g(x)) 沿曲线传递",
+      "widget": "function_graph",
+      "params": [
+        "f",
+        "g"
+      ],
+      "skill_text": "讲复合函数时挂载；内外层曲线联动，跟踪 x→g(x)→f(g(x)) 的取值。",
+      "example": {
+        "prompt": "分析 f(x)=x²、g(x)=x-1 时 f(g(x)) 的图像与定义域。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "复合函数",
+          "functions": [
+            {
+              "expr": "(x-1)^2",
+              "label": "f(g(x))=(x-1)²",
+              "color": "#2f6bff"
+            },
+            {
+              "expr": "x-1",
+              "label": "g(x)=x-1",
+              "color": "#e07a2f",
+              "dashed": true
+            }
+          ],
+          "xrange": [
+            -2,
+            4
+          ],
+          "yrange": [
+            -1,
+            4
+          ]
+        }
+      },
+      "test": "单测：复合曲线顶点在 x=1；截图 snapshots/func_composite.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-011",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "三角形顶点拖动看重心轨迹",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/polygon.html；jsxgraph/src/base/polygon.js（重心 centroid）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动三角形三个顶点，三条中线交点（重心）实时跟随并显示分比 2:1",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C"
+      ],
+      "skill_text": "讲重心性质时挂载；拖顶点看中线交点，验证重心分中线 2:1。",
+      "example": {
+        "prompt": "拖动三角形，观察重心是否始终在三角形内部。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "三角形重心",
+          "points": [
+            {
+              "id": "A",
+              "x": -2,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 2,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 0,
+              "y": 2,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "A"
+            ]
+          ],
+          "measures": [
+            "coord:A",
+            "coord:B",
+            "coord:C"
+          ],
+          "xrange": [
+            -4,
+            4
+          ],
+          "yrange": [
+            -3,
+            3
+          ]
+        }
+      },
+      "test": "单测：重心坐标为三顶点平均；截图 snapshots/geo_centroid.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-012",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "垂心随三角形形状变化",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（perpendicular 高所在直线）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动顶点，三条高线交点（垂心）跟随移动；锐角/直角/钝角三角形位置不同",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C"
+      ],
+      "skill_text": "讲垂心时挂载；拖顶点观察垂心在形内/直角顶点/形外的位置变化。",
+      "example": {
+        "prompt": "验证钝角三角形的垂心落在三角形外部。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "三角形垂心",
+          "points": [
+            {
+              "id": "A",
+              "x": -2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 0,
+              "y": 2,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "A"
+            ]
+          ],
+          "measures": [
+            "angle:B-A-C"
+          ],
+          "xrange": [
+            -4,
+            4
+          ],
+          "yrange": [
+            -3,
+            3
+          ]
+        }
+      },
+      "test": "单测：直角时垂心在直角顶点；截图 snapshots/geo_orthocenter.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-013",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "外心（外接圆圆心）与外接圆拖动",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/circumcircles.html",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动三角形顶点，外接圆圆心（外心）与外接圆实时跟随，显示到三顶点等距",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C"
+      ],
+      "skill_text": "讲外心/外接圆时挂载；拖顶点看外心位置，验证 OA=OB=OC。",
+      "example": {
+        "prompt": "说明直角三角形的外心为什么在斜边中点。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "三角形外心与外接圆",
+          "points": [
+            {
+              "id": "A",
+              "x": -2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 0,
+              "y": 2,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "A"
+            ]
+          ],
+          "measures": [
+            "distance:A-B",
+            "distance:B-C"
+          ],
+          "xrange": [
+            -4,
+            4
+          ],
+          "yrange": [
+            -3,
+            3
+          ]
+        }
+      },
+      "test": "单测：外心到三顶点距离相等；截图 snapshots/geo_circumcenter.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-014",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "角平分线定理动态验证",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/angle.html（nonreflexangle 角元素）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动角平分线与对边交点，验证两边之比等于邻边之比",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "skill_text": "讲角平分线定理时挂载；拖分点 D 验证 BD/DC=AB/AC。",
+      "example": {
+        "prompt": "在 △ABC 中 AD 平分 ∠A，验证 BD/DC=AB/AC。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "角平分线定理",
+          "points": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 2,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": -2,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 2,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "D",
+              "x": 0,
+              "y": -1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "A",
+              "C"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "A",
+              "D"
+            ]
+          ],
+          "measures": [
+            "distance:B-D",
+            "distance:D-C",
+            "distance:A-B",
+            "distance:A-C"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2,
+            3
+          ]
+        }
+      },
+      "test": "单测：比值 BD/DC≈AB/AC；截图 snapshots/geo_angle_bisector.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-015",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "圆内接四边形对角互补拖动验证",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/circle.js（Circle）+ polygon.js（Polygon）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "四顶点在圆上拖动，实时显示两组对角，验证和为 180°",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "skill_text": "讲圆内接四边形性质时挂载；拖顶点读两组对角，验证对角互补。",
+      "example": {
+        "prompt": "验证圆内接四边形任意一组对角之和为 180°。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "圆内接四边形",
+          "points": [
+            {
+              "id": "A",
+              "x": -1.5,
+              "y": 1,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 1.5,
+              "y": 1,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 1.5,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "D",
+              "x": -1.5,
+              "y": -1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "D"
+            ],
+            [
+              "D",
+              "A"
+            ]
+          ],
+          "measures": [
+            "angle:D-A-B",
+            "angle:B-C-D"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2.5,
+            2.5
+          ]
+        }
+      },
+      "test": "单测：两组对角和≈180°；截图 snapshots/geo_cyclic_quad.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-016",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "辅助线开关：中点与连线随点跟随",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/polygon2.html（中点/连线辅助构造）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "点击开关画出两边中点连线（中位线），辅助线随顶点实时跟随",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C"
+      ],
+      "skill_text": "讲中位线定理时挂载；开关辅助线，看中位线与第三边的平行和长度关系。",
+      "example": {
+        "prompt": "连接 △ABC 两边中点，验证中位线平行于第三边且等于其一半。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "中位线辅助线",
+          "points": [
+            {
+              "id": "A",
+              "x": -2,
+              "y": 2,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": -2,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 2,
+              "y": 0,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "A"
+            ]
+          ],
+          "aux": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ]
+          ],
+          "measures": [
+            "distance:A-B"
+          ],
+          "xrange": [
+            -3.5,
+            3
+          ],
+          "yrange": [
+            -2,
+            3
+          ]
+        }
+      },
+      "test": "单测：中点连线随顶点更新；截图 snapshots/geo_aux_line.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-017",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "位似变换拖动缩放中心与比例",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/projectiveTransform.html（位似/射影变换）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动位似中心与位似比，观察原图形与位似图形对应边平行、对应点共线",
+      "widget": "geometry",
+      "params": [
+        "O",
+        "k"
+      ],
+      "skill_text": "讲位似时挂载；拖中心和比例 k，看对应点连线共点、对应边平行。",
+      "example": {
+        "prompt": "以 O 为位似中心把三角形放大为原来的 2 倍。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "位似变换",
+          "points": [
+            {
+              "id": "O",
+              "x": -2,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "A",
+              "x": 0,
+              "y": 1,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 1,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": -1,
+              "y": -1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "A"
+            ]
+          ],
+          "measures": [
+            "coord:O"
+          ],
+          "xrange": [
+            -3.5,
+            2.5
+          ],
+          "yrange": [
+            -2.5,
+            2
+          ]
+        }
+      },
+      "test": "单测：对应点与 O 共线；截图 snapshots/geo_homothety.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-018",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "旋转/翻折对称演示",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/transformations.html（Rotate / Reflect 变换）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块调旋转角或开关翻折，原图形与对称图形同步运动，显示对应点到轴/中心关系",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C"
+      ],
+      "skill_text": "讲轴对称/旋转对称时挂载；拖动角或开关翻折，验证对应点距对称轴等距。",
+      "example": {
+        "prompt": "把三角形沿一条直线翻折，观察对应点连线被对称轴垂直平分。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "翻折对称",
+          "points": [
+            {
+              "id": "A",
+              "x": -1.5,
+              "y": 1.5,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": -0.5,
+              "y": -0.5,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": -1.8,
+              "y": -1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "A"
+            ]
+          ],
+          "measures": [
+            "coord:A"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2,
+            2.5
+          ]
+        }
+      },
+      "test": "单测：翻折前后对应点等距于轴；截图 snapshots/geo_reflect.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-019",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "圆周角定理：同弧所对圆周角相等",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/sincos_and_thales.html（Thales 圆上动点）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "动点在圆弧上滑动，显示同弧所对两个圆周角，验证大小不变",
+      "widget": "geometry",
+      "params": [
+        "P",
+        "Q"
+      ],
+      "skill_text": "讲圆周角定理时挂载；在弧上拖动点，对比同弧圆周角与圆心角的倍数。",
+      "example": {
+        "prompt": "验证同弧所对的圆周角都等于圆心角的一半。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "圆周角定理",
+          "points": [
+            {
+              "id": "P",
+              "x": 1.5,
+              "y": 0.8,
+              "drag": true
+            },
+            {
+              "id": "Q",
+              "x": -1.5,
+              "y": 0.8,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "P",
+              "Q"
+            ]
+          ],
+          "measures": [
+            "angle:Q-P-A"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2,
+            2
+          ]
+        }
+      },
+      "test": "单测：同弧两圆周角读数相等；截图 snapshots/geo_inscribed_angle.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-020",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "三角形内切圆与内心",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/three_inner_circles.html；jsxgraph/src/base/circle.js（incircle）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动三角形顶点，内切圆与内心（三角平分线交点）实时跟随，显示到三边等距",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C"
+      ],
+      "skill_text": "讲内心/内切圆时挂载；拖顶点看内心位置，验证内心到三边距离相等。",
+      "example": {
+        "prompt": "说明内心为什么一定在三角形内部。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "三角形内切圆",
+          "points": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 2,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": -2,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 2,
+              "y": -1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "A"
+            ]
+          ],
+          "measures": [
+            "distance:A-B",
+            "distance:B-C"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2,
+            2.5
+          ]
+        }
+      },
+      "test": "单测：内心到三边等距；截图 snapshots/geo_incenter.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-021",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "正方体 3D 旋转缩放看体对角线",
+      "source": {
+        "project": "three.js",
+        "url": "https://github.com/mrdoob/three.js",
+        "ref": "three.js BoxGeometry 正交投影与轨道旋转（在线仓库 MIT）",
+        "license": "MIT（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "拖动旋转、滚轮缩放正方体，标出体对角线，观察不同视角下的棱长与对角线",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "讲正方体结构时挂载；3D 旋转缩放，指认棱、面对角线与体对角线。",
+      "example": {
+        "prompt": "在正方体中找出一条体对角线并指出其端点。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "正方体与体对角线",
+          "preset": "cube",
+          "measures": [
+            "distance:A-C1"
+          ],
+          "view": {
+            "yaw": 0.65,
+            "pitch": 0.35,
+            "zoom": 1
+          },
+          "showAxes": true,
+          "note": "体对角线连接不共面的两个顶点"
+        }
+      },
+      "test": "单测：3D 可旋转且体对角线读数稳定；截图 snapshots/geo3d_cube.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-022",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "平面截正方体截面随点位变化",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/intersection_plane_plane.html（平面—平面交线）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动截面与棱的交点，观察截面三角形/四边形/五边形形状随位置改变（在 geometry3d 基础上扩展截面平面）",
+      "widget": "new:geometry3d_section",
+      "params": [
+        "preset",
+        "section"
+      ],
+      "skill_text": "讲截面问题时挂载；拖动截点看截面多边形边数变化，回连截面顶点。",
+      "example": {
+        "prompt": "用一个平面截正方体，判断截面可能是哪些多边形。",
+        "widget_json": {
+          "title": "平面截正方体",
+          "preset": "cube",
+          "section": {
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D1"
+            ],
+            "mode": "plane"
+          },
+          "view": {
+            "yaw": 0.65,
+            "pitch": 0.35,
+            "zoom": 1
+          },
+          "note": "截点沿棱拖动，截面实时重绘",
+          "type": "new:geometry3d_section"
+        }
+      },
+      "test": "单测：截面顶点随截点更新；截图 snapshots/geo3d_section.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-023",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "三棱锥体积分割演示",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/agedpyramid.html（棱锥 3D 骨架）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "把三棱锥沿侧面/底面分割成几部分，旋转观察各部分体积与整体关系",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "讲棱锥体积公式时挂载；3D 旋转看分割块，体会 V=⅓Sh 的来源。",
+      "example": {
+        "prompt": "把三棱锥分成三个等体积的小三棱锥并观察。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "三棱锥分割",
+          "preset": "tetrahedron",
+          "measures": [
+            "distance:P-A"
+          ],
+          "view": {
+            "yaw": 0.6,
+            "pitch": 0.3,
+            "zoom": 1
+          },
+          "showAxes": true
+        }
+      },
+      "test": "单测：四面体面数为 4；截图 snapshots/geo3d_tetra_split.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-024",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "二面角动态测量",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（两面内垂直于棱的直线夹角）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "在棱锥/棱柱两面内作垂直于棱的射线，旋转视角读出二面角平面角",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "讲二面角时挂载；在两面内作垂线，读出平面角并随点拖动变化。",
+      "example": {
+        "prompt": "求正三棱锥侧面与底面所成二面角的平面角。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "二面角测量",
+          "preset": "prism",
+          "measures": [
+            "angle:A-B-C"
+          ],
+          "view": {
+            "yaw": 0.6,
+            "pitch": 0.3,
+            "zoom": 1
+          },
+          "showAxes": true
+        }
+      },
+      "test": "单测：角度读数随视角不变；截图 snapshots/geo3d_dihedral.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-025",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "圆柱/圆锥母线与生成演示",
+      "source": {
+        "project": "three.js",
+        "url": "https://github.com/mrdoob/three.js",
+        "ref": "three.js CylinderGeometry / ConeGeometry 旋转体（在线仓库 MIT）",
+        "license": "MIT（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "3D 旋转圆柱与圆锥，标出母线、底面半径与高，对比两者侧面构成",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "讲旋转体时挂载；旋转观察圆柱/圆锥，指认母线、高和底面半径。",
+      "example": {
+        "prompt": "对比圆柱与圆锥侧面展开图的形状差别。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "圆柱与圆锥",
+          "preset": "cylinder",
+          "measures": [
+            "distance:A-B1"
+          ],
+          "view": {
+            "yaw": 0.5,
+            "pitch": 0.3,
+            "zoom": 1
+          },
+          "note": "可在 cylinder / cone 预设间切换"
+        }
+      },
+      "test": "单测：预设可切换且母线可读；截图 snapshots/geo3d_cone_cyl.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-026",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "球的截面：大圆与小圆",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/intersection_plane_sphere.html（平面—球面交线）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动截面到球心/偏离球心，观察截面圆半径变化，区分大圆与小圆",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "讲球的截面时挂载；移动截面看圆半径随球心距变化，过大球心得大圆。",
+      "example": {
+        "prompt": "说明为什么球的大圆是过球心的截面。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "球的截面",
+          "preset": "sphere",
+          "view": {
+            "yaw": 0.5,
+            "pitch": 0.3,
+            "zoom": 1
+          },
+          "note": "截面平移，圆半径随球心距变化"
+        }
+      },
+      "test": "单测：截面过球心时半径最大；截图 snapshots/geo3d_sphere_section.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-027",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "三棱柱侧棱与侧面关系",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/polygon3d.html（3D 多边形骨架）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "旋转三棱柱，观察侧棱平行相等、侧面为平行四边形，标出底面与侧面",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "讲棱柱结构时挂载；旋转观察侧棱平行关系与侧面形状。",
+      "example": {
+        "prompt": "指出三棱柱的两个底面和三个侧面。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "三棱柱",
+          "preset": "prism",
+          "measures": [
+            "distance:A-A1",
+            "distance:A-B"
+          ],
+          "view": {
+            "yaw": 0.6,
+            "pitch": 0.3,
+            "zoom": 1
+          }
+        }
+      },
+      "test": "单测：三条侧棱读数相等；截图 snapshots/geo3d_prism.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-028",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "异面直线所成角",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/line3d_glider.html（3D 直线上动点）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "在两条异面直线上取点，平移成相交直线，读出所成锐角或直角",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "讲异面直线夹角时挂载；平移直线到相交位置，读出所成锐角。",
+      "example": {
+        "prompt": "在正方体中找出两条异面直线并求所成角。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "异面直线所成角",
+          "preset": "cube",
+          "measures": [
+            "angle:A-B-C1"
+          ],
+          "view": {
+            "yaw": 0.65,
+            "pitch": 0.35,
+            "zoom": 1
+          },
+          "note": "异面直线平移后相交，所成角取锐角"
+        }
+      },
+      "test": "单测：夹角读数在 0°–90°；截图 snapshots/geo3d_skew.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-029",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "点/线/面投影与平行关系",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/intersection_with_dependencies_I.html（几何依赖联动）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动点与直线，观察其在平面上的投影、线面平行/垂直关系联动",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "讲线面位置关系时挂载；拖点看投影落点与线面平行判定条件。",
+      "example": {
+        "prompt": "判断一条直线与平面平行需要什么条件。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "线面投影关系",
+          "preset": "cuboid",
+          "view": {
+            "yaw": 0.6,
+            "pitch": 0.3,
+            "zoom": 1
+          },
+          "note": "点到平面的垂直投影随点跟随"
+        }
+      },
+      "test": "单测：投影点随原点点更新；截图 snapshots/geo3d_projection.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-030",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "棱锥侧面展开与高的对应",
+      "source": {
+        "project": "three.js",
+        "url": "https://github.com/mrdoob/three.js",
+        "ref": "three.js PyramidGeometry 类棱锥构造（在线仓库 MIT）",
+        "license": "MIT（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "3D 棱锥与侧面展开并排，拖动顶点观察高、斜高与底面边的对应",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "讲棱锥侧面展开时挂载；旋转对照高与斜高，联系侧面三角形的高。",
+      "example": {
+        "prompt": "由正四棱锥侧面三角形求其斜高与全面积。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "棱锥展开与高",
+          "preset": "pyramid",
+          "measures": [
+            "distance:P-O"
+          ],
+          "view": {
+            "yaw": 0.55,
+            "pitch": 0.35,
+            "zoom": 1
+          },
+          "showAxes": true
+        }
+      },
+      "test": "单测：高 PO 垂直底面；截图 snapshots/geo3d_pyramid_net.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-031",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "单位圆角度滑块联动正弦/余弦线",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/sincos_and_thales.html（单位圆上动点与坐标）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块转角度，单位圆上动点的横/纵坐标同步成为余弦线/正弦线",
+      "widget": "new:unit_circle",
+      "params": [
+        "θ"
+      ],
+      "skill_text": "讲任意角三角函数定义时挂载；拖角度看单位圆坐标与 sin/cos 对应。",
+      "example": {
+        "prompt": "在单位圆上指出 30° 角的正弦线与余弦线。",
+        "widget_json": {
+          "title": "单位圆与三角函数线",
+          "angle": 0.52,
+          "show": [
+            "sin",
+            "cos"
+          ],
+          "note": "动点横坐标=cosθ，纵坐标=sinθ",
+          "type": "new:unit_circle"
+        }
+      },
+      "test": "单测：θ=π/2 时 sin=1、cos=0；截图 snapshots/trig_unit_circle.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-032",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "振幅 A 滑块调 y=A sin x",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/sinewaves.html（slider 驱动曲线）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块调振幅 A，正弦曲线纵向伸缩，峰值与平衡点同步变化",
+      "widget": "function_slider",
+      "params": [
+        "A"
+      ],
+      "skill_text": "讲振幅时挂载；拖 A 看峰值变大变小，平衡位置不变。",
+      "example": {
+        "prompt": "说明 y=3sin x 的振幅与最大值。",
+        "widget_json": {
+          "type": "function_slider",
+          "title": "振幅 A",
+          "expr": "A*sin(x)",
+          "params": [
+            {
+              "name": "A",
+              "min": 0,
+              "max": 4,
+              "step": 0.1,
+              "value": 1
+            }
+          ],
+          "xrange": [
+            -6.3,
+            6.3
+          ],
+          "yrange": [
+            -4,
+            4
+          ]
+        }
+      },
+      "test": "单测：A=0 时曲线贴 x 轴；截图 snapshots/trig_amplitude.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-033",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "周期 ω 滑块调 y=sin(ωx)",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/sin.html（正弦曲线描点）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块调 ω，曲线横向伸缩，周期 T=2π/ω 随之变化",
+      "widget": "function_slider",
+      "params": [
+        "ω"
+      ],
+      "skill_text": "讲周期变换时挂载；拖 ω 看周期变短变长，数一个周期内波峰数。",
+      "example": {
+        "prompt": "求 y=sin(2x) 的最小正周期并观察图像。",
+        "widget_json": {
+          "type": "function_slider",
+          "title": "角频率 ω",
+          "expr": "sin(w*x)",
+          "params": [
+            {
+              "name": "w",
+              "min": 0.5,
+              "max": 4,
+              "step": 0.1,
+              "value": 1
+            }
+          ],
+          "xrange": [
+            -6.3,
+            6.3
+          ],
+          "yrange": [
+            -2,
+            2
+          ]
+        }
+      },
+      "test": "单测：ω=2 时周期约 π；截图 snapshots/trig_period.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-034",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "相位 φ 滑块调 y=sin(x+φ)",
+      "source": {
+        "project": "mathplotter (lofcz/mathplotter)",
+        "url": "https://github.com/lofcz/mathplotter",
+        "ref": "mathplotter/plotter.js（参数滑块 createParameterControls）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "滑块调相位 φ，曲线左右平移，观察与 y=sin x 的错位关系",
+      "widget": "function_slider",
+      "params": [
+        "φ"
+      ],
+      "skill_text": "讲平移变换时挂载；拖 φ 看曲线左右移动，区分先平移后伸缩。",
+      "example": {
+        "prompt": "说明 y=sin(x+π/3) 由 y=sin x 怎样平移得到。",
+        "widget_json": {
+          "type": "function_slider",
+          "title": "相位 φ",
+          "expr": "sin(x+p)",
+          "params": [
+            {
+              "name": "p",
+              "min": -3.14,
+              "max": 3.14,
+              "step": 0.05,
+              "value": 0
+            }
+          ],
+          "xrange": [
+            -6.3,
+            6.3
+          ],
+          "yrange": [
+            -2,
+            2
+          ]
+        }
+      },
+      "test": "单测：φ=π/2 曲线左移；截图 snapshots/trig_phase.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-035",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "和角公式几何直观（单位圆两段弧）",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/angle.html（角的叠加）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "单位圆上两段角叠加，用坐标投影直观呈现 sin(α+β) 展开关系",
+      "widget": "geometry",
+      "params": [
+        "α",
+        "β"
+      ],
+      "skill_text": "讲和角公式时挂载；两段弧叠加，对照投影线段理解公式来源。",
+      "example": {
+        "prompt": "用单位圆投影说明 sin(α+β)=sinαcosβ+cosαsinβ。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "和角几何直观",
+          "points": [
+            {
+              "id": "P",
+              "x": 1,
+              "y": 0,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "P",
+              "O"
+            ]
+          ],
+          "measures": [
+            "angle:O-P-A"
+          ],
+          "xrange": [
+            -1.5,
+            1.5
+          ],
+          "yrange": [
+            -1.5,
+            1.5
+          ]
+        }
+      },
+      "test": "单测：两角叠加坐标可读；截图 snapshots/trig_sum_angle.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-036",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "正弦定理：边与对角正弦比动态验证",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/circle.js（外接圆上的三角形）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动三角形顶点，显示各边与对角正弦之比，验证三者相等且等于 2R",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C"
+      ],
+      "skill_text": "讲正弦定理时挂载；拖顶点读 a/sinA 等比值，验证等于外接圆直径。",
+      "example": {
+        "prompt": "用正弦定理解已知两角一边的三角形。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "正弦定理",
+          "points": [
+            {
+              "id": "A",
+              "x": -1.5,
+              "y": 0.5,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 1.5,
+              "y": 0.5,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 0,
+              "y": 1.6,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "A"
+            ]
+          ],
+          "measures": [
+            "distance:A-B",
+            "distance:B-C",
+            "distance:C-A"
+          ],
+          "xrange": [
+            -2.5,
+            2.5
+          ],
+          "yrange": [
+            -1,
+            2.5
+          ]
+        }
+      },
+      "test": "单测：三边对角正弦比相等；截图 snapshots/trig_sine_law.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-037",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "余弦定理随边长与夹角变化",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/polygon.html（多边形边长/角联动）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动两边及夹角，第三边随余弦定理变化，对比勾股定理为其直角特例",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B",
+        "C"
+      ],
+      "skill_text": "讲余弦定理时挂载；拖边和角看第三边，直角时退化为勾股定理。",
+      "example": {
+        "prompt": "已知两边及夹角，用余弦定理求第三边。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "余弦定理",
+          "points": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 0.8,
+              "y": 1.4,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "A",
+              "C"
+            ],
+            [
+              "B",
+              "C"
+            ]
+          ],
+          "measures": [
+            "angle:B-A-C",
+            "distance:B-C"
+          ],
+          "xrange": [
+            -1,
+            3
+          ],
+          "yrange": [
+            -1,
+            2
+          ]
+        }
+      },
+      "test": "单测：夹角 90° 时 c²=a²+b²；截图 snapshots/trig_cosine_law.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-038",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "正切函数与单位圆正切线",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（tangentto 圆切线）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "单位圆动点处作切线，切线段长即正切线；联动 y=tan x 图像",
+      "widget": "geometry",
+      "params": [
+        "θ"
+      ],
+      "skill_text": "讲正切函数时挂载；在单位圆切线取线段，对照 tan x 曲线渐近线。",
+      "example": {
+        "prompt": "说明 tan x 在 π/2 附近趋向无穷的几何原因。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "正切线",
+          "points": [
+            {
+              "id": "P",
+              "x": 1,
+              "y": 0.6,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "P",
+              "T"
+            ]
+          ],
+          "measures": [
+            "distance:P-T"
+          ],
+          "xrange": [
+            -0.5,
+            2
+          ],
+          "yrange": [
+            -2,
+            2
+          ]
+        }
+      },
+      "test": "单测：θ→π/2 时正切线趋向无穷；截图 snapshots/trig_tangent_line.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-039",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "单位圆描点生成正弦曲线",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/sinewaves.html（单位圆→曲线描点）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "动点沿单位圆转动，对应高度逐点描出右侧正弦曲线，显示一一对应",
+      "widget": "new:unit_circle",
+      "params": [
+        "θ"
+      ],
+      "skill_text": "讲正弦图像画法时挂载；看单位圆纵坐标如何逐个描成正弦曲线。",
+      "example": {
+        "prompt": "用五点法画出 y=sin x 在 [0,2π] 的简图。",
+        "widget_json": {
+          "title": "描点生成正弦曲线",
+          "angle": 0,
+          "trace": "sin",
+          "note": "左圆纵坐标描到右侧 y=sin x 曲线",
+          "type": "new:unit_circle"
+        }
+      },
+      "test": "单测：曲线波峰对应 θ=π/2；截图 snapshots/trig_trace_sine.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-040",
+      "subject": "数学",
+      "subcategory": "三角函数",
+      "title": "三角函数叠加与周期合成",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/sinewaves.html（多条 curve 叠加求和）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "叠加若干正弦分量，滑块调分量个数，观察合成波的周期与波形",
+      "widget": "function_graph",
+      "params": [
+        "n"
+      ],
+      "skill_text": "讲三角合成/周期现象时挂载；叠加分量看合成波形，比较周期公约关系。",
+      "example": {
+        "prompt": "观察 sin x+sin 2x 合成波形的周期。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "三角叠加",
+          "functions": [
+            {
+              "expr": "sin(x)+sin(2*x)",
+              "label": "sin x+sin 2x",
+              "color": "#2f6bff"
+            },
+            {
+              "expr": "sin(x)",
+              "label": "sin x",
+              "color": "#9aa7bd",
+              "dashed": true
+            }
+          ],
+          "xrange": [
+            -6.3,
+            6.3
+          ],
+          "yrange": [
+            -2.5,
+            2.5
+          ]
+        }
+      },
+      "test": "单测：合成曲线为两分量之和；截图 snapshots/trig_synthesis.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-041",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "椭圆 a/b 滑块看离心率变化",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/circle.js（createEllipse 椭圆构造）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块调长半轴 a 与短半轴 b，椭圆扁率随离心率 e=c/a 变化，焦点联动",
+      "widget": "geometry",
+      "params": [
+        "a",
+        "b"
+      ],
+      "skill_text": "讲椭圆参数时挂载；拖 a/b 看椭圆扁圆，观察焦点位置与离心率。",
+      "example": {
+        "prompt": "说明椭圆离心率越接近 1 椭圆越扁。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "椭圆与离心率",
+          "points": [
+            {
+              "id": "F1",
+              "x": -1.2,
+              "y": 0,
+              "drag": false
+            },
+            {
+              "id": "F2",
+              "x": 1.2,
+              "y": 0,
+              "drag": false
+            }
+          ],
+          "segments": [
+            [
+              "F1",
+              "F2"
+            ]
+          ],
+          "measures": [
+            "distance:F1-F2"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2,
+            2
+          ]
+        }
+      },
+      "test": "单测：a=b 时退化为圆；截图 snapshots/conic_ellipse.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-042",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "动直线绕定点旋转看交点轨迹",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（过定点直线 + glider 轨迹）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "直线绕定点旋转，它与曲线交点的轨迹实时描出",
+      "widget": "geometry",
+      "params": [
+        "P"
+      ],
+      "skill_text": "讲轨迹问题时挂载；绕定点转直线，观察交点扫出的轨迹曲线。",
+      "example": {
+        "prompt": "过定点的直线与圆相交，描述交点中点的轨迹。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "动直线交点轨迹",
+          "points": [
+            {
+              "id": "P",
+              "x": -1,
+              "y": 0,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "P",
+              "Q"
+            ]
+          ],
+          "measures": [
+            "coord:P"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2,
+            2
+          ]
+        }
+      },
+      "test": "单测：交点轨迹随直线更新；截图 snapshots/conic_line_locus.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-043",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "直线与圆位置关系（d 与 r）",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/circletangent.html（圆切线与切点）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动直线，圆心到直线距离 d 与半径 r 实时比较，呈现相离/相切/相交",
+      "widget": "geometry",
+      "params": [
+        "O"
+      ],
+      "skill_text": "讲直线与圆位置关系时挂载；拖直线比较 d 与 r，看交点数 0/1/2。",
+      "example": {
+        "prompt": "用 d 与 r 判断直线与圆是相切还是相交。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "直线与圆",
+          "points": [
+            {
+              "id": "O",
+              "x": 0,
+              "y": 0,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ]
+          ],
+          "measures": [
+            "distance:O-A"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2.5,
+            2.5
+          ]
+        }
+      },
+      "test": "单测：d=r 时唯一交点；截图 snapshots/conic_line_circle.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-044",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "抛物线焦点弦拖动",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/parabola.html（抛物线与焦点）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "过焦点作动弦，两端点在抛物线上拖动，显示焦点弦长度与端点坐标",
+      "widget": "geometry",
+      "params": [
+        "P",
+        "Q"
+      ],
+      "skill_text": "讲抛物线焦点弦时挂载；拖弦端点看焦点弦，联系焦半径公式。",
+      "example": {
+        "prompt": "过抛物线焦点的弦两端到焦点距离有何关系。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "抛物线焦点弦",
+          "points": [
+            {
+              "id": "P",
+              "x": -1.5,
+              "y": 1,
+              "drag": true
+            },
+            {
+              "id": "Q",
+              "x": 1.5,
+              "y": 1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "P",
+              "Q"
+            ]
+          ],
+          "measures": [
+            "distance:P-Q"
+          ],
+          "xrange": [
+            -2.5,
+            2.5
+          ],
+          "yrange": [
+            -0.5,
+            2.5
+          ]
+        }
+      },
+      "test": "单测：弦过焦点；截图 snapshots/conic_focal_chord.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-045",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "两圆位置关系（连心线与公切线）",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（radicalaxis 根轴/公切线）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动两圆圆心与半径，连心线长与半径和/差比较，呈现外离/外切/相交/内切/内含",
+      "widget": "geometry",
+      "params": [
+        "O1",
+        "O2"
+      ],
+      "skill_text": "讲两圆位置关系时挂载；拖圆心比较圆心距与半径和差，看公切线条数。",
+      "example": {
+        "prompt": "按圆心距与两半径关系判断两圆位置。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "两圆位置关系",
+          "points": [
+            {
+              "id": "O1",
+              "x": -1.2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "O2",
+              "x": 1.2,
+              "y": 0,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "O1",
+              "O2"
+            ]
+          ],
+          "measures": [
+            "distance:O1-O2"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2,
+            2
+          ]
+        }
+      },
+      "test": "单测：圆心距=半径和时外切；截图 snapshots/conic_two_circles.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-046",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "双曲线渐近线与曲线逼近",
+      "source": {
+        "project": "mathplotter (lofcz/mathplotter)",
+        "url": "https://github.com/lofcz/mathplotter",
+        "ref": "mathplotter/plotter.js（implicitCurve 隐式曲线）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "画出双曲线与两条渐近线，拖动观察曲线无限接近但不相交",
+      "widget": "function_graph",
+      "params": [
+        "a",
+        "b"
+      ],
+      "skill_text": "讲双曲线渐近线时挂载；叠加渐近线，看曲线远离中心时逼近直线。",
+      "example": {
+        "prompt": "写出 x²/a²-y²/b²=1 的渐近线方程。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "双曲线渐近线",
+          "functions": [
+            {
+              "expr": "sqrt(x^2-1)",
+              "label": "上支",
+              "color": "#2f6bff"
+            },
+            {
+              "expr": "x",
+              "label": "渐近线 y=x",
+              "color": "#9aa7bd",
+              "dashed": true
+            },
+            {
+              "expr": "-x",
+              "label": "渐近线 y=-x",
+              "color": "#9aa7bd",
+              "dashed": true
+            }
+          ],
+          "xrange": [
+            -4,
+            4
+          ],
+          "yrange": [
+            -3,
+            3
+          ]
+        }
+      },
+      "test": "单测：曲线不与渐近线相交；截图 snapshots/conic_hyperbola.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-047",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "点到直线距离随点拖动",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（perpendicularsegment 垂线段）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动点到直线，垂线段实时画出并读数，对照点到直线距离公式",
+      "widget": "geometry",
+      "params": [
+        "P"
+      ],
+      "skill_text": "讲点到直线距离时挂载；拖点看垂线段长度，联系距离公式分子分母。",
+      "example": {
+        "prompt": "求点 (2,3) 到直线 3x+4y-5=0 的距离。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "点到直线距离",
+          "points": [
+            {
+              "id": "P",
+              "x": 1.5,
+              "y": 1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ]
+          ],
+          "measures": [
+            "distance:P-A"
+          ],
+          "xrange": [
+            -2.5,
+            2.5
+          ],
+          "yrange": [
+            -2,
+            2
+          ]
+        }
+      },
+      "test": "单测：垂线段最短；截图 snapshots/conic_point_line_dist.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-048",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "椭圆定义：到两焦点距离之和为定值",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/circle.js（ellipse 两焦点距离和约束）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "动点在椭圆上拖动，显示到两焦点距离之和，验证恒等于 2a",
+      "widget": "geometry",
+      "params": [
+        "P",
+        "F1",
+        "F2"
+      ],
+      "skill_text": "讲椭圆定义时挂载；拖动点读两段焦半径之和，验证定值 2a。",
+      "example": {
+        "prompt": "由两焦点与定值 2a 画出满足条件的椭圆。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "椭圆定义",
+          "points": [
+            {
+              "id": "F1",
+              "x": -1.3,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "F2",
+              "x": 1.3,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "P",
+              "x": 0,
+              "y": 1.2,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "P",
+              "F1"
+            ],
+            [
+              "P",
+              "F2"
+            ]
+          ],
+          "measures": [
+            "distance:P-F1",
+            "distance:P-F2"
+          ],
+          "xrange": [
+            -2.5,
+            2.5
+          ],
+          "yrange": [
+            -1.5,
+            1.5
+          ]
+        }
+      },
+      "test": "单测：两焦半径和恒为 2a；截图 snapshots/conic_ellipse_def.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-049",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "抛物线定义：到焦点与准线等距",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/parabola.html（焦点—准线等距约束）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "动点在抛物线上拖动，显示到焦点距离与到准线垂线段相等",
+      "widget": "geometry",
+      "params": [
+        "P"
+      ],
+      "skill_text": "讲抛物线定义时挂载；拖动点比较到焦点与准线距离，理解抛物线由来。",
+      "example": {
+        "prompt": "说明抛物线是到定点与定直线等距的点的轨迹。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "抛物线定义",
+          "points": [
+            {
+              "id": "P",
+              "x": 1,
+              "y": 0.8,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "P",
+              "F"
+            ]
+          ],
+          "measures": [
+            "distance:P-F"
+          ],
+          "xrange": [
+            -2,
+            2.5
+          ],
+          "yrange": [
+            -1.5,
+            1.5
+          ]
+        }
+      },
+      "test": "单测：到焦点=到准线；截图 snapshots/conic_parabola_def.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-050",
+      "subject": "数学",
+      "subcategory": "解析几何",
+      "title": "直线斜率随两点拖动",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（两点定直线与斜率）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动直线两端点，斜率 k=Δy/Δx 实时读数，观察斜率正负与倾斜程度",
+      "widget": "geometry",
+      "params": [
+        "A",
+        "B"
+      ],
+      "skill_text": "讲直线斜率时挂载；拖两点看斜率正负、大小与直线陡缓对应。",
+      "example": {
+        "prompt": "由两点坐标求直线斜率并判断倾斜角范围。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "直线斜率",
+          "points": [
+            {
+              "id": "A",
+              "x": -2,
+              "y": -1,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 1.5,
+              "y": 1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ]
+          ],
+          "measures": [
+            "distance:A-B"
+          ],
+          "xrange": [
+            -3,
+            2.5
+          ],
+          "yrange": [
+            -2,
+            2
+          ]
+        }
+      },
+      "test": "单测：Δy=0 时斜率为 0；截图 snapshots/conic_slope.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-051",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "二项分布 n/p 滑块看直方图",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/barchart.html（柱状图元素 chart）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块调试验次数 n 与成功概率 p，二项分布直方图随参数重绘",
+      "widget": "new:dist_histogram",
+      "params": [
+        "n",
+        "p"
+      ],
+      "skill_text": "讲二项分布时挂载；拖 n/p 看分布峰位与离散程度变化。",
+      "example": {
+        "prompt": "观察 n=10、p=0.5 时二项分布直方图的对称形态。",
+        "widget_json": {
+          "title": "二项分布",
+          "dist": "binomial",
+          "n": 10,
+          "p": 0.5,
+          "note": "柱高为取 k 次成功的概率",
+          "type": "new:dist_histogram"
+        }
+      },
+      "test": "单测：p=0.5 分布对称；截图 snapshots/stats_binomial.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-052",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "正态分布 μ/σ 滑块调曲线",
+      "source": {
+        "project": "D3.js",
+        "url": "https://github.com/d3/d3",
+        "ref": "d3 统计分布与面积尺度模块（在线仓库 ISC）",
+        "license": "ISC（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "滑块调均值 μ 与标准差 σ，正态曲线左右平移、胖瘦变化，标注 μ±σ 区间",
+      "widget": "new:dist_histogram",
+      "params": [
+        "μ",
+        "σ"
+      ],
+      "skill_text": "讲正态分布时挂载；拖 μ 看平移、拖 σ 看离散，对照 3σ 区间。",
+      "example": {
+        "prompt": "说明 σ 越大正态曲线越扁平的原因。",
+        "widget_json": {
+          "title": "正态分布",
+          "dist": "normal",
+          "mu": 0,
+          "sigma": 1,
+          "note": "曲线下面积为 1，虚线标 μ±σ",
+          "type": "new:dist_histogram"
+        }
+      },
+      "test": "单测：μ=0,σ=1 为标准正态；截图 snapshots/stats_normal.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-053",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "频率折线图模拟投币实验",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/brownian.js（随机游走计数）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "逐次模拟抛硬币，累计正面频率随次数变化折线逼近 0.5",
+      "widget": "new:dist_histogram",
+      "params": [
+        "trials"
+      ],
+      "skill_text": "讲频率稳定性时挂载；逐次投币看频率折线摆动并趋近概率 0.5。",
+      "example": {
+        "prompt": "说明大量重复试验后频率为何稳定在概率附近。",
+        "widget_json": {
+          "title": "投币频率折线",
+          "dist": "coin_flip",
+          "trials": 200,
+          "prob": 0.5,
+          "note": "横轴次数，纵轴正面频率",
+          "type": "new:dist_histogram"
+        }
+      },
+      "test": "单测：次数增大频率趋近 0.5；截图 snapshots/stats_coin_freq.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-054",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "拖动散点看线性回归拟合线",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/regression.html（回归直线元素）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动散点，最小二乘回归直线与相关系数实时更新",
+      "widget": "new:scatter_regression",
+      "params": [
+        "points"
+      ],
+      "skill_text": "讲线性回归时挂载；拖散点看拟合线斜率/截距变化，体会离群点影响。",
+      "example": {
+        "prompt": "观察一个离群点怎样改变回归直线的斜率。",
+        "widget_json": {
+          "title": "线性回归",
+          "points": [
+            [
+              0,
+              0.8
+            ],
+            [
+              1,
+              1.5
+            ],
+            [
+              2,
+              2.1
+            ],
+            [
+              3,
+              2.6
+            ]
+          ],
+          "showLine": true,
+          "note": "直线为最小二乘拟合，标注相关系数 r",
+          "type": "new:scatter_regression"
+        }
+      },
+      "test": "单测：拖动点后回归线重绘；截图 snapshots/stats_regression.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-055",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "样本平均数/方差随样本点变化",
+      "source": {
+        "project": "MathInsight（数鉴）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "MathInsight/mathinsight/model.py（难度/统计量建模概念）",
+        "license": "CC BY-NC-ND 4.0（本机 LICENSE，NC：只借思路不拷代码）"
+      },
+      "interaction": "增删样本点，样本平均数与方差读数实时更新，对比两者对波动的刻画",
+      "widget": "new:scatter_regression",
+      "params": [
+        "points"
+      ],
+      "skill_text": "讲均值方差时挂载；改样本点看均值平移与方差变大变小，理解方差意义。",
+      "example": {
+        "prompt": "比较两组数据平均数相同但方差不同的含义。",
+        "widget_json": {
+          "title": "样本均值与方差",
+          "points": [
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "showLine": false,
+          "note": "读数显示样本均值 x̄ 与样本方差 s²",
+          "type": "new:scatter_regression"
+        }
+      },
+      "test": "单测：均值随样本点重心更新；截图 snapshots/stats_mean_var.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-056",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "古典概型转盘/格点概率",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/angle.html（扇形 sector 面积）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "转动分割成不等份的转盘，指针落点扇形面积比即古典概型概率",
+      "widget": "geometry",
+      "params": [
+        "sector"
+      ],
+      "skill_text": "讲古典概型时挂载；分扇形面积比算概率，对比等份与不等份转盘。",
+      "example": {
+        "prompt": "求转盘指针落在红色扇形区域的概率。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "转盘概率",
+          "points": [
+            {
+              "id": "P",
+              "x": 1,
+              "y": 0.4,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "O",
+              "P"
+            ]
+          ],
+          "measures": [
+            "angle:O-P-A"
+          ],
+          "xrange": [
+            -1.5,
+            1.5
+          ],
+          "yrange": [
+            -1.5,
+            1.5
+          ]
+        }
+      },
+      "test": "单测：扇形面积比=概率；截图 snapshots/stats_spinner.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-057",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "条件概率与韦恩图频率分区",
+      "source": {
+        "project": "MathInsight（数鉴）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "MathInsight/mathinsight/bank.py（条件概率题库概念）",
+        "license": "CC BY-NC-ND 4.0（本机 LICENSE，NC：只借思路不拷代码）"
+      },
+      "interaction": "两集合韦恩图内拖动样本点，分区计数给出 P(A)、P(A∩B) 与条件概率",
+      "widget": "new:venn_diagram",
+      "params": [
+        "A",
+        "B"
+      ],
+      "skill_text": "讲条件概率时挂载；在韦恩图分区落点计数，算 P(A|B)=P(AB)/P(B)。",
+      "example": {
+        "prompt": "用韦恩图解释为什么 P(A|B) 不一定等于 P(A)。",
+        "widget_json": {
+          "title": "条件概率韦恩图",
+          "sets": [
+            "A",
+            "B"
+          ],
+          "samples": 20,
+          "note": "交集分区计数，条件概率按 B 区为总体计算",
+          "type": "new:venn_diagram"
+        }
+      },
+      "test": "单测：条件概率=交集/B 区；截图 snapshots/stats_conditional.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-058",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "直方图分组宽度拖动",
+      "source": {
+        "project": "D3.js",
+        "url": "https://github.com/d3/d3",
+        "ref": "d3 histogram 分箱模块（在线仓库 ISC）",
+        "license": "ISC（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "拖动分组区间宽度（bin 宽），同一批样本重新分组，观察直方图形状变化",
+      "widget": "new:dist_histogram",
+      "params": [
+        "binWidth"
+      ],
+      "skill_text": "讲频率分布直方图时挂载；调 bin 宽看分组粗细对图形形态的影响。",
+      "example": {
+        "prompt": "说明分组组数多少为什么会影响直方图形态。",
+        "widget_json": {
+          "title": "直方图分组",
+          "dist": "sample",
+          "binWidth": 2,
+          "note": "柱高=频率/组距，总面积为 1",
+          "type": "new:dist_histogram"
+        }
+      },
+      "test": "单测：bin 宽改变柱数随之改变；截图 snapshots/stats_bins.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-059",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "频数/茎叶图分步整理卡片",
+      "source": {
+        "project": "MathInsight（数鉴）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "MathInsight/mathinsight/bank.py（数据整理题目概念）",
+        "license": "CC BY-NC-ND 4.0（本机 LICENSE，NC：只借思路不拷代码）"
+      },
+      "interaction": "按排序→分组→计数步骤卡片逐步整理样本数据，显示频数表",
+      "widget": "flowchart",
+      "params": [
+        "steps"
+      ],
+      "skill_text": "讲数据整理流程时挂载；分步卡片展示排序、分组、列频数表过程。",
+      "example": {
+        "prompt": "把一组成绩数据整理成频数分布表。",
+        "widget_json": {
+          "type": "flowchart",
+          "title": "数据整理步骤",
+          "highlight": 0,
+          "steps": [
+            {
+              "title": "排序",
+              "detail": "从小到大排列样本数据",
+              "formula": "$x_{(1)}\\le x_{(2)}\\le\\cdots$"
+            },
+            {
+              "title": "分组",
+              "detail": "按组距划分区间",
+              "formula": "$\\Delta x=2$"
+            },
+            {
+              "title": "计数",
+              "detail": "数每组频数并算频率",
+              "formula": "$f_i=n_i/n$"
+            }
+          ]
+        }
+      },
+      "test": "单测：三步卡片可点击切换；截图 snapshots/stats_stem_leaf.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-060",
+      "subject": "数学",
+      "subcategory": "概率统计",
+      "title": "相关系数与散点云形态",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/regression.html（散点相关程度）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "在不同形态散点云间切换，读出相关系数 r，对照正/负/弱相关",
+      "widget": "new:scatter_regression",
+      "params": [
+        "mode"
+      ],
+      "skill_text": "讲相关系数时挂载；切换散点云形态，看 r 接近 ±1 或 0 对应的图形。",
+      "example": {
+        "prompt": "由散点云形状判断是正相关、负相关还是几乎不相关。",
+        "widget_json": {
+          "title": "相关系数",
+          "mode": "positive",
+          "points": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              2.5
+            ],
+            [
+              3,
+              3.4
+            ]
+          ],
+          "showLine": true,
+          "note": "标注 r 的正负与大小",
+          "type": "new:scatter_regression"
+        }
+      },
+      "test": "单测：正相关 r>0；截图 snapshots/stats_correlation.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-061",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "等差数列首项/公差滑块看前 n 项和",
+      "source": {
+        "project": "mathplotter (lofcz/mathplotter)",
+        "url": "https://github.com/lofcz/mathplotter",
+        "ref": "mathplotter/plotter.js（参数自动滑块与多点折线）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "滑块调首项 a₁ 与公差 d，数列各项与前 n 项和 Sₙ 折线同步更新",
+      "widget": "new:sequence_board",
+      "params": [
+        "a1",
+        "d"
+      ],
+      "skill_text": "讲等差数列时挂载；拖 a₁/d 看通项与 Sₙ 公式对应的折线形态。",
+      "example": {
+        "prompt": "求首项 2、公差 3 的等差数列前 10 项和。",
+        "widget_json": {
+          "title": "等差数列与前 n 项和",
+          "mode": "arithmetic",
+          "a1": 2,
+          "d": 3,
+          "n": 10,
+          "note": "柱为各项，折线为 Sₙ，公式 Sₙ=n(a₁+aₙ)/2",
+          "type": "new:sequence_board"
+        }
+      },
+      "test": "单测：d=0 时各项相等；截图 snapshots/seq_arithmetic.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-062",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "等比数列首项/公比滑块",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/collatz.js（逐项递推迭代显示）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "滑块调首项 a₁ 与公比 q，观察 q>1、0<q<1、q<0 时数列走向",
+      "widget": "new:sequence_board",
+      "params": [
+        "a1",
+        "q"
+      ],
+      "skill_text": "讲等比数列时挂载；拖 q 看递增/递减/摆动收敛，联系极限情形。",
+      "example": {
+        "prompt": "讨论 q=1/2 时等比数列各项的变化趋势。",
+        "widget_json": {
+          "title": "等比数列",
+          "mode": "geometric",
+          "a1": 8,
+          "q": 0.5,
+          "n": 10,
+          "note": "柱为 aₙ，公比 q 控制相邻项比值",
+          "type": "new:sequence_board"
+        }
+      },
+      "test": "单测：|q|<1 时项趋于 0；截图 snapshots/seq_geometric.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-063",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "递推数列蛛网图（不动点收敛）",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/collatz.js（迭代递推过程）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "由递推式 xₙ₊₁=f(xₙ) 画蛛网折线，观察收敛到不动点或周期摆动",
+      "widget": "new:sequence_board",
+      "params": [
+        "f",
+        "x0",
+        "n"
+      ],
+      "skill_text": "讲递推数列时挂载；蛛网图看迭代序列是否收敛到不动点。",
+      "example": {
+        "prompt": "对 xₙ₊₁=0.5xₙ+1 从 x₀=0 递推，判断是否收敛。",
+        "widget_json": {
+          "title": "递推蛛网图",
+          "mode": "cobweb",
+          "expr": "0.5*x+1",
+          "x0": 0,
+          "steps": 10,
+          "note": "蛛网折线逼近不动点",
+          "type": "new:sequence_board"
+        }
+      },
+      "test": "单测：收敛到不动点 x=2；截图 snapshots/seq_cobweb.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-064",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "前 n 项和 Sₙ 图像描点",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/linechart.html（折线图元素）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "逐项描出 (n, Sₙ) 点列，叠加通项 aₙ 柱，观察部分和增长曲线",
+      "widget": "new:sequence_board",
+      "params": [
+        "a1",
+        "d",
+        "n"
+      ],
+      "skill_text": "讲数列求和图像时挂载；描 Sₙ 点列，联系 Sₙ 关于 n 的函数关系。",
+      "example": {
+        "prompt": "画出等差数列前 n 项和随 n 变化的点列。",
+        "widget_json": {
+          "title": "前 n 项和图像",
+          "mode": "partial_sum",
+          "a1": 1,
+          "d": 2,
+          "n": 12,
+          "note": "点列 (n,Sₙ)，叠加 Sₙ=n(a₁+aₙ)/2",
+          "type": "new:sequence_board"
+        }
+      },
+      "test": "单测：S₁=a₁；截图 snapshots/seq_partial_sum.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-065",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "斐波那契相邻项比的极限",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/phyllotaxis.js（斐波那契比值序列）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "逐项计算 aₙ₊₁/aₙ，观察比值趋近黄金分割比 φ≈1.618",
+      "widget": "new:sequence_board",
+      "params": [
+        "n"
+      ],
+      "skill_text": "讲递推极限时挂载；看相邻项比折线收敛到固定常数。",
+      "example": {
+        "prompt": "观察斐波那契数列相邻两项比的极限。",
+        "widget_json": {
+          "title": "斐波那契比值",
+          "mode": "fibonacci_ratio",
+          "n": 15,
+          "note": "比值趋近 φ≈1.618",
+          "type": "new:sequence_board"
+        }
+      },
+      "test": "单测：比值趋于 1.618 附近；截图 snapshots/seq_fibonacci.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-066",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "等差/等比中项几何演示",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/point.js（midpoint 中点元素）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "数轴上标出两数与中项，等差中项为中点、等比中项用比例线段对照",
+      "widget": "geometry",
+      "params": [
+        "a",
+        "b"
+      ],
+      "skill_text": "讲中项公式时挂载；数轴上看中项位置，对照算术/几何平均数。",
+      "example": {
+        "prompt": "求 4 与 9 的等差中项与等比中项。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "等差中项",
+          "points": [
+            {
+              "id": "A",
+              "x": -2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "M",
+              "x": 0,
+              "y": 0,
+              "drag": false
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ]
+          ],
+          "measures": [
+            "distance:A-M",
+            "distance:M-B"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -1,
+            1
+          ]
+        }
+      },
+      "test": "单测：M 为 A、B 中点；截图 snapshots/seq_mean.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-067",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "数列单调性与边界拖动",
+      "source": {
+        "project": "MathInsight（数鉴）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "MathInsight/mathinsight/bank.py（数列性质判断题概念）",
+        "license": "CC BY-NC-ND 4.0（本机 LICENSE，NC：只借思路不拷代码）"
+      },
+      "interaction": "滑块调参数，数列点列在数轴/坐标系上上下移动，标出递增/递减/摆动",
+      "widget": "new:sequence_board",
+      "params": [
+        "expr",
+        "n"
+      ],
+      "skill_text": "讲数列单调性时挂载；看点列逐项升降，判断递增、递减或摆动。",
+      "example": {
+        "prompt": "判断 aₙ=1-1/n 是递增还是递减数列。",
+        "widget_json": {
+          "title": "数列单调性",
+          "mode": "list",
+          "expr": "1-1/n",
+          "n": 10,
+          "note": "点列随 n 排列，标注相邻项差",
+          "type": "new:sequence_board"
+        }
+      },
+      "test": "单测：1-1/n 单调递增；截图 snapshots/seq_monotonic.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-068",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "数学归纳法步骤卡片",
+      "source": {
+        "project": "livebook（活页课本）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "livebook/DESIGN-数学.md（分步探究：特殊→归纳→证明节奏）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "interaction": "按基例成立→归纳假设→递推成立三步卡片展示归纳法链条",
+      "widget": "flowchart",
+      "params": [
+        "steps"
+      ],
+      "skill_text": "讲数学归纳法时挂载；分步卡片呈现基例、归纳假设与递推论证。",
+      "example": {
+        "prompt": "用归纳法证明前 n 个奇数和为 n²。",
+        "widget_json": {
+          "type": "flowchart",
+          "title": "数学归纳法",
+          "highlight": 0,
+          "steps": [
+            {
+              "title": "基例",
+              "detail": "验证 n=1 时命题成立",
+              "formula": "$1=1^2$"
+            },
+            {
+              "title": "归纳假设",
+              "detail": "假设 n=k 时成立",
+              "formula": "$1+3+\\cdots+(2k-1)=k^2$"
+            },
+            {
+              "title": "递推",
+              "detail": "推出 n=k+1 成立",
+              "formula": "$1+\\cdots+(2k+1)=(k+1)^2$"
+            }
+          ]
+        }
+      },
+      "test": "单测：三步卡片可切换；截图 snapshots/seq_induction.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-069",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "阶乘与指数增长速度对比",
+      "source": {
+        "project": "D3.js",
+        "url": "https://github.com/d3/d3",
+        "ref": "d3 数量级尺度模块（在线仓库 ISC）",
+        "license": "ISC（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "同一坐标系叠加 n!、2ⁿ、n² 点列，观察增长速度阶次差异",
+      "widget": "function_graph",
+      "params": [
+        "n"
+      ],
+      "skill_text": "讲增长速度时挂载；对比不同函数点列随 n 增大的陡缓差距。",
+      "example": {
+        "prompt": "比较 n²、2ⁿ、n! 随 n 增长的快慢。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "增长速度对比",
+          "functions": [
+            {
+              "expr": "x^2",
+              "label": "n²",
+              "color": "#9aa7bd"
+            },
+            {
+              "expr": "2^x",
+              "label": "2ⁿ",
+              "color": "#e07a2f"
+            },
+            {
+              "expr": "x^2",
+              "label": "n!（点列）",
+              "color": "#2f6bff"
+            }
+          ],
+          "xrange": [
+            1,
+            8
+          ],
+          "yrange": [
+            0,
+            200
+          ]
+        }
+      },
+      "test": "单测：n! 增长最快；截图 snapshots/seq_growth.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-070",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "数列极限趋近过程演示",
+      "source": {
+        "project": "manim (3Blue1Brown)",
+        "url": "https://github.com/ManimCommunity/manim",
+        "ref": "manim 极限收敛动画（在线仓库 MIT）",
+        "license": "MIT（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "点列逐项逼近极限值 L，水平虚线标出 L，显示距离逐渐缩小",
+      "widget": "function_graph",
+      "params": [
+        "expr",
+        "L"
+      ],
+      "skill_text": "讲数列极限时挂载；看点列落入 L 附近邻域的过程，理解 ε-N 直观。",
+      "example": {
+        "prompt": "说明 aₙ=1/n 如何趋近极限 0。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "数列极限",
+          "functions": [
+            {
+              "expr": "1/x",
+              "label": "aₙ=1/n",
+              "color": "#2f6bff"
+            }
+          ],
+          "lines": [
+            {
+              "y": 0,
+              "label": "极限 L=0",
+              "color": "#44567a"
+            }
+          ],
+          "points": [
+            {
+              "x": 1,
+              "label": "a₁",
+              "drag": false
+            }
+          ],
+          "xrange": [
+            0.5,
+            10
+          ],
+          "yrange": [
+            -0.3,
+            1.2
+          ]
+        }
+      },
+      "test": "单测：曲线逼近 y=0；截图 snapshots/seq_limit.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-071",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "二次不等式 a,b,c 滑块看解集区间",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/inequalities.html（inequality 区域元素）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块调二次函数系数，抛物线与 x 轴交点确定解集，数轴高亮区间",
+      "widget": "number_line",
+      "params": [
+        "a",
+        "b",
+        "c"
+      ],
+      "skill_text": "讲二次不等式时挂载；拖系数看解集区间开闭，联系抛物线上下方。",
+      "example": {
+        "prompt": "解 x²-2x-3>0 并在数轴上表示解集。",
+        "widget_json": {
+          "type": "number_line",
+          "title": "二次不等式解集",
+          "min": -4,
+          "max": 5,
+          "intervals": [
+            [
+              -1,
+              3,
+              false,
+              false
+            ]
+          ],
+          "points": [
+            {
+              "x": 0,
+              "label": "x",
+              "drag": true
+            }
+          ],
+          "note": "x²-2x-3≤0 的解集为 [-1,3]"
+        }
+      },
+      "test": "单测：区间端点随交点更新；截图 snapshots/ineq_quadratic.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-072",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "均值不等式几何演示（半圆/矩形）",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/semicircle.html（半圆上半弦几何均值）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "半圆内两段线段对照算术平均与几何平均，拖动端点看 ab 与 (a+b)/2 关系",
+      "widget": "geometry",
+      "params": [
+        "a",
+        "b"
+      ],
+      "skill_text": "讲基本不等式时挂载；半圆几何直观 AM≥GM，等号在 a=b 时成立。",
+      "example": {
+        "prompt": "用几何图形说明 √(ab)≤(a+b)/2。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "均值不等式几何",
+          "points": [
+            {
+              "id": "A",
+              "x": -1.5,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 1.5,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "P",
+              "x": 0,
+              "y": 1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "P",
+              "O"
+            ]
+          ],
+          "measures": [
+            "distance:A-P",
+            "distance:P-B"
+          ],
+          "xrange": [
+            -2,
+            2
+          ],
+          "yrange": [
+            -0.5,
+            1.5
+          ]
+        }
+      },
+      "test": "单测：a=b 时两均值相等；截图 snapshots/ineq_amgm.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-073",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "线性规划可行域拖动约束",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/inequalities.html（多条 inequality 叠加区域）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动约束直线，可行域为半平面交集，目标函数等值线平移找最优解",
+      "widget": "new:feasible_region",
+      "params": [
+        "constraints"
+      ],
+      "skill_text": "讲线性规划时挂载；拖约束看可行域多边形，平移等值线读最优解。",
+      "example": {
+        "prompt": "在可行域内求目标函数的最大值。",
+        "widget_json": {
+          "title": "线性规划可行域",
+          "constraints": [
+            {
+              "expr": "x>=0"
+            },
+            {
+              "expr": "y>=0"
+            },
+            {
+              "expr": "x+y<=4"
+            }
+          ],
+          "objective": "x+y",
+          "note": "阴影为可行域，虚线为目标函数等值线",
+          "type": "new:feasible_region"
+        }
+      },
+      "test": "单测：可行域为半平面交集；截图 snapshots/ineq_lp.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-074",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "绝对值不等式解集数轴",
+      "source": {
+        "project": "mathplotter (lofcz/mathplotter)",
+        "url": "https://github.com/lofcz/mathplotter",
+        "ref": "mathplotter/plotter.js（不等式区域绘制 inequalities）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "拖动参数，|ax+b|<c 解集在数轴上显示为对称区间，端点开闭标注",
+      "widget": "number_line",
+      "params": [
+        "b",
+        "c"
+      ],
+      "skill_text": "讲绝对值不等式时挂载；数轴上看对称区间，对照 |x|<a 与 |x|>a 形态。",
+      "example": {
+        "prompt": "解 |2x-1|<3 并在数轴表示。",
+        "widget_json": {
+          "type": "number_line",
+          "title": "绝对值不等式",
+          "min": -3,
+          "max": 3,
+          "intervals": [
+            [
+              -1,
+              2,
+              false,
+              false
+            ]
+          ],
+          "points": [
+            {
+              "x": 0,
+              "label": "x",
+              "drag": true
+            }
+          ],
+          "note": "|2x-1|<3 ⟺ -1<x<2"
+        }
+      },
+      "test": "单测：解集关于中点对称；截图 snapshots/ineq_absolute.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-075",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "分式不等式穿根法",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/inequalities.html（因式根与符号区间）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "标出各因式根，数轴上穿根，分段显示分式符号正负区间",
+      "widget": "number_line",
+      "params": [
+        "roots"
+      ],
+      "skill_text": "讲分式/高次不等式时挂载；穿根折线看符号区间，注意分母不为零。",
+      "example": {
+        "prompt": "用穿根法解 (x-1)(x-2)/(x-3)>0。",
+        "widget_json": {
+          "type": "number_line",
+          "title": "穿根法",
+          "min": -1,
+          "max": 4,
+          "intervals": [
+            [
+              1,
+              2,
+              true,
+              true
+            ],
+            [
+              3,
+              4,
+              true,
+              true
+            ]
+          ],
+          "points": [
+            {
+              "x": 0,
+              "label": "x",
+              "drag": true
+            }
+          ],
+          "note": "偶次根穿而不过，分母根空心"
+        }
+      },
+      "test": "单测：区间符号与穿根一致；截图 snapshots/ineq_sign_chart.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-076",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "基本不等式 x+1/x 下界曲线",
+      "source": {
+        "project": "mathplotter (lofcz/mathplotter)",
+        "url": "https://github.com/lofcz/mathplotter",
+        "ref": "mathplotter/plotter.js（函数曲线与参数滑块）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "画出 y=x+1/x (x>0) 曲线，标出最小值 2，对照 x+1/x≥2",
+      "widget": "function_graph",
+      "params": [
+        "x"
+      ],
+      "skill_text": "讲基本不等式应用时挂载；曲线最低点验证下界，等号在 x=1。",
+      "example": {
+        "prompt": "求 x>0 时 x+1/x 的最小值。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "x+1/x 下界",
+          "functions": [
+            {
+              "expr": "x+1/x",
+              "label": "y=x+1/x",
+              "color": "#2f6bff"
+            }
+          ],
+          "points": [
+            {
+              "x": 1,
+              "label": "(1,2)",
+              "drag": true
+            }
+          ],
+          "xrange": [
+            0.2,
+            4
+          ],
+          "yrange": [
+            0,
+            5
+          ]
+        }
+      },
+      "test": "单测：x=1 取最小值 2；截图 snapshots/ineq_reciprocal.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-077",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "二元不等式区域叠加",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（inequality 半平面元素）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "两条不等式半平面叠加，交集区域高亮，拖动边界看区域收缩扩大",
+      "widget": "new:feasible_region",
+      "params": [
+        "constraints"
+      ],
+      "skill_text": "讲二元不等式组时挂载；叠加半平面看交集区域，为线性规划铺垫。",
+      "example": {
+        "prompt": "画出 x≥0、y≤x 表示的平面区域。",
+        "widget_json": {
+          "title": "二元不等式区域",
+          "constraints": [
+            {
+              "expr": "x>=0"
+            },
+            {
+              "expr": "y<=x"
+            }
+          ],
+          "objective": null,
+          "note": "阴影为两半平面交集",
+          "type": "new:feasible_region"
+        }
+      },
+      "test": "单测：交集随约束更新；截图 snapshots/ineq_region.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-078",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "含参不等式解集端点拖动",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/inequalities.html（参数根联动）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动参数使解集端点在数轴上移动，分类讨论端点大小关系",
+      "widget": "number_line",
+      "params": [
+        "a"
+      ],
+      "skill_text": "讲含参不等式时挂载；拖参数看端点位置变化，按根的大小分类讨论。",
+      "example": {
+        "prompt": "讨论 (x-a)(x-1)<0 解集随 a 的变化。",
+        "widget_json": {
+          "type": "number_line",
+          "title": "含参不等式",
+          "min": -2,
+          "max": 3,
+          "intervals": [
+            [
+              0,
+              1,
+              false,
+              false
+            ]
+          ],
+          "points": [
+            {
+              "x": 0,
+              "label": "a",
+              "drag": true
+            }
+          ],
+          "note": "比较两根 a 与 1 的大小分类讨论"
+        }
+      },
+      "test": "单测：端点随参数移动；截图 snapshots/ineq_param.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-079",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "三角不等式 |a|-|b|≤|a+b| 向量演示",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/arrows.html（向量箭头元素）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "两向量首尾相接，模长对照三角形三边关系，验证三角不等式",
+      "widget": "geometry",
+      "params": [
+        "u",
+        "v"
+      ],
+      "skill_text": "讲三角不等式时挂载；向量三角形中看 |a+b| 与 |a|+|b| 的大小关系。",
+      "example": {
+        "prompt": "用向量说明 |a+b|≤|a|+|b| 等号成立条件。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "三角不等式（向量）",
+          "points": [
+            {
+              "id": "O",
+              "x": -1.5,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "A",
+              "x": 0,
+              "y": 1,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 1.2,
+              "y": 0.4,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "O",
+              "A"
+            ],
+            [
+              "A",
+              "B"
+            ],
+            [
+              "O",
+              "B"
+            ]
+          ],
+          "measures": [
+            "distance:O-A",
+            "distance:A-B",
+            "distance:O-B"
+          ],
+          "xrange": [
+            -2,
+            2
+          ],
+          "yrange": [
+            -1,
+            1.5
+          ]
+        }
+      },
+      "test": "单测：|O-B|≤|O-A|+|A-B|；截图 snapshots/ineq_triangle.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-080",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "不等式证明步骤卡片",
+      "source": {
+        "project": "livebook（活页课本）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "livebook/DESIGN-数学.md（讲透一课：依据→变形→结论节奏）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "interaction": "按作差/变形/定号三步卡片展示不等式证明链条",
+      "widget": "flowchart",
+      "params": [
+        "steps"
+      ],
+      "skill_text": "讲不等式证明时挂载；分步卡片呈现作差、变形、判断符号的过程。",
+      "example": {
+        "prompt": "用作差法证明 a²+b²≥2ab。",
+        "widget_json": {
+          "type": "flowchart",
+          "title": "作差比较法",
+          "highlight": 0,
+          "steps": [
+            {
+              "title": "作差",
+              "detail": "两边相减",
+              "formula": "$a^2+b^2-2ab$"
+            },
+            {
+              "title": "变形",
+              "detail": "配方因式分解",
+              "formula": "$(a-b)^2\\ge 0$"
+            },
+            {
+              "title": "定号",
+              "detail": "判断差的符号",
+              "formula": "$a^2+b^2\\ge 2ab$"
+            }
+          ]
+        }
+      },
+      "test": "单测：三步卡片可切换；截图 snapshots/ineq_proof.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-081",
+      "subject": "数学",
+      "subcategory": "平面向量",
+      "title": "向量加法平行四边形/三角形法则",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/vector.html（自定义 vector 元素 createVector）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动两向量起点与终点，平行四边形法则与三角形法则合成向量实时画出",
+      "widget": "new:vector_board",
+      "params": [
+        "u",
+        "v"
+      ],
+      "skill_text": "讲向量加法时挂载；拖分向量看合成向量，联系两种法则一致性。",
+      "example": {
+        "prompt": "用平行四边形法则求两个向量的和向量。",
+        "widget_json": {
+          "title": "向量加法",
+          "vectors": [
+            {
+              "id": "u",
+              "x": 2,
+              "y": 1
+            },
+            {
+              "id": "v",
+              "x": 1,
+              "y": 2
+            }
+          ],
+          "mode": "add",
+          "note": "合成 u+v 由平行四边形对角线给出",
+          "type": "new:vector_board"
+        }
+      },
+      "test": "单测：合成向量坐标=坐标和；截图 snapshots/vec_add.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-082",
+      "subject": "数学",
+      "subcategory": "平面向量",
+      "title": "向量减法拖动",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/arrows.html（箭头 element）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动被减向量与减向量，差向量由同起点指向终点画出",
+      "widget": "new:vector_board",
+      "params": [
+        "u",
+        "v"
+      ],
+      "skill_text": "讲向量减法时挂载；同起点作差向量，对照 u-v=u+(-v)。",
+      "example": {
+        "prompt": "作图求向量 u-v 并说明方向。",
+        "widget_json": {
+          "title": "向量减法",
+          "vectors": [
+            {
+              "id": "u",
+              "x": 2,
+              "y": 1.5
+            },
+            {
+              "id": "v",
+              "x": 1,
+              "y": 0.5
+            }
+          ],
+          "mode": "sub",
+          "note": "同起点，差向量指向被减向量终点",
+          "type": "new:vector_board"
+        }
+      },
+      "test": "单测：差向量坐标=坐标差；截图 snapshots/vec_sub.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-083",
+      "subject": "数学",
+      "subcategory": "平面向量",
+      "title": "数乘向量伸缩",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/transformation.js（transform 位似缩放）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块调实数 λ，向量按 λ 同向/反向伸缩，长度变为 |λ| 倍",
+      "widget": "new:vector_board",
+      "params": [
+        "λ",
+        "u"
+      ],
+      "skill_text": "讲数乘向量时挂载；拖 λ 看伸缩与反向，联系共线条件。",
+      "example": {
+        "prompt": "画 2u 与 -½u，说明方向与长度变化。",
+        "widget_json": {
+          "title": "数乘向量",
+          "vectors": [
+            {
+              "id": "u",
+              "x": 2,
+              "y": 1
+            }
+          ],
+          "lambda": 1,
+          "mode": "scale",
+          "note": "λ>0 同向，λ<0 反向，长度 |λ||u|",
+          "type": "new:vector_board"
+        }
+      },
+      "test": "单测：λ=2 长度加倍；截图 snapshots/vec_scale.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-084",
+      "subject": "数学",
+      "subcategory": "平面向量",
+      "title": "点积随夹角变化",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/vector.html（向量夹角与投影）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动一向量改变夹角 θ，点积 u·v=|u||v|cosθ 读数随夹角正负变化",
+      "widget": "new:vector_board",
+      "params": [
+        "u",
+        "v",
+        "θ"
+      ],
+      "skill_text": "讲数量积时挂载；拖夹角看点积正负与投影关系，直角时点积为 0。",
+      "example": {
+        "prompt": "由两向量夹角求数量积并判断是否垂直。",
+        "widget_json": {
+          "title": "向量点积",
+          "vectors": [
+            {
+              "id": "u",
+              "x": 2,
+              "y": 0
+            },
+            {
+              "id": "v",
+              "x": 1.2,
+              "y": 1
+            }
+          ],
+          "mode": "dot",
+          "note": "点积=|u||v|cosθ，标注夹角 θ",
+          "type": "new:vector_board"
+        }
+      },
+      "test": "单测：垂直时点积为 0；截图 snapshots/vec_dot.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-085",
+      "subject": "数学",
+      "subcategory": "平面向量",
+      "title": "共线/垂直判定",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（parallel / perpendicular 判定）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "拖动两向量，实时判定共线（坐标成比例）或垂直（点积为 0）",
+      "widget": "new:vector_board",
+      "params": [
+        "u",
+        "v"
+      ],
+      "skill_text": "讲向量关系判定时挂载；拖向量看共线/垂直条件读数是否成立。",
+      "example": {
+        "prompt": "判断两向量是共线、垂直还是既不共线也不垂直。",
+        "widget_json": {
+          "title": "共线与垂直",
+          "vectors": [
+            {
+              "id": "u",
+              "x": 2,
+              "y": 1
+            },
+            {
+              "id": "v",
+              "x": 4,
+              "y": 2
+            }
+          ],
+          "mode": "relation",
+          "note": "共线⟺坐标成比例；垂直⟺点积=0",
+          "type": "new:vector_board"
+        }
+      },
+      "test": "单测：(2,1) 与 (4,2) 共线；截图 snapshots/vec_relation.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-086",
+      "subject": "数学",
+      "subcategory": "平面向量",
+      "title": "正交坐标分解",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/line3d_glider.html（正交投影到坐标轴）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "向量向 x/y 轴作正交投影，分解为两个坐标轴分量，分量坐标可读",
+      "widget": "new:vector_board",
+      "params": [
+        "u"
+      ],
+      "skill_text": "讲向量坐标分解时挂载；看向量在两轴上的投影分量与坐标对应。",
+      "example": {
+        "prompt": "把向量 (3,4) 分解为水平分量与竖直分量。",
+        "widget_json": {
+          "title": "正交分解",
+          "vectors": [
+            {
+              "id": "u",
+              "x": 3,
+              "y": 4
+            }
+          ],
+          "mode": "decompose",
+          "note": "虚线为到两轴的投影，分量即坐标",
+          "type": "new:vector_board"
+        }
+      },
+      "test": "单测：分量平方和=模平方；截图 snapshots/vec_decompose.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-087",
+      "subject": "数学",
+      "subcategory": "导数与变化率",
+      "title": "切线斜率随切点移动",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（tangentto 曲线切线元素）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "切点沿曲线拖动，切线同步移动，斜率读数即该点导数",
+      "widget": "geometry",
+      "params": [
+        "P"
+      ],
+      "skill_text": "讲导数几何意义时挂载；拖切点看切线斜率，对照函数在该点导数。",
+      "example": {
+        "prompt": "指出曲线在某点处的切线斜率与导数的关系。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "切线与导数",
+          "points": [
+            {
+              "id": "P",
+              "x": 1,
+              "y": 1,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "P",
+              "T"
+            ]
+          ],
+          "measures": [
+            "coord:P"
+          ],
+          "xrange": [
+            -2,
+            3
+          ],
+          "yrange": [
+            -1,
+            3
+          ]
+        }
+      },
+      "test": "单测：切线随切点更新；截图 snapshots/deriv_tangent.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-088",
+      "subject": "数学",
+      "subcategory": "导数与变化率",
+      "title": "导数符号与单调性联动",
+      "source": {
+        "project": "manim (3Blue1Brown)",
+        "url": "https://github.com/ManimCommunity/manim",
+        "ref": "manim 导数—单调关系动画（在线仓库 MIT）",
+        "license": "MIT（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "上方曲线与下方导函数曲线并排，拖动 x 看 f′ 正负与 f 升降对应",
+      "widget": "function_graph",
+      "params": [
+        "f"
+      ],
+      "skill_text": "讲导数单调性判定时挂载；对照 f′ 正负区间与 f 增减区间。",
+      "example": {
+        "prompt": "由导函数符号判断原函数的单调区间。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "导数符号与单调性",
+          "functions": [
+            {
+              "expr": "x^3-3*x",
+              "label": "f(x)",
+              "color": "#2f6bff"
+            },
+            {
+              "expr": "3*x^2-3",
+              "label": "f′(x)",
+              "color": "#e07a2f"
+            }
+          ],
+          "xrange": [
+            -2.5,
+            2.5
+          ],
+          "yrange": [
+            -4,
+            6
+          ]
+        }
+      },
+      "test": "单测：f′<0 区间 f 递减；截图 snapshots/deriv_monotonic.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-089",
+      "subject": "数学",
+      "subcategory": "导数与变化率",
+      "title": "平均变化率割线逼近切线",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（两点割线随第二点逼近）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "第二点沿曲线逼近第一点，割线逐渐转成切线，平均变化率趋近瞬时变化率",
+      "widget": "geometry",
+      "params": [
+        "P",
+        "Q"
+      ],
+      "skill_text": "讲导数定义铺垫时挂载；缩小小邻域看割线逼近切线，理解极限过程。",
+      "example": {
+        "prompt": "说明割线斜率如何趋近切线斜率。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "割线逼近切线",
+          "points": [
+            {
+              "id": "P",
+              "x": 0,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "Q",
+              "x": 1.5,
+              "y": 1.5,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "P",
+              "Q"
+            ]
+          ],
+          "measures": [
+            "distance:P-Q"
+          ],
+          "xrange": [
+            -2,
+            3
+          ],
+          "yrange": [
+            -1,
+            3
+          ]
+        }
+      },
+      "test": "单测：Q→P 时割线趋切线；截图 snapshots/deriv_secant.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-090",
+      "subject": "数学",
+      "subcategory": "导数与变化率",
+      "title": "极值点与导数变号",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/optimizers.js（梯度下降与极值）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "沿曲线下滑到极小值点，标出导数由负变正的极值点与水平切线",
+      "widget": "function_graph",
+      "params": [
+        "f"
+      ],
+      "skill_text": "讲极值点判定时挂载；看 f′ 在极值点两侧变号，区分极大/极小值。",
+      "example": {
+        "prompt": "找出函数的极值点并判断极大还是极小。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "极值与导数变号",
+          "functions": [
+            {
+              "expr": "x^2-2*x",
+              "label": "f(x)",
+              "color": "#2f6bff"
+            }
+          ],
+          "points": [
+            {
+              "x": 1,
+              "label": "极小值点",
+              "drag": true
+            }
+          ],
+          "lines": [
+            {
+              "y": -1,
+              "label": "水平切线",
+              "color": "#9aa7bd",
+              "dashed": true
+            }
+          ],
+          "xrange": [
+            -1,
+            3
+          ],
+          "yrange": [
+            -1.5,
+            3
+          ]
+        }
+      },
+      "test": "单测：极小值点导数为 0；截图 snapshots/deriv_extremum.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-091",
+      "subject": "数学",
+      "subcategory": "导数与变化率",
+      "title": "二阶导数与凹凸性",
+      "source": {
+        "project": "manim (3Blue1Brown)",
+        "url": "https://github.com/ManimCommunity/manim",
+        "ref": "manim 二阶导与凹凸动画（在线仓库 MIT）",
+        "license": "MIT（在线仓库 LICENSE 已核对）"
+      },
+      "interaction": "叠加 f、f′、f″ 曲线，观察 f″ 正负区间与曲线凹凸、拐点对应",
+      "widget": "function_graph",
+      "params": [
+        "f"
+      ],
+      "skill_text": "讲二阶导与凹凸时挂载；对照 f″ 正负看曲线凹向上/凹向下及拐点。",
+      "example": {
+        "prompt": "由二阶导数符号判断曲线的凹凸区间。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "二阶导与凹凸",
+          "functions": [
+            {
+              "expr": "x^3",
+              "label": "f(x)",
+              "color": "#2f6bff"
+            },
+            {
+              "expr": "6*x",
+              "label": "f″(x)",
+              "color": "#e07a2f"
+            }
+          ],
+          "xrange": [
+            -2,
+            2
+          ],
+          "yrange": [
+            -8,
+            8
+          ]
+        }
+      },
+      "test": "单测：x>0 时 f″>0 凹向上；截图 snapshots/deriv_concavity.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-092",
+      "subject": "数学",
+      "subcategory": "导数与变化率",
+      "title": "导数定义极限演示",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/sin_1_by_x.html（极限过程曲线）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "滑块缩小 Δx，差商 [f(x+Δx)-f(x)]/Δx 趋近导数值，数值表同步更新",
+      "widget": "new:unit_circle",
+      "params": [
+        "x",
+        "dx"
+      ],
+      "skill_text": "讲导数定义时挂载；Δx→0 看差商趋近极限值，理解 f′(x)=lim Δy/Δx。",
+      "example": {
+        "prompt": "用差商极限说明函数在某点可导的含义。",
+        "widget_json": {
+          "title": "导数定义差商",
+          "mode": "difference_quotient",
+          "expr": "x^2",
+          "x": 1,
+          "dx": 0.5,
+          "note": "Δx 减小，差商趋近 2x=2",
+          "type": "new:unit_circle"
+        }
+      },
+      "test": "单测：Δx→0 时差商→2；截图 snapshots/deriv_definition.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-093",
+      "subject": "数学",
+      "subcategory": "导数与变化率",
+      "title": "速度—位移瞬时变化率",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/oscillators.js（振子位置—速度曲线）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "位移曲线与速度曲线并排，某时刻切线斜率即瞬时速度",
+      "widget": "function_graph",
+      "params": [
+        "s(t)"
+      ],
+      "skill_text": "讲导数物理意义时挂载；位移曲线斜率读数即该时刻瞬时速度。",
+      "example": {
+        "prompt": "由 s(t) 曲线指出某时刻速度的正负与大小。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "位移与瞬时速度",
+          "functions": [
+            {
+              "expr": "sin(x)",
+              "label": "位移 s(t)",
+              "color": "#2f6bff"
+            },
+            {
+              "expr": "cos(x)",
+              "label": "速度 v(t)",
+              "color": "#e07a2f"
+            }
+          ],
+          "xrange": [
+            0,
+            6.3
+          ],
+          "yrange": [
+            -1.5,
+            1.5
+          ]
+        }
+      },
+      "test": "单测：位移峰值处速度为 0；截图 snapshots/deriv_velocity.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-094",
+      "subject": "数学",
+      "subcategory": "导数与变化率",
+      "title": "单调区间随参数变化",
+      "source": {
+        "project": "mathplotter (lofcz/mathplotter)",
+        "url": "https://github.com/lofcz/mathplotter",
+        "ref": "mathplotter/plotter.js（参数滑块联动曲线）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "滑块调参数，函数单调区间随极值点位置左右移动，导数符号区间重绘",
+      "widget": "function_slider",
+      "params": [
+        "a"
+      ],
+      "skill_text": "讲含参函数单调区间时挂载；拖参数看极值点移动与单调区间变化。",
+      "example": {
+        "prompt": "讨论 f(x)=x³-ax 的单调区间随 a 的变化。",
+        "widget_json": {
+          "type": "function_slider",
+          "title": "含参单调区间",
+          "expr": "x^3-a*x",
+          "params": [
+            {
+              "name": "a",
+              "min": 0,
+              "max": 4,
+              "step": 0.1,
+              "value": 1
+            }
+          ],
+          "xrange": [
+            -2.5,
+            2.5
+          ],
+          "yrange": [
+            -3,
+            3
+          ]
+        }
+      },
+      "test": "单测：a≤0 时单调递增；截图 snapshots/deriv_param_monotonic.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-095",
+      "subject": "数学",
+      "subcategory": "复数",
+      "title": "复平面点与向量表示",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/julia.js（复平面坐标映射）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "复平面上拖动点 z=a+bi，实部/虚部与对应向量坐标同步显示",
+      "widget": "new:complex_plane",
+      "params": [
+        "z"
+      ],
+      "skill_text": "讲复数几何表示时挂载；拖点看实轴/虚部坐标与向量一一对应。",
+      "example": {
+        "prompt": "在复平面上指出 3-2i 对应的点与向量。",
+        "widget_json": {
+          "title": "复平面表示",
+          "point": {
+            "re": 2,
+            "im": 1
+          },
+          "note": "横轴实轴，纵轴虚轴，点即向量",
+          "type": "new:complex_plane"
+        }
+      },
+      "test": "单测：实部虚部读数正确；截图 snapshots/complex_plane.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-096",
+      "subject": "数学",
+      "subcategory": "复数",
+      "title": "复数乘法的旋转缩放",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/julia.js（复数乘法迭代映射）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "乘以复数 w 后，向量模长乘 |w|、辐角转 arg(w)，动态旋转缩放",
+      "widget": "new:complex_plane",
+      "params": [
+        "w"
+      ],
+      "skill_text": "讲复数乘法几何意义时挂载；乘 w 看向量旋转加伸长，联系模与辐角。",
+      "example": {
+        "prompt": "说明乘以 i 为什么相当于逆时针转 90°。",
+        "widget_json": {
+          "title": "乘法旋转缩放",
+          "point": {
+            "re": 2,
+            "im": 0
+          },
+          "mult": {
+            "re": 0,
+            "im": 1
+          },
+          "note": "模=|z||w|，辐角=arg z+arg w",
+          "type": "new:complex_plane"
+        }
+      },
+      "test": "单测：乘 i 转 90°；截图 snapshots/complex_multiply.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-097",
+      "subject": "数学",
+      "subcategory": "复数",
+      "title": "共轭复数关于实轴对称",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/transformations.html（关于轴反射变换）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "点 z 与其共轭 z̄ 关于实轴对称拖动，实部相同、虚部反号",
+      "widget": "new:complex_plane",
+      "params": [
+        "z"
+      ],
+      "skill_text": "讲共轭复数时挂载；拖点看对称关系，联系 z·z̄=|z|²。",
+      "example": {
+        "prompt": "写出 2+3i 的共轭并在复平面标出。",
+        "widget_json": {
+          "title": "共轭复数",
+          "point": {
+            "re": 1.5,
+            "im": 1.2
+          },
+          "showConjugate": true,
+          "note": "z 与 z̄ 关于实轴对称",
+          "type": "new:complex_plane"
+        }
+      },
+      "test": "单测：共轭虚部反号；截图 snapshots/complex_conjugate.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-098",
+      "subject": "数学",
+      "subcategory": "复数",
+      "title": "模与辐角的几何意义",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/angle.html（极角与线段长度）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "复平面上动点到原点距离为模，与实轴夹角为辐角，读数联动",
+      "widget": "new:complex_plane",
+      "params": [
+        "z"
+      ],
+      "skill_text": "讲复数模与辐角时挂载；拖点读 |z| 与辐角 θ，联系三角形式。",
+      "example": {
+        "prompt": "求复数 1+i 的模与辐角主值。",
+        "widget_json": {
+          "title": "模与辐角",
+          "point": {
+            "re": 1,
+            "im": 1
+          },
+          "note": "|z|=√(a²+b²)，θ 为辐角",
+          "type": "new:complex_plane"
+        }
+      },
+      "test": "单测：|1+i|=√2；截图 snapshots/complex_modulus.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-099",
+      "subject": "数学",
+      "subcategory": "复数",
+      "title": "复数加减的向量法则",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/examples/vector.html（向量加减平行四边形法则）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "两复数对应向量按平行四边形法则加减，合成复数实虚部坐标同步",
+      "widget": "new:complex_plane",
+      "params": [
+        "z1",
+        "z2"
+      ],
+      "skill_text": "讲复数加减几何时挂载；向量平行四边形法则对应实虚部分别相加减。",
+      "example": {
+        "prompt": "用作图求 (2+i)+(1-3i)。",
+        "widget_json": {
+          "title": "复数加减",
+          "points": [
+            {
+              "re": 2,
+              "im": 1
+            },
+            {
+              "re": 1,
+              "im": -3
+            }
+          ],
+          "mode": "add",
+          "note": "加法按向量平行四边形法则",
+          "type": "new:complex_plane"
+        }
+      },
+      "test": "单测：和的实部=实部和；截图 snapshots/complex_add.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-100",
+      "subject": "数学",
+      "subcategory": "复数",
+      "title": "棣莫弗公式乘方几何演示",
+      "source": {
+        "project": "bn-lab-simulations",
+        "url": "https://github.com/4mser/bn-lab-simulations",
+        "ref": "bn-lab-simulations/src/experiments/mandelbrot.js（复数乘方迭代）",
+        "license": "MIT（本机 LICENSE）"
+      },
+      "interaction": "复数逐次乘方，模按 |z|ⁿ 伸缩、辐角按 nθ 旋转，多边形轨迹描出",
+      "widget": "new:complex_plane",
+      "params": [
+        "z",
+        "n"
+      ],
+      "skill_text": "讲棣莫弗公式时挂载；逐次乘方看辐角倍增、模按幂次变化。",
+      "example": {
+        "prompt": "用棣莫弗公式求 (cosθ+i sinθ)ⁿ。",
+        "widget_json": {
+          "title": "棣莫弗乘方",
+          "point": {
+            "re": 0.9,
+            "im": 0.3
+          },
+          "power": 5,
+          "note": "zⁿ 模=|z|ⁿ，辐角=nθ",
+          "type": "new:complex_plane"
+        }
+      },
+      "test": "单测：|z|=1 时轨迹在单位圆；截图 snapshots/complex_de_moivre.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-101",
+      "subject": "数学",
+      "subcategory": "集合与常用逻辑",
+      "title": "韦恩图交集/并集/补集",
+      "source": {
+        "project": "MathInsight（数鉴）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "MathInsight/mathinsight/bank.py（集合运算题库概念）",
+        "license": "CC BY-NC-ND 4.0（本机 LICENSE，NC：只借思路不拷代码）"
+      },
+      "interaction": "两圆韦恩图内分区高亮，开关 A∩B、A∪B、∁ᵤA 各区域",
+      "widget": "new:venn_diagram",
+      "params": [
+        "A",
+        "B"
+      ],
+      "skill_text": "讲集合运算时挂载；分区高亮交集、并集、补集，读图写集合表达式。",
+      "example": {
+        "prompt": "用韦恩图表示 A∩B 与 A∪B。",
+        "widget_json": {
+          "title": "集合运算韦恩图",
+          "sets": [
+            "A",
+            "B"
+          ],
+          "highlight": "intersection",
+          "note": "可切换 intersection/union/complement",
+          "type": "new:venn_diagram"
+        }
+      },
+      "test": "单测：交集为两圆公共区；截图 snapshots/set_venn.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-102",
+      "subject": "数学",
+      "subcategory": "集合与常用逻辑",
+      "title": "集合区间在数轴上表示",
+      "source": {
+        "project": "MathInsight（数鉴）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "MathInsight/mathinsight/bank.py（区间与集合互化概念）",
+        "license": "CC BY-NC-ND 4.0（本机 LICENSE，NC：只借思路不拷代码）"
+      },
+      "interaction": "数轴上高亮集合区间，端点空心/实心对应开/闭区间，可拖动检验元素",
+      "widget": "number_line",
+      "params": [
+        "interval"
+      ],
+      "skill_text": "讲集合区间表示时挂载；数轴读区间端点开闭，互化集合与区间写法。",
+      "example": {
+        "prompt": "把 {x|-1<x≤3} 写成区间并在数轴表示。",
+        "widget_json": {
+          "type": "number_line",
+          "title": "集合区间",
+          "min": -3,
+          "max": 4,
+          "intervals": [
+            [
+              -1,
+              3,
+              true,
+              false
+            ]
+          ],
+          "points": [
+            {
+              "x": 0,
+              "label": "x",
+              "drag": true
+            }
+          ],
+          "note": "左开右闭：(-1,3]"
+        }
+      },
+      "test": "单测：端点开闭与区间一致；截图 snapshots/set_interval.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-103",
+      "subject": "数学",
+      "subcategory": "集合与常用逻辑",
+      "title": "充分/必要条件的范围数轴比较",
+      "source": {
+        "project": "MathInsight（数鉴）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "MathInsight/mathinsight/model.py（条件推出关系建模概念）",
+        "license": "CC BY-NC-ND 4.0（本机 LICENSE，NC：只借思路不拷代码）"
+      },
+      "interaction": "两条范围区间叠在数轴上，小范围推大范围，标注充分/必要/充要",
+      "widget": "number_line",
+      "params": [
+        "P",
+        "Q"
+      ],
+      "skill_text": "讲充要条件时挂载；数轴比范围，小范围是大范围的充分不必要条件。",
+      "example": {
+        "prompt": "判断 x>2 是 x>0 的什么条件。",
+        "widget_json": {
+          "type": "number_line",
+          "title": "充分必要条件",
+          "min": -1,
+          "max": 5,
+          "intervals": [
+            [
+              2,
+              5,
+              true,
+              true
+            ],
+            [
+              0,
+              5,
+              true,
+              true
+            ]
+          ],
+          "points": [
+            {
+              "x": 3,
+              "label": "P",
+              "drag": true
+            }
+          ],
+          "note": "P⊂Q：P 是 Q 的充分不必要条件"
+        }
+      },
+      "test": "单测：小范围包含于大范围；截图 snapshots/set_condition.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-104",
+      "subject": "数学",
+      "subcategory": "集合与常用逻辑",
+      "title": "全称/存在量词否定步骤",
+      "source": {
+        "project": "livebook（活页课本）",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "livebook/DESIGN-数学.md（概念辨析：否定只改结论与量词）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "interaction": "按换量词→否定结论两步卡片展示命题否定过程",
+      "widget": "flowchart",
+      "params": [
+        "steps"
+      ],
+      "skill_text": "讲量词否定时挂载；分步卡片呈现 ∀↔∃ 互换与结论取反。",
+      "example": {
+        "prompt": "写出 ∀x∈R, x²+1>0 的否定。",
+        "widget_json": {
+          "type": "flowchart",
+          "title": "量词命题的否定",
+          "highlight": 0,
+          "steps": [
+            {
+              "title": "换量词",
+              "detail": "全称改存在（反之亦然）",
+              "formula": "$\\forall\\leftrightarrow\\exists$"
+            },
+            {
+              "title": "否结论",
+              "detail": "只否定结论，不改变条件",
+              "formula": "$x^2+1\\le 0$"
+            }
+          ]
+        }
+      },
+      "test": "单测：两步卡片可切换；截图 snapshots/set_quantifier.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-105",
+      "subject": "数学",
+      "subcategory": "集合与常用逻辑",
+      "title": "子集/真子集包含关系图",
+      "source": {
+        "project": "cn-math-taxonomy",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "cn-math-taxonomy/data/（课标知识点包含关系映射）",
+        "license": "CC BY-NC 4.0（本机 LICENSE，NC：只借思路）"
+      },
+      "interaction": "嵌套圆表示集合包含，A⊆B 时小圆落在大圆内，拖动边界判断包含关系",
+      "widget": "new:venn_diagram",
+      "params": [
+        "A",
+        "B"
+      ],
+      "skill_text": "讲子集关系时挂载；嵌套圆看 A⊆B 与真子集区别，联系韦恩图读法。",
+      "example": {
+        "prompt": "判断 A⊆B 与 A=B 的图形差别。",
+        "widget_json": {
+          "title": "子集包含关系",
+          "sets": [
+            "A",
+            "B"
+          ],
+          "mode": "subset",
+          "note": "小圆在大圆内表示 A⊆B",
+          "type": "new:venn_diagram"
+        }
+      },
+      "test": "单测：包含关系随圆位置更新；截图 snapshots/set_subset.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-106",
+      "subject": "数学",
+      "subcategory": "集合与常用逻辑",
+      "title": "集合元素落点拖动检验",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/point.js（Glider 点在区域内拖动）",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "interaction": "元素点在韦恩图各区拖动，实时判定属于哪个集合并读数归属",
+      "widget": "new:venn_diagram",
+      "params": [
+        "element"
+      ],
+      "skill_text": "讲元素与集合归属时挂载；拖元素点看 ∈/∉ 判定，区分元素与集合关系。",
+      "example": {
+        "prompt": "判断元素 1 属于集合 A 还是 B 还是交集。",
+        "widget_json": {
+          "title": "元素落点检验",
+          "sets": [
+            "A",
+            "B"
+          ],
+          "element": {
+            "x": 0.3,
+            "y": 0.2
+          },
+          "note": "拖动元素，实时显示所属集合",
+          "type": "new:venn_diagram"
+        }
+      },
+      "test": "单测：落点归属判定正确；截图 snapshots/set_element.png",
+      "origin": "new_learned"
+    },
+    {
+      "id": "MATH-107",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "【继承】多函数曲线/拖点/渐近线（function_graph）",
+      "source": {
+        "project": "ATA 内置组件（继承）",
+        "url": "本地仓库 AITutorAir/tutor/board.html（离线本地组件）",
+        "ref": "AITutorAir/tutor/board.html createFunctionGraph（ATA 既有内联组件）",
+        "license": "项目自有（本地既有组件，非外部开源）"
+      },
+      "interaction": "已有能力：多函数曲线叠加、曲线上拖点、渐近线、平移缩放复位",
+      "widget": "function_graph",
+      "params": [
+        "functions"
+      ],
+      "skill_text": "继承组件：多条函数曲线对比、拖点读坐标、标注渐近线时直接复用。",
+      "example": {
+        "prompt": "画出两条对比函数并标出渐近线。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "继承：函数图像",
+          "functions": [
+            {
+              "expr": "2^x",
+              "label": "y=2^x",
+              "color": "#2f6bff"
+            }
+          ],
+          "lines": [
+            {
+              "y": 0,
+              "label": "渐近线 y=0"
+            }
+          ],
+          "xrange": [
+            -2,
+            4
+          ],
+          "yrange": [
+            -1,
+            5
+          ]
+        }
+      },
+      "test": "回归：test_board_graph.py 像素断言通过",
+      "origin": "inherited"
+    },
+    {
+      "id": "MATH-108",
+      "subject": "数学",
+      "subcategory": "函数",
+      "title": "【继承】参数滑块联动函数曲线（function_slider）",
+      "source": {
+        "project": "ATA 内置组件（继承）",
+        "url": "本地仓库 AITutorAir/tutor/board.html（离线本地组件）",
+        "ref": "AITutorAir/tutor/board.html createFunctionSlider（ATA 既有内联组件）",
+        "license": "项目自有（本地既有组件，非外部开源）"
+      },
+      "interaction": "已有能力：最多 5 个参数滑块实时驱动单条函数曲线",
+      "widget": "function_slider",
+      "params": [
+        "params"
+      ],
+      "skill_text": "继承组件：单条曲线随参数滑块变化时复用，无需新建滑块组件。",
+      "example": {
+        "prompt": "拖动参数观察曲线变化。",
+        "widget_json": {
+          "type": "function_slider",
+          "title": "继承：参数滑块",
+          "expr": "a*x+b",
+          "params": [
+            {
+              "name": "a",
+              "min": -3,
+              "max": 3,
+              "step": 0.1,
+              "value": 1
+            },
+            {
+              "name": "b",
+              "min": -3,
+              "max": 3,
+              "step": 0.1,
+              "value": 0
+            }
+          ],
+          "xrange": [
+            -4,
+            4
+          ],
+          "yrange": [
+            -4,
+            4
+          ]
+        }
+      },
+      "test": "回归：滑块改变后曲线重绘；截图 snapshots/inh_slider.png",
+      "origin": "inherited"
+    },
+    {
+      "id": "MATH-109",
+      "subject": "数学",
+      "subcategory": "平面几何",
+      "title": "【继承】2D 拖动点/辅助线/测量（geometry）",
+      "source": {
+        "project": "ATA 内置组件（继承）",
+        "url": "本地仓库 AITutorAir/tutor/board.html（离线本地组件）",
+        "ref": "AITutorAir/tutor/board.html createGeometry（ATA 既有内联组件）",
+        "license": "项目自有（本地既有组件，非外部开源）"
+      },
+      "interaction": "已有能力：拖点、连线、中点/辅助线开关、距离/角度/坐标测量",
+      "widget": "geometry",
+      "params": [
+        "points"
+      ],
+      "skill_text": "继承组件：平面图形拖点、辅助线、边长角度测量直接复用。",
+      "example": {
+        "prompt": "拖动三角形顶点并测量边长。",
+        "widget_json": {
+          "type": "geometry",
+          "title": "继承：平面几何",
+          "points": [
+            {
+              "id": "A",
+              "x": -2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "B",
+              "x": 2,
+              "y": 0,
+              "drag": true
+            },
+            {
+              "id": "C",
+              "x": 0,
+              "y": 2,
+              "drag": true
+            }
+          ],
+          "segments": [
+            [
+              "A",
+              "B"
+            ],
+            [
+              "B",
+              "C"
+            ],
+            [
+              "C",
+              "A"
+            ]
+          ],
+          "measures": [
+            "distance:A-B",
+            "angle:B-A-C"
+          ],
+          "xrange": [
+            -3,
+            3
+          ],
+          "yrange": [
+            -2,
+            3
+          ]
+        }
+      },
+      "test": "回归：test_board_geometry 类用例通过",
+      "origin": "inherited"
+    },
+    {
+      "id": "MATH-110",
+      "subject": "数学",
+      "subcategory": "立体几何",
+      "title": "【继承】3D 预设体旋转缩放（geometry3d）",
+      "source": {
+        "project": "ATA 内置组件（继承）",
+        "url": "本地仓库 AITutorAir/tutor/board.html（离线本地组件）",
+        "ref": "AITutorAir/tutor/widgets/geometry3d.js（ATA 既有组件）",
+        "license": "项目自有（本地既有组件，非外部开源）"
+      },
+      "interaction": "已有能力：cube/cuboid/pyramid/tetrahedron/prism/cylinder/cone/sphere 预设，拖拽旋转滚轮缩放",
+      "widget": "geometry3d",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "继承组件：常见立体 3D 观察直接复用预设，仅截面/剖分等特殊情形新增。",
+      "example": {
+        "prompt": "旋转观察正方体结构。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "继承：3D 立体",
+          "preset": "cube",
+          "view": {
+            "yaw": 0.65,
+            "pitch": 0.35,
+            "zoom": 1
+          },
+          "showAxes": true
+        }
+      },
+      "test": "回归：test_board_geometry3d.py 通过",
+      "origin": "inherited"
+    },
+    {
+      "id": "MATH-111",
+      "subject": "数学",
+      "subcategory": "不等式",
+      "title": "【继承】数轴解集/动点检验（number_line）",
+      "source": {
+        "project": "ATA 内置组件（继承）",
+        "url": "本地仓库 AITutorAir/tutor/board.html（离线本地组件）",
+        "ref": "AITutorAir/tutor/board.html createNumberLine（ATA 既有内联组件）",
+        "license": "项目自有（本地既有组件，非外部开源）"
+      },
+      "interaction": "已有能力：区间高亮、端点开闭、动点拖动判定是否落在解集内",
+      "widget": "number_line",
+      "params": [
+        "intervals"
+      ],
+      "skill_text": "继承组件：不等式解集数轴表示与动点检验直接复用。",
+      "example": {
+        "prompt": "在数轴上表示不等式解集并拖动检验。",
+        "widget_json": {
+          "type": "number_line",
+          "title": "继承：数轴解集",
+          "min": -3,
+          "max": 3,
+          "intervals": [
+            [
+              -1,
+              2,
+              false,
+              true
+            ]
+          ],
+          "points": [
+            {
+              "x": 0,
+              "label": "x",
+              "drag": true
+            }
+          ]
+        }
+      },
+      "test": "回归：动点落入/落出解集读数正确",
+      "origin": "inherited"
+    },
+    {
+      "id": "MATH-112",
+      "subject": "数学",
+      "subcategory": "数列",
+      "title": "【继承】分步解题卡片（flowchart）",
+      "source": {
+        "project": "ATA 内置组件（继承）",
+        "url": "本地仓库 AITutorAir/tutor/board.html（离线本地组件）",
+        "ref": "AITutorAir/tutor/board.html createFlowchart（ATA 既有内联组件）",
+        "license": "项目自有（本地既有组件，非外部开源）"
+      },
+      "interaction": "已有能力：最多 6 步卡片，点击切换重点，卡片内可排公式",
+      "widget": "flowchart",
+      "params": [
+        "steps"
+      ],
+      "skill_text": "继承组件：证明/归纳/数据整理等分步流程直接复用步骤卡片。",
+      "example": {
+        "prompt": "分步展示解题过程。",
+        "widget_json": {
+          "type": "flowchart",
+          "title": "继承：步骤卡片",
+          "highlight": 0,
+          "steps": [
+            {
+              "title": "第一步",
+              "detail": "读题条件",
+              "formula": "$a_1=2, d=3$"
+            },
+            {
+              "title": "第二步",
+              "detail": "代入公式",
+              "formula": "$S_n=\\frac{n(a_1+a_n)}{2}$"
+            }
+          ]
+        }
+      },
+      "test": "回归：卡片可点击切换重点",
+      "origin": "inherited"
+    }
+  ]
+}

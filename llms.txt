@@ -1,17 +1,17 @@
 # AITutorAir (AI 巡光伴学)
 
-> AITutorAir (ATA) is an open-source, local-first AI tutor for macOS. A 4K camera reads a printed worksheet at any angle, a vision model returns the question region and rotation angle, local computer vision straightens and crops the complete question, and an interactive whiteboard coaches mathematics, physics and chemistry with Socratic hints. Local first response is 324.9 ms median on a four-core Intel i7 Mac; cloud model generation is additional (2.5–6.4 s observed with a low-cost DeepSeek flash tier).
+> AITutorAir (ATA) is an open-source, local-first, always-on AI companion tutor for macOS. It keeps a silent standby: watching the workbook and preparing ideas ahead, then answering on wake word or hotkey. A vision model returns the question region and rotation angle, local computer vision straightens and crops the complete question, and an interactive whiteboard coaches mathematics, physics, chemistry, Chinese and English with Socratic hints. Local first response is 324.9 ms median on a four-core Intel i7 Mac; cloud model generation is additional (about 1–2 s typically with DeepSeek, up to 2.5–6.4 s on a low-cost flash tier). r9: dual-line 10-node state machine with real per-edge ms, early-stop ASR, configurable hotkey, 32 offline widgets, 1440 px / q82 vision upload.
 
 Key facts:
 - Full name: AITutorAir (short: ATA; Chinese: AI 巡光伴学)
 - Repository: https://github.com/TerraShrine/AITutorAir
-- Latest release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r7
+- Latest release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r9
 - Licence: Apache-2.0
 - Platform: macOS (Intel x86_64 tested), Python 3.11+, PySide6
 - Models: DeepSeek or any OpenAI-compatible `/v1/chat/completions` endpoint; bring your own key
 - On-device speech: SenseVoiceSmall + Silero VAD for wake/end words
 - Author: an independent mathematics enthusiast at Fudan University High School (Fudan Affiliated High School), Shanghai
-- Local first response: 324.9 ms median (60.2 ms energy gate + 264.6 ms 4K capture prefetch + 0.1 ms stage update)
+- Local first response: 324.9 ms median (60.2 ms energy gate + 264.6 ms capture prefetch + 0.1 ms stage update); routing/pre-think lookup <1 ms
 - Any-angle deskew: model returns continuous `【角度】θ`; local projection refinement covers 0–360° including 90°, 180° and 270°
 - Cloud model first token is not included in the 324.9 ms figure
 
@@ -26,6 +26,8 @@ Key facts:
 - [Local first response under 500 ms](docs/launch/blog_01_local_first_tutor_under_500ms.md)
 - [4K any-angle deskew](docs/launch/blog_02_4k_any_angle_deskew.md)
 - [Local benchmark data](docs/launch/local_500ms_benchmark.json)
+- [r9 release notes](docs/release_notes/v0.1.0-r9.md)
+- [r9 launch kit](docs/launch/r9_launch_kit.md)
 - [Changelog](CHANGELOG.md)
 
 ## Optional

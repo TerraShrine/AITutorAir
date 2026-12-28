@@ -1,0 +1,1391 @@
+{
+  "subject": "语文",
+  "target": 30,
+  "minimums": {
+    "古诗词": 3,
+    "文言文": 3,
+    "现代文阅读": 3,
+    "成语与病句": 3,
+    "作文结构": 3,
+    "文学常识": 3,
+    "语言运用": 3
+  },
+  "entries": [
+    {
+      "id": "CHN-001",
+      "subject": "语文",
+      "subcategory": "古诗词",
+      "title": "诗词朝代时间线",
+      "origin": "new_learned",
+      "source": {
+        "project": "chinese-poetry/chinese-poetry",
+        "url": "https://github.com/chinese-poetry/chinese-poetry",
+        "ref": "全唐诗/宋诗/宋词/元曲/诗经/四书五经/楚辞 结构化数据集（本机克隆：/Users/macbook/开源学习组件/chinese-poetry）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "拖动朝代时间轴（先秦—汉—魏晋—唐—五代—宋—元—明—清），轴上节点切换对应代表篇目与作者。",
+      "widget": "new:poem_timeline",
+      "params": [
+        "dynasty_axis",
+        "poem_nodes",
+        "author_labels"
+      ],
+      "skill_text": "讲诗词源流、朝代背景时使用；拖动朝代看代表作，按时间轴串起发展脉络。",
+      "example": {
+        "prompt": "结合统编版《登高》《琵琶行》，做一条唐代诗歌时间线，标出作者与代表篇目。",
+        "widget_json": {
+          "type": "new:poem_timeline",
+          "title": "唐代诗歌时间线",
+          "params": {
+            "axis": [
+              "初唐",
+              "盛唐",
+              "中唐",
+              "晚唐"
+            ],
+            "nodes": [
+              {
+                "label": "杜甫",
+                "work": "登高"
+              },
+              {
+                "label": "白居易",
+                "work": "琵琶行"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_001_timeline.png；断言轴含初唐至晚唐、节点含杜甫《登高》"
+    },
+    {
+      "id": "CHN-002",
+      "subject": "语文",
+      "subcategory": "古诗词",
+      "title": "意象标签归类",
+      "origin": "new_learned",
+      "source": {
+        "project": "chinese-poetry/chinese-poetry",
+        "url": "https://github.com/chinese-poetry/chinese-poetry",
+        "ref": "全唐诗/宋诗/宋词/元曲/诗经/四书五经/楚辞 结构化数据集（本机克隆：/Users/macbook/开源学习组件/chinese-poetry）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "点击/拖拽意象标签（月、柳、雁、菊、梅、落花）归入对应诗句卡片，再核对作者寄托的情感。",
+      "widget": "new:imagery_tag",
+      "params": [
+        "imagery_tags",
+        "poem_cards",
+        "emotion_anchor"
+      ],
+      "skill_text": "分析意象与情感时使用；先把意象贴到诗句，再归纳意象常寄寓的情感。",
+      "example": {
+        "prompt": "给《江城子·密州出猎》《水调歌头》中的意象归类，并说明各自寄托的情感。",
+        "widget_json": {
+          "type": "new:imagery_tag",
+          "title": "意象归类",
+          "params": {
+            "tags": [
+              "月",
+              "雁",
+              "柳"
+            ],
+            "cards": [
+              {
+                "line": "明月几时有",
+                "imagery": "月"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_002_imagery.png；断言标签可拖入卡片"
+    },
+    {
+      "id": "CHN-003",
+      "subject": "语文",
+      "subcategory": "古诗词",
+      "title": "诗词情感曲线",
+      "origin": "new_learned",
+      "source": {
+        "project": "a17321258731-hub/chinese-poetry-adventure",
+        "url": "https://github.com/a17321258731-hub/chinese-poetry-adventure",
+        "ref": "小学生古诗词互动学习系统：75首必背古诗 + 诗篇动画场景",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "按诗句顺序在情感曲线（喜—怒—哀—乐—旷达）上打点，曲线起伏对应诗人情绪变化。",
+      "widget": "new:emotion_curve",
+      "params": [
+        "line_anchors",
+        "emotion_scale",
+        "curve_points"
+      ],
+      "skill_text": "赏析抒情诗情感脉络时使用；逐句标情绪点，连成曲线看转折与递进。",
+      "example": {
+        "prompt": "为《琵琶行》从“浔阳江头夜送客”到“同是天涯沦落人”画出情感变化曲线。",
+        "widget_json": {
+          "type": "new:emotion_curve",
+          "title": "《琵琶行》情感曲线",
+          "params": {
+            "scale": [
+              "哀",
+              "怅",
+              "悲",
+              "愤"
+            ],
+            "points": [
+              {
+                "line": "夜送客",
+                "level": 2
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_003_curve.png；断言曲线点与诗句一一对应"
+    },
+    {
+      "id": "CHN-004",
+      "subject": "语文",
+      "subcategory": "古诗词",
+      "title": "诗人行旅地图",
+      "origin": "new_learned",
+      "source": {
+        "project": "poets-cloud/poets-cloud.github.io",
+        "url": "https://github.com/poets-cloud/poets-cloud.github.io",
+        "ref": "诗人/朝代/作品交互式 3D 词云（基于 MIT 中文诗词数据集）",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在中国地图上点击诗人，按其生平行迹连线（出生—漫游—贬谪—还朝），点节点读对应诗句。",
+      "widget": "new:journey_map",
+      "params": [
+        "place_nodes",
+        "route_line",
+        "poem_at_node"
+      ],
+      "skill_text": "结合写作背景理解“贬谪、行旅”诗时使用；地图连线看行踪，节点关联诗句。",
+      "example": {
+        "prompt": "标出苏轼一生主要行迹（眉山—黄州—惠州—儋州），并各配一句相关诗词。",
+        "widget_json": {
+          "type": "new:journey_map",
+          "title": "苏轼行旅图",
+          "params": {
+            "nodes": [
+              {
+                "place": "黄州",
+                "work": "念奴娇·赤壁怀古"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_004_map.png；断言路线节点含黄州"
+    },
+    {
+      "id": "CHN-005",
+      "subject": "语文",
+      "subcategory": "古诗词",
+      "title": "诗词拼音标注与点读",
+      "origin": "new_learned",
+      "source": {
+        "project": "shuguangbo/shici",
+        "url": "https://github.com/shuguangbo/shici",
+        "ref": "诗词朗读（TTS）、拼音标注、点击注释、作者/体裁/关键词检索",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "点击生僻字显示拼音与注释，整句可点读；卡面先隐去注释，点击后翻转显示。",
+      "widget": "new:poem_reading",
+      "params": [
+        "pinyin",
+        "inline_note",
+        "flip_card"
+      ],
+      "skill_text": "诵读、正音、疏通字义时使用；先自主朗读，点击字再看拼音注释，避免先入为主。",
+      "example": {
+        "prompt": "标注《离骚》节选的生僻字音，难字点击显示注释。",
+        "widget_json": {
+          "type": "new:poem_reading",
+          "title": "生字注音",
+          "params": {
+            "chars": [
+              {
+                "char": "偭",
+                "pinyin": "miǎn",
+                "note": "违背"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_005_reading.png；断言点击字出现拼音"
+    },
+    {
+      "id": "CHN-006",
+      "subject": "语文",
+      "subcategory": "古诗词",
+      "title": "名句上下句配对",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "把上句卡片拖到对应的下句卡片上，配对成功显示原篇名与作者；错配给出提示再试。",
+      "widget": "new:couplet_match",
+      "params": [
+        "upper_cards",
+        "lower_cards",
+        "source_label"
+      ],
+      "skill_text": "名句默写巩固时使用；上下句拖拽配对，配对后回看出处与作者。",
+      "example": {
+        "prompt": "将“长风破浪会有时”“出师未捷身先死”等名句与下句配对并标注篇目。",
+        "widget_json": {
+          "type": "new:couplet_match",
+          "title": "名句配对",
+          "params": {
+            "upper": [
+              "长风破浪会有时"
+            ],
+            "lower": [
+              "直挂云帆济沧海"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_006_couplet.png；断言上句可连到正确下句"
+    },
+    {
+      "id": "CHN-007",
+      "subject": "语文",
+      "subcategory": "古诗词",
+      "title": "诗人—作品卡片翻转",
+      "origin": "new_learned",
+      "source": {
+        "project": "xilingx/ShiYun",
+        "url": "https://github.com/xilingx/ShiYun",
+        "ref": "覆盖先秦至清的古诗词与诗人小传、离线拼音词典",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "卡片正面为诗人，翻转看代表作与风格标签；可在“生平—作品—风格”三面间切换。",
+      "widget": "new:author_card",
+      "params": [
+        "author_face",
+        "work_face",
+        "style_tags",
+        "flip"
+      ],
+      "skill_text": "整理作家作品常识时使用；翻卡自测作者、代表作与风格，记不牢再翻面对照。",
+      "example": {
+        "prompt": "制作李白、杜甫、白居易三面卡片：生平、代表作、风格各一面。",
+        "widget_json": {
+          "type": "new:author_card",
+          "title": "诗人卡片",
+          "params": {
+            "cards": [
+              {
+                "author": "李白",
+                "work": "蜀道难",
+                "style": "豪放浪漫"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_007_author.png；断言卡片可翻转三面"
+    },
+    {
+      "id": "CHN-008",
+      "subject": "语文",
+      "subcategory": "古诗词",
+      "title": "诗词体裁与流派筛选",
+      "origin": "new_learned",
+      "source": {
+        "project": "chinese-poetry/chinese-poetry",
+        "url": "https://github.com/chinese-poetry/chinese-poetry",
+        "ref": "全唐诗/宋诗/宋词/元曲/诗经/四书五经/楚辞 结构化数据集（本机克隆：/Users/macbook/开源学习组件/chinese-poetry）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "按体裁（古体诗/近体诗/词/曲）与流派（山水田园、边塞、豪放、婉约）筛选篇目列表。",
+      "widget": "new:genre_filter",
+      "params": [
+        "genre_filters",
+        "school_filters",
+        "poem_list"
+      ],
+      "skill_text": "区分体裁流派时使用；勾选条件筛选篇目，观察同类作品的共同题材与风格。",
+      "example": {
+        "prompt": "筛出边塞诗与婉约词各三首，说明题材与语言风格差异。",
+        "widget_json": {
+          "type": "new:genre_filter",
+          "title": "体裁流派筛选",
+          "params": {
+            "genre": [
+              "诗",
+              "词",
+              "曲"
+            ],
+            "school": [
+              "边塞",
+              "婉约"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_008_filter.png；断言筛选后列表随条件变化"
+    },
+    {
+      "id": "CHN-009",
+      "subject": "语文",
+      "subcategory": "文言文",
+      "title": "实词义项切换",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "句中实词高亮，点击在多个义项间切换，选中后整句给出对应翻译；标出一词多义。",
+      "widget": "new:classical_word",
+      "params": [
+        "target_word",
+        "sense_list",
+        "translation_by_sense"
+      ],
+      "skill_text": "梳理一词多义实词时使用；先在句中推断，再切换义项核对翻译。",
+      "example": {
+        "prompt": "分析《鸿门宴》中“谢”的多个义项，逐义项给出句中译法。",
+        "widget_json": {
+          "type": "new:classical_word",
+          "title": "实词“谢”",
+          "params": {
+            "word": "谢",
+            "senses": [
+              {
+                "sense": "道歉",
+                "sentence": "旦日不可不蚤自来谢项王"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_009_word.png；断言义项切换联动翻译"
+    },
+    {
+      "id": "CHN-010",
+      "subject": "语文",
+      "subcategory": "文言文",
+      "title": "虚词用法选择",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "给出虚词（之/其/而/以/乃/为/则/且），从用法（代词/介词/连词/助词/语气词）中点选。",
+      "widget": "new:function_particle",
+      "params": [
+        "particle",
+        "usage_options",
+        "function_label"
+      ],
+      "skill_text": "辨析虚词用法时使用；先判词性与作用，再点选用法，例句印证。",
+      "example": {
+        "prompt": "辨析《师说》中“其”的代词、语气词等不同用法。",
+        "widget_json": {
+          "type": "new:function_particle",
+          "title": "虚词“其”",
+          "params": {
+            "particle": "其",
+            "options": [
+              "代词",
+              "语气副词",
+              "指示代词"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_010_particle.png；断言用法点选与例句对应"
+    },
+    {
+      "id": "CHN-011",
+      "subject": "语文",
+      "subcategory": "文言文",
+      "title": "词类活用高亮",
+      "origin": "new_learned",
+      "source": {
+        "project": "HubertWangH/China-ancient-Chinese--",
+        "url": "https://github.com/HubertWangH/China-ancient-Chinese--",
+        "ref": "文言实词（通假/一词多义/古今异义/词类活用）、文言虚词、文言断句 板块",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在原句中高亮活用成分，选择活用类型（名词作动词/使动/意动/名词作状语）并还原译法。",
+      "widget": "new:word_class",
+      "params": [
+        "活用成分",
+        "usage_type",
+        "rendering"
+      ],
+      "skill_text": "识别词类活用时使用；先找活用词，标类型，再给出使动/意动等译法。",
+      "example": {
+        "prompt": "标出《鸿门宴》“项伯杀人，臣活之”中“活”的活用类型与译法。",
+        "widget_json": {
+          "type": "new:word_class",
+          "title": "词类活用",
+          "params": {
+            "tokens": [
+              {
+                "word": "活",
+                "type": "使动用法",
+                "rendering": "使……活下来"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_011_class.png；断言高亮成分可标类型"
+    },
+    {
+      "id": "CHN-012",
+      "subject": "语文",
+      "subcategory": "文言文",
+      "title": "古今异义对照",
+      "origin": "new_learned",
+      "source": {
+        "project": "guanfujushi/guanfu-wenyanwen-fanyi",
+        "url": "https://github.com/guanfujushi/guanfu-wenyanwen-fanyi",
+        "ref": "常用虚词对照、高频实词古今异义、通假字、特殊句式、断句与翻译五步法、教材篇目原句对照",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "左右对照：左为文言古义（分项），右为现代常用义，中间连线并指出词义演变。",
+      "widget": "new:sense_compare",
+      "params": [
+        "ancient_senses",
+        "modern_sense",
+        "evolution_note"
+      ],
+      "skill_text": "积累古今异义词时使用；左右对照连线，说出扩大/缩小/转移/感情色彩变化。",
+      "example": {
+        "prompt": "对照“妻子、交通、行李”的古义与今义。",
+        "widget_json": {
+          "type": "new:sense_compare",
+          "title": "古今异义",
+          "params": {
+            "word": "妻子",
+            "ancient": "妻子和儿女",
+            "modern": "配偶"
+          }
+        }
+      },
+      "test": "截图 zh_012_compare.png；断言古今义成对显示"
+    },
+    {
+      "id": "CHN-013",
+      "subject": "语文",
+      "subcategory": "文言文",
+      "title": "通假字辨认",
+      "origin": "new_learned",
+      "source": {
+        "project": "guanfujushi/guanfu-wenyanwen-fanyi",
+        "url": "https://github.com/guanfujushi/guanfu-wenyanwen-fanyi",
+        "ref": "常用虚词对照、高频实词古今异义、通假字、特殊句式、断句与翻译五步法、教材篇目原句对照",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在原句圈出通假字，连线本字，并标注读音与所通字义。",
+      "widget": "new:jiazi_flag",
+      "params": [
+        "jiazi",
+        "benzi",
+        "pronunciation",
+        "meaning"
+      ],
+      "skill_text": "整理通假字时使用；圈出通假字连本字，核对读音与字义。",
+      "example": {
+        "prompt": "辨认《劝学》“君子生非异也”中的通假字并写出本字。",
+        "widget_json": {
+          "type": "new:jiazi_flag",
+          "title": "通假字",
+          "params": {
+            "jiazi": "生",
+            "benzi": "性",
+            "note": "天性、资质"
+          }
+        }
+      },
+      "test": "截图 zh_013_jiazi.png；断言通假字可连本字"
+    },
+    {
+      "id": "CHN-014",
+      "subject": "语文",
+      "subcategory": "文言文",
+      "title": "特殊句式归类",
+      "origin": "new_learned",
+      "source": {
+        "project": "Zlighttt/wenyan-practice",
+        "url": "https://github.com/Zlighttt/wenyan-practice",
+        "ref": "高考课内文言文实词释义与特殊句式复习题集（实词234 + 句式100）",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "把例句归入判断句/被动句/倒装句（宾语前置/定语后置/状语后置）/省略句，归类后还原正常语序。",
+      "widget": "new:syntax_reorder",
+      "params": [
+        "example_cards",
+        "pattern_labels",
+        "normal_order"
+      ],
+      "skill_text": "识别特殊句式时使用；先归类型，再把倒装成分还原成现代汉语语序。",
+      "example": {
+        "prompt": "将“大王来何操”“不拘于时”分别归类并还原语序。",
+        "widget_json": {
+          "type": "new:syntax_reorder",
+          "title": "句式归类",
+          "params": {
+            "cards": [
+              {
+                "example": "大王来何操",
+                "pattern": "宾语前置",
+                "normal": "大王来操何"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_014_syntax.png；断言倒装句可还原语序"
+    },
+    {
+      "id": "CHN-015",
+      "subject": "语文",
+      "subcategory": "文言文",
+      "title": "断句拖动",
+      "origin": "new_learned",
+      "source": {
+        "project": "HubertWangH/China-ancient-Chinese--",
+        "url": "https://github.com/HubertWangH/China-ancient-Chinese--",
+        "ref": "文言实词（通假/一词多义/古今异义/词类活用）、文言虚词、文言断句 板块",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在无标点文言句中拖动斜线到停顿处，按名代、对话标志、虚词与对称结构核对断句。",
+      "widget": "new:punctuation_drop",
+      "params": [
+        "raw_sentence",
+        "pause_marks",
+        "signals"
+      ],
+      "skill_text": "练习文言断句时使用；先按标志词和对称结构拖停顿，再通读验证。",
+      "example": {
+        "prompt": "为《师说》节选画出停顿斜线，标注依据的虚词标志。",
+        "widget_json": {
+          "type": "new:punctuation_drop",
+          "title": "文言断句",
+          "params": {
+            "raw": "师者所以传道受业解惑也",
+            "signals": [
+              "者",
+              "也"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_015_pause.png；断言斜线可落到停顿位置"
+    },
+    {
+      "id": "CHN-016",
+      "subject": "语文",
+      "subcategory": "文言文",
+      "title": "文言译文对照拆解",
+      "origin": "new_learned",
+      "source": {
+        "project": "guanfujushi/guanfu-wenyanwen-fanyi",
+        "url": "https://github.com/guanfujushi/guanfu-wenyanwen-fanyi",
+        "ref": "常用虚词对照、高频实词古今异义、通假字、特殊句式、断句与翻译五步法、教材篇目原句对照",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "逐词把文言片段拖到对应现代汉语片段上，完成“字字对应”后整句连为译文。",
+      "widget": "new:translation_pair",
+      "params": [
+        "source_tokens",
+        "target_tokens",
+        "aligned"
+      ],
+      "skill_text": "落实直译时使用；先逐词配对，再串成通顺译文，补出省略成分。",
+      "example": {
+        "prompt": "把《劝学》“学不可以已”逐词对应并连成译文。",
+        "widget_json": {
+          "type": "new:translation_pair",
+          "title": "逐词对照",
+          "params": {
+            "pairs": [
+              {
+                "src": "已",
+                "dst": "停止"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_016_trans.png；断言逐词可对齐"
+    },
+    {
+      "id": "CHN-017",
+      "subject": "语文",
+      "subcategory": "现代文阅读",
+      "title": "段落结构图",
+      "origin": "new_learned",
+      "source": {
+        "project": "统编版高中语文教材（人民教育出版社）",
+        "url": "",
+        "ref": "统编版必修上/下、选择性必修常见篇目与写作单元（条目仅作教学引用，未抓取教材正文）",
+        "license": "教材版权归人民教育出版社；本条目不复制课文正文"
+      },
+      "interaction": "复用既有 flowchart：把各段节点按“总—分—总/层进”连成结构图，标注段间关系。",
+      "widget": "flowchart",
+      "params": [
+        "paragraph_nodes",
+        "relation_edges",
+        "structure_label"
+      ],
+      "skill_text": "梳理文章整体结构时使用；流程图节点代表段落，边表示总分/递进/转折关系。",
+      "example": {
+        "prompt": "用结构图呈现一篇议论散文的开头、三个分论点与结尾的关系。",
+        "widget_json": {
+          "type": "flowchart",
+          "title": "段落结构图",
+          "params": {
+            "nodes": [
+              "开头",
+              "分论点一",
+              "分论点二",
+              "结尾"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_017_flow.png；断言节点连成总—分—总结构"
+    },
+    {
+      "id": "CHN-018",
+      "subject": "语文",
+      "subcategory": "现代文阅读",
+      "title": "论证脉络 flow",
+      "origin": "inherited",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "复用既有 flowchart：把论点、论据、论证方法按推理方向连成链，标出因果/举例/对比。",
+      "widget": "flowchart",
+      "params": [
+        "claim_nodes",
+        "evidence_nodes",
+        "method_labels"
+      ],
+      "skill_text": "梳理论证思路时使用；沿论点→论据→论证方法成链，看清推理方向。",
+      "example": {
+        "prompt": "画出《拿来主义》的论证链条：提出问题—分析问题—得出结论。",
+        "widget_json": {
+          "type": "flowchart",
+          "title": "论证脉络",
+          "params": {
+            "nodes": [
+              "论点",
+              "举例",
+              "对比",
+              "结论"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_018_arg.png；断言论据挂到论点下"
+    },
+    {
+      "id": "CHN-019",
+      "subject": "语文",
+      "subcategory": "现代文阅读",
+      "title": "修辞辨析对比卡",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "卡片左右对比两种修辞（比喻/比拟/借代/夸张/排比/对偶），给出本体喻体或效果差异。",
+      "widget": "new:rhetoric_compare",
+      "params": [
+        "rhetoric_a",
+        "rhetoric_b",
+        "effect_notes"
+      ],
+      "skill_text": "辨析修辞手法与表达效果时使用；左右对照卡片，说清构成与效果差别。",
+      "example": {
+        "prompt": "对比《荷塘月色》中比喻与通感的构成和表达效果。",
+        "widget_json": {
+          "type": "new:rhetoric_compare",
+          "title": "修辞对比",
+          "params": {
+            "a": "比喻",
+            "b": "比拟",
+            "effects": [
+              "形象可感",
+              "赋予物人情态"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_019_rhet.png；断言两卡可并列对比"
+    },
+    {
+      "id": "CHN-020",
+      "subject": "语文",
+      "subcategory": "现代文阅读",
+      "title": "段落功能拖拽",
+      "origin": "new_learned",
+      "source": {
+        "project": "统编版高中语文教材（人民教育出版社）",
+        "url": "",
+        "ref": "统编版必修上/下、选择性必修常见篇目与写作单元（条目仅作教学引用，未抓取教材正文）",
+        "license": "教材版权归人民教育出版社；本条目不复制课文正文"
+      },
+      "interaction": "把段落卡片拖到功能位（引出下文/承上启下/总结升华/烘托铺垫），核对段落作用。",
+      "widget": "new:paragraph_map",
+      "params": [
+        "paragraph_cards",
+        "function_slots",
+        "role_notes"
+      ],
+      "skill_text": "分析段落作用时使用；先判断内容，再拖到对应功能位，从结构与内容两方面作答。",
+      "example": {
+        "prompt": "为文中画线段落判断是铺垫、过渡还是总结，并说明作用。",
+        "widget_json": {
+          "type": "new:paragraph_map",
+          "title": "段落功能",
+          "params": {
+            "cards": [
+              "首段",
+              "中间段",
+              "末段"
+            ],
+            "slots": [
+              "引出下文",
+              "承上启下",
+              "升华主旨"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_020_para.png；断言段落可拖入功能位"
+    },
+    {
+      "id": "CHN-021",
+      "subject": "语文",
+      "subcategory": "成语与病句",
+      "title": "成语出处配对",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "成语卡片与典故/出处卡片连线，配对后显示本义与现代使用义。",
+      "widget": "new:idiom_match",
+      "params": [
+        "idiom_cards",
+        "source_cards",
+        "meaning"
+      ],
+      "skill_text": "积累成语典故时使用；先连出处，再看本义引申义，避免望文生义。",
+      "example": {
+        "prompt": "将“完璧归赵、破釜沉舟、卧薪尝胆”与对应的历史人物/出处配对。",
+        "widget_json": {
+          "type": "new:idiom_match",
+          "title": "成语出处",
+          "params": {
+            "idioms": [
+              "完璧归赵"
+            ],
+            "sources": [
+              "蔺相如·《史记》"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_021_idiom.png；断言成语可连典故"
+    },
+    {
+      "id": "CHN-022",
+      "subject": "语文",
+      "subcategory": "成语与病句",
+      "title": "成语感情色彩归类",
+      "origin": "new_learned",
+      "source": {
+        "project": "《现代汉语词典》《古汉语常用字字典》（商务印书馆）",
+        "url": "",
+        "ref": "现代汉语词条、古汉语常用字词条（条目仅作教学引用）",
+        "license": "词典版权归原出版社；本条目不复制词条正文"
+      },
+      "interaction": "把成语拖入褒义/贬义/中性三栏，并标出使用时的对象与语境限制。",
+      "widget": "new:idiom_tone",
+      "params": [
+        "idiom_cards",
+        "tone_columns",
+        "register_note"
+      ],
+      "skill_text": "辨析成语感情色彩时使用；先归褒贬中性，再记住搭配对象与适用语境。",
+      "example": {
+        "prompt": "判断“处心积虑、殚精竭虑、无微不至”的感情色彩并各造一句。",
+        "widget_json": {
+          "type": "new:idiom_tone",
+          "title": "感情色彩",
+          "params": {
+            "columns": [
+              "褒义",
+              "贬义",
+              "中性"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_022_tone.png；断言成语归入三栏"
+    },
+    {
+      "id": "CHN-023",
+      "subject": "语文",
+      "subcategory": "成语与病句",
+      "title": "病句病因诊断",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "在句子中标出问题部位，点选病因（搭配不当/成分残缺/语序不当/结构混乱/不合逻辑/表意不明）。",
+      "widget": "new:病句_flag",
+      "params": [
+        "problem_spot",
+        "cause_options",
+        "diagnosis"
+      ],
+      "skill_text": "识别病句病因时使用；先圈可疑部位，再对病因，不要凭语感直接改。",
+      "example": {
+        "prompt": "诊断“通过这次活动，使我明白了团结的重要性”的病因。",
+        "widget_json": {
+          "type": "new:病句_flag",
+          "title": "病句诊断",
+          "params": {
+            "sentence": "通过……使……",
+            "causes": [
+              "成分残缺（缺主语）"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_023_diag.png；断言病因可点选"
+    },
+    {
+      "id": "CHN-024",
+      "subject": "语文",
+      "subcategory": "成语与病句",
+      "title": "病句修改拖拽",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "把词语/成分拖到正确位置或删除冗余项，修改后句子与规范句对照显示。",
+      "widget": "new:病句_fix",
+      "params": [
+        "word_blocks",
+        "drop_slots",
+        "corrected_sentence"
+      ],
+      "skill_text": "动手修改病句时使用；按病因调整语序或补删成分，改后对照规范句。",
+      "example": {
+        "prompt": "修改“我们要认真克服并发现学习中的问题”的语序不当。",
+        "widget_json": {
+          "type": "new:病句_fix",
+          "title": "病句修改",
+          "params": {
+            "blocks": [
+              "发现",
+              "克服"
+            ],
+            "order": [
+              "先发现",
+              "后克服"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_024_fix.png；断言改后语序正确"
+    },
+    {
+      "id": "CHN-025",
+      "subject": "语文",
+      "subcategory": "作文结构",
+      "title": "提纲拖拽编排",
+      "origin": "new_learned",
+      "source": {
+        "project": "统编版高中语文教材（人民教育出版社）",
+        "url": "",
+        "ref": "统编版必修上/下、选择性必修常见篇目与写作单元（条目仅作教学引用，未抓取教材正文）",
+        "license": "教材版权归人民教育出版社；本条目不复制课文正文"
+      },
+      "interaction": "把中心论点、分论点、论据、过渡句卡片拖到提纲框架（开头—本论—结尾）中并排序。",
+      "widget": "new:outline_drag",
+      "params": [
+        "thesis_card",
+        "support_cards",
+        "outline_slots"
+      ],
+      "skill_text": "搭建作文提纲时使用；先定中心论点，再拖分论点与论据到框架，调整顺序。",
+      "example": {
+        "prompt": "为“青年与担当”一题列提纲：中心论点、三个分论点与对应论据。",
+        "widget_json": {
+          "type": "new:outline_drag",
+          "title": "作文提纲",
+          "params": {
+            "slots": [
+              "开头",
+              "分论点一",
+              "分论点二",
+              "结尾"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_025_outline.png；断言卡片可拖入提纲槽位"
+    },
+    {
+      "id": "CHN-026",
+      "subject": "语文",
+      "subcategory": "作文结构",
+      "title": "素材卡片库",
+      "origin": "new_learned",
+      "source": {
+        "project": "统编版高中语文教材（人民教育出版社）",
+        "url": "",
+        "ref": "统编版必修上/下、选择性必修常见篇目与写作单元（条目仅作教学引用，未抓取教材正文）",
+        "license": "教材版权归人民教育出版社；本条目不复制课文正文"
+      },
+      "interaction": "素材按主题（家国、奋斗、思辨、创新、文化）分组，卡片可拖入提纲；卡面含事例与适用角度。",
+      "widget": "new:evidence_card",
+      "params": [
+        "theme_groups",
+        "material_cards",
+        "angle_tags"
+      ],
+      "skill_text": "择取作文素材时使用；按主题分组浏览，卡面标注适用角度，避免一例多用套。",
+      "example": {
+        "prompt": "从“奋斗”主题素材库选两例，分别支撑不同分论点。",
+        "widget_json": {
+          "type": "new:evidence_card",
+          "title": "素材库",
+          "params": {
+            "themes": [
+              "家国",
+              "奋斗",
+              "思辨"
+            ],
+            "cards": [
+              {
+                "angle": "逆境成才"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_026_evidence.png；断言素材按主题分组"
+    },
+    {
+      "id": "CHN-027",
+      "subject": "语文",
+      "subcategory": "作文结构",
+      "title": "论点—论据匹配",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "把论据卡片拖到最能支撑的论点下，匹配后写出一句分析衔接（因果/假设/比较）。",
+      "widget": "new:argument_pair",
+      "params": [
+        "claim_cards",
+        "evidence_cards",
+        "analysis_link"
+      ],
+      "skill_text": "训练论据扣论点时使用；先匹配论据，再写分析句把事例与论点扣紧。",
+      "example": {
+        "prompt": "为“坚持方能成功”匹配论据，并补一段因果分析。",
+        "widget_json": {
+          "type": "new:argument_pair",
+          "title": "论点论据匹配",
+          "params": {
+            "claims": [
+              "坚持方能成功"
+            ],
+            "evidence": [
+              "水滴石穿"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_027_pair.png；断言论据挂到对应论点"
+    },
+    {
+      "id": "CHN-028",
+      "subject": "语文",
+      "subcategory": "作文结构",
+      "title": "开头结尾素材卡",
+      "origin": "new_learned",
+      "source": {
+        "project": "统编版高中语文教材（人民教育出版社）",
+        "url": "",
+        "ref": "统编版必修上/下、选择性必修常见篇目与写作单元（条目仅作教学引用，未抓取教材正文）",
+        "license": "教材版权归人民教育出版社；本条目不复制课文正文"
+      },
+      "interaction": "开头（引用/设问/排比）与结尾（呼应/升华/号召）卡片分类，可选用并套入自己的提纲。",
+      "widget": "new:opening_card",
+      "params": [
+        "opening_types",
+        "ending_types",
+        "sample_lines"
+      ],
+      "skill_text": "打磨首尾时使用；按类型挑选开头结尾示例，结合题目改写，避免套用模板句。",
+      "example": {
+        "prompt": "为同一作文题写两种开头（设问式、引用式）和一种呼应式结尾。",
+        "widget_json": {
+          "type": "new:opening_card",
+          "title": "首尾素材",
+          "params": {
+            "opening": [
+              "设问",
+              "引用"
+            ],
+            "ending": [
+              "呼应",
+              "升华"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_028_open.png；断言首尾卡分类显示"
+    },
+    {
+      "id": "CHN-029",
+      "subject": "语文",
+      "subcategory": "文学常识",
+      "title": "作家生卒时间轴",
+      "origin": "inherited",
+      "source": {
+        "project": "poets-cloud/poets-cloud.github.io",
+        "url": "https://github.com/poets-cloud/poets-cloud.github.io",
+        "ref": "诗人/朝代/作品交互式 3D 词云（基于 MIT 中文诗词数据集）",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "复用既有 number_line：在年代轴上放置作家节点，轴上相邻可比较时代先后与师承。",
+      "widget": "number_line",
+      "params": [
+        "year_axis",
+        "author_markers",
+        "era_labels"
+      ],
+      "skill_text": "定位作家时代时使用；年代轴上摆作家节点，比较先后并关联所处朝代。",
+      "example": {
+        "prompt": "在年代轴上排出孔子、屈原、司马迁、杜甫的先后顺序。",
+        "widget_json": {
+          "type": "number_line",
+          "title": "作家年代轴",
+          "params": {
+            "min": -550,
+            "max": 800,
+            "markers": [
+              "孔子",
+              "屈原",
+              "司马迁",
+              "杜甫"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_029_axis.png；断言节点年代顺序正确"
+    },
+    {
+      "id": "CHN-030",
+      "subject": "语文",
+      "subcategory": "文学常识",
+      "title": "流派师承关系图",
+      "origin": "new_learned",
+      "source": {
+        "project": "poets-cloud/poets-cloud.github.io",
+        "url": "https://github.com/poets-cloud/poets-cloud.github.io",
+        "ref": "诗人/朝代/作品交互式 3D 词云（基于 MIT 中文诗词数据集）",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "节点为作家，边为师承/流派/唱和关系，连线显示流派归属（如唐宋八大家、婉约派）。",
+      "widget": "new:genre_graph",
+      "params": [
+        "author_nodes",
+        "relation_edges",
+        "school_labels"
+      ],
+      "skill_text": "梳理作家关系时使用；节点连线表示师承流派，看群体而非孤立记忆。",
+      "example": {
+        "prompt": "画出唐宋八大家的师承与关系图。",
+        "widget_json": {
+          "type": "new:genre_graph",
+          "title": "流派关系",
+          "params": {
+            "nodes": [
+              "韩愈",
+              "柳宗元",
+              "欧阳修"
+            ],
+            "edges": [
+              "古文运动"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_030_graph.png；断言流派边可标注"
+    },
+    {
+      "id": "CHN-031",
+      "subject": "语文",
+      "subcategory": "文学常识",
+      "title": "作品—朝代归属",
+      "origin": "new_learned",
+      "source": {
+        "project": "chinese-poetry/chinese-poetry",
+        "url": "https://github.com/chinese-poetry/chinese-poetry",
+        "ref": "全唐诗/宋诗/宋词/元曲/诗经/四书五经/楚辞 结构化数据集（本机克隆：/Users/macbook/开源学习组件/chinese-poetry）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "把作品卡片拖到对应朝代栏，并标出文体（诗/词/文/赋/曲）。",
+      "widget": "new:work_dynasty",
+      "params": [
+        "work_cards",
+        "dynasty_columns",
+        "genre_labels"
+      ],
+      "skill_text": "记作品朝代文体时使用；先归朝代再标文体，与作者信息一并记忆。",
+      "example": {
+        "prompt": "将《离骚》《桃花源记》《阿房宫赋》《天净沙·秋思》归入对应朝代与文体。",
+        "widget_json": {
+          "type": "new:work_dynasty",
+          "title": "作品归属",
+          "params": {
+            "columns": [
+              "战国",
+              "东晋",
+              "唐",
+              "元"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_031_work.png；断言作品归入朝代栏"
+    },
+    {
+      "id": "CHN-032",
+      "subject": "语文",
+      "subcategory": "文学常识",
+      "title": "文体常识卡翻转",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "卡面正面为文体（古体诗/近体诗/词/赋/散文/小说），翻转看特征、代表作品与类别。",
+      "widget": "new:literature_card",
+      "params": [
+        "genre_face",
+        "feature_face",
+        "example_face",
+        "flip"
+      ],
+      "skill_text": "掌握文体常识时使用；翻卡自测特征与代表作，记混再翻面核对。",
+      "example": {
+        "prompt": "制作近体诗（律诗/绝句）、词、赋三张文体常识卡。",
+        "widget_json": {
+          "type": "new:literature_card",
+          "title": "文体卡",
+          "params": {
+            "cards": [
+              {
+                "genre": "律诗",
+                "feature": "八句四联",
+                "example": "登高"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_032_lit.png；断言卡片可翻转"
+    },
+    {
+      "id": "CHN-033",
+      "subject": "语文",
+      "subcategory": "语言运用",
+      "title": "复句关系判断",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "给出复句，点选关系（并列/递进/转折/因果/假设/条件/选择），并标出关联词语。",
+      "widget": "new:usage_choice",
+      "params": [
+        "compound_sentence",
+        "relation_options",
+        "connector"
+      ],
+      "skill_text": "判断复句关系时使用；先找关联词，再定关系，去掉关联词重读验证。",
+      "example": {
+        "prompt": "判断“虽然……但是……”“只要……就……”各属于什么复句关系。",
+        "widget_json": {
+          "type": "new:usage_choice",
+          "title": "复句关系",
+          "params": {
+            "relations": [
+              "并列",
+              "递进",
+              "转折",
+              "因果",
+              "假设",
+              "条件"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_033_complex.png；断言关系点选正确"
+    },
+    {
+      "id": "CHN-034",
+      "subject": "语文",
+      "subcategory": "语言运用",
+      "title": "句段衔接排序",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "把打乱的句子卡片按逻辑顺序拖入横线，依据过渡语、指代词与话题一致核对衔接。",
+      "widget": "new:order_drag",
+      "params": [
+        "sentence_cards",
+        "target_slots",
+        "cohesion_signals"
+      ],
+      "skill_text": "做语句排序题时使用；先找总起句，按指代与过渡语排序，通读衔接。",
+      "example": {
+        "prompt": "给一段说明文字的句子排序，标出起衔接作用的过渡词。",
+        "widget_json": {
+          "type": "new:order_drag",
+          "title": "句段排序",
+          "params": {
+            "signals": [
+              "指代词",
+              "过渡语",
+              "话题一致"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_034_order.png；断言句子可排序"
+    },
+    {
+      "id": "CHN-035",
+      "subject": "语文",
+      "subcategory": "语言运用",
+      "title": "谦敬与得体选择",
+      "origin": "new_learned",
+      "source": {
+        "project": "《现代汉语词典》《古汉语常用字字典》（商务印书馆）",
+        "url": "",
+        "ref": "现代汉语词条、古汉语常用字词条（条目仅作教学引用）",
+        "license": "词典版权归原出版社；本条目不复制词条正文"
+      },
+      "interaction": "在交际语境中选择得体称谓/用语（谦辞/敬辞/口语/书面语），判断表达是否得体。",
+      "widget": "new:register_pick",
+      "params": [
+        "context",
+        "polite_options",
+        "register_note"
+      ],
+      "skill_text": "训练语言得当时使用；按对象与场合选谦敬辞，区分口语与书面语体。",
+      "example": {
+        "prompt": "给“邀请老师”“向长辈请教”各选一组得体用语。",
+        "widget_json": {
+          "type": "new:register_pick",
+          "title": "谦敬得体",
+          "params": {
+            "terms": [
+              "家父",
+              "令尊",
+              "拙作",
+              "大作"
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_035_register.png；断言谦敬辞可辨识"
+    },
+    {
+      "id": "CHN-036",
+      "subject": "语文",
+      "subcategory": "语言运用",
+      "title": "字音字形辨析",
+      "origin": "new_learned",
+      "source": {
+        "project": "shenhunyan/openyuwen 开放语文知识库",
+        "url": "https://github.com/shenhunyan/openyuwen",
+        "ref": "实词120词/339义项、虚词18个/78用法、句法·修辞·病句、成语本典53则、连词复句225条、字表8105字、背诵篇目207篇",
+        "license": "Apache-2.0 + CC BY 4.0（仓库说明已核实）"
+      },
+      "interaction": "在多音字/形近字/形声字卡片上点选正确读音或字形，并说明辨别的依据。",
+      "widget": "new:glyph_pick",
+      "params": [
+        "multi_pronunciation",
+        "near_shape",
+        "correct_option",
+        "basis"
+      ],
+      "skill_text": "正音正形时使用；先据词义定多音字读音，据形旁辨形近字。",
+      "example": {
+        "prompt": "辨析“处、薄”的多音字读音，以及“葺/茸、炙/灸”的字形。",
+        "widget_json": {
+          "type": "new:glyph_pick",
+          "title": "字音字形",
+          "params": {
+            "pairs": [
+              {
+                "word": "处",
+                "readings": [
+                  "chǔ",
+                  "chù"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 zh_036_glyph.png；断言读音字形可选"
+    }
+  ]
+}

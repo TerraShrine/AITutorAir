@@ -14,6 +14,29 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
 <script src="widgets/circuit.js"></script>
 <script src="widgets/chemistry_lab.js"></script>
 <script src="widgets/periodic_table.js"></script>
+<script src="widgets/unit_circle.js"></script>
+<script src="widgets/sequence_board.js"></script>
+<script src="widgets/dist_histogram.js"></script>
+<script src="widgets/scatter_regression.js"></script>
+<script src="widgets/vector_board.js"></script>
+<script src="widgets/complex_plane.js"></script>
+<script src="widgets/feasible_region.js"></script>
+<script src="widgets/venn_diagram.js"></script>
+<script src="widgets/mechanics_slope.js"></script>
+<script src="widgets/projectile.js"></script>
+<script src="widgets/optics_ray.js"></script>
+<script src="widgets/wave.js"></script>
+<script src="widgets/collision.js"></script>
+<script src="widgets/atom_structure.js"></script>
+<script src="widgets/equilibrium.js"></script>
+<script src="widgets/electrochem.js"></script>
+<script src="widgets/titration_curve.js"></script>
+<script src="widgets/poetry_timeline.js"></script>
+<script src="widgets/classical_word.js"></script>
+<script src="widgets/literary_tags.js"></script>
+<script src="widgets/tense_switch.js"></script>
+<script src="widgets/word_root.js"></script>
+<script src="widgets/roleplay_dialog.js"></script>
 <style>
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #f5f5f7; }
   body {
@@ -121,6 +144,26 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
   .flow-num { display: inline-block; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 9px;
               background: var(--fc, #2f6bff); color: #fff; font-size: 11px; font-weight: 700; margin-right: 4px; }
   /* 宽屏（如 2400×1080 最大化）：白板内容左右满屏铺开、互动卡多列自适应，不再居中窄列 */
+  /* r9 I1 一面显示：内容多时按 紧凑 → 紧致 → 宽屏两栏 逐级压缩，目标一屏看完核心思路与互动区（放不下才允许有限上下滚动） */
+  #answer.compact { font-size: 15px; line-height: 1.62; }
+  #answer.compact .qblock { padding: 10px 14px 8px 14px; margin-bottom: 8px; }
+  #answer.compact .qblock-body, #answer.compact .body-block { font-size: 15px; line-height: 1.62; }
+  #answer.compact .sec { margin: 8px 0 2px 0; font-size: 14px; }
+  #answer.compact p { margin: 1px 0; }
+  #answer.compact .widget-host { margin: 4px 0 6px 0; }
+  #answer.compact .wcanvas { height: 190px; }
+  #answer.tight { font-size: 13.5px; line-height: 1.5; }
+  #answer.tight .qblock { padding: 8px 12px 6px 12px; margin-bottom: 6px; }
+  #answer.tight .qblock-body, #answer.tight .body-block { font-size: 13.5px; line-height: 1.5; }
+  #answer.tight .sec { margin: 5px 0 1px 0; font-size: 13px; }
+  #answer.tight .widget-host { margin: 3px 0 5px 0; }
+  #answer.tight .wcanvas { height: 170px; }
+  #answer.cols2 { column-gap: 28px; column-rule: 1px solid #eef1f8; }
+  #answer.cols2 .qblock { column-span: all; break-inside: avoid; }
+  #answer.cols2 .widget-host { break-inside: avoid; }
+  @media (min-width: 1500px) {
+    #answer.cols2 { column-count: 2; }
+  }
   @media (min-width: 1500px) {
     #scroll { padding: 14px 22px 24px 22px; }
     #answer { font-size: 18px; line-height: 1.85; }
@@ -317,10 +360,31 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
     }
   }
 
+  // r9 I1 一面显示：fitAnswer 在内容少时放大字号；仍超出一屏则 紧凑 → 紧致 → 宽屏两栏 逐级压缩
+  function fitOneScreen() {
+    var answer = document.getElementById("answer");
+    var sc = document.getElementById("scroll");
+    if (!answer || !sc || !answer.textContent.trim()) return null;
+    answer.style.fontSize = "";
+    answer.classList.remove("compact", "tight", "cols2");
+    var clientH = sc.clientHeight || window.innerHeight;
+    function over() { return sc.scrollHeight > clientH + 4; }
+    var level = "normal";
+    if (over()) { answer.classList.add("compact"); level = "compact"; }
+    if (over()) { answer.classList.add("tight"); level = "tight"; }
+    if (over() && (window.innerWidth || 0) >= 1500) { answer.classList.add("cols2"); level = "tight+cols2"; }
+    window.__oneScreen = {
+      level: level, fits: !over(), scrollHeight: sc.scrollHeight, clientHeight: clientH,
+      cols: answer.classList.contains("cols2") ? 2 : 1
+    };
+    return window.__oneScreen;
+  }
+  window.fitOneScreen = fitOneScreen;
+
   function scheduleFit() {
     if (fitTimer) cancelAnimationFrame(fitTimer);
     fitTimer = requestAnimationFrame(function () {
-      fitTimer = requestAnimationFrame(fitAnswer);
+      fitTimer = requestAnimationFrame(function () { fitAnswer(); fitOneScreen(); });
     });
   }
 
@@ -336,7 +400,10 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
   var widgetInstances = [];
   var WIDGET_RE = /```widget[ \t]*\r?\n([\s\S]*?)```/g;
   var WIDGET_TYPES = ["geometry", "function_slider", "function_graph", "number_line", "flowchart",
-                      "geometry3d", "circuit", "chemistry_lab", "periodic_table"];
+                      "geometry3d", "circuit", "chemistry_lab", "periodic_table",
+                      "unit_circle", "sequence_board", "dist_histogram", "scatter_regression", "vector_board", "complex_plane", "feasible_region", "venn_diagram",
+                      "mechanics_slope", "projectile", "optics_ray", "wave", "collision", "atom_structure", "equilibrium", "electrochem", "titration_curve",
+                      "poetry_timeline", "classical_word", "literary_tags", "tense_switch", "word_root", "roleplay_dialog"];
 
   function extractWidgets(text) {
     var specs = [];
@@ -1522,7 +1589,8 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
     if (payload.error) {
       mountWidgets([]);
       answer.innerHTML = "";
-      answer.classList.remove("streaming");
+      answer.classList.remove("streaming", "compact", "tight", "cols2");
+      answer.style.fontSize = "";
       placeholder.style.display = "none";
       errorBox.textContent = payload.error;
       errorBox.style.display = "block";
@@ -1564,7 +1632,7 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
     if (payload.final) {
       mountWidgets(extracted.specs);
       answer.classList.remove("streaming");
-      answer.style.fontSize = "17px";
+      answer.style.fontSize = "";
       fitAnswer();
       requestAnimationFrame(function () { widgetInstances.forEach(function (w) { try { w.resize(); } catch (e) {} }); scheduleFit(); });
       scrollToTop();

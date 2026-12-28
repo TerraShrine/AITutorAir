@@ -6,21 +6,22 @@
 
 # AITutorAir <sup>ATA</sup>
 
-**AI 巡光伴学 · An open-source, local-first AI tutor that reads your notebook and guides you towards the answer — with a local first response in under 500 ms.**
+**AI 巡光伴学 · An always-on, standby silent AI companion tutor: it quietly watches the workbook, thinks ahead, and answers the moment you call — local-first, offline, with a fast local reflex.**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8"><img src="https://img.shields.io/badge/version-v0.1.0--r8-7c3aed?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r9"><img src="https://img.shields.io/badge/version-v0.1.0--r9-7c3aed?style=flat-square" alt="Version" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r8-0ea5e9?style=flat-square" alt="Changelog" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r9-0ea5e9?style=flat-square" alt="Changelog" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/中文-简体中文-d64292?style=flat-square" alt="简体中文" /></a>
   <br />
-  <img src="https://img.shields.io/badge/local%20first%20response-%3C500%20ms-10b981?style=flat-square" alt="Local first response under 500 ms" />
-  <img src="https://img.shields.io/badge/capture-4K%20%C2%B7%20any--angle%20deskew-7c3aed?style=flat-square" alt="4K capture with any-angle deskew" />
+  <img src="https://img.shields.io/badge/local%20fast%20response-%3C500%20ms-10b981?style=flat-square" alt="Local fast response under 500 ms" />
+  <img src="https://img.shields.io/badge/always-on-standby%20companion-7c3aed?style=flat-square" alt="Always-on standby companion" />
+  <img src="https://img.shields.io/badge/interactive%20widgets-32%20offline-0ea5e9?style=flat-square" alt="32 offline interactive widgets" />
+  <img src="https://img.shields.io/badge/subjects-5%20%C2%B7%20K12%E2%86%92University-f59e0b?style=flat-square" alt="Five subjects, K12 to university" />
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-0ea5e9?style=flat-square" alt="Platforms" />
-  <img src="https://img.shields.io/badge/status-WIP%20%E2%80%94%20early%20release-f59e0b?style=flat-square" alt="Status" />
 </p>
 
 **English** &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
@@ -32,147 +33,253 @@
 ## What is AITutorAir?
 
 **AITutorAir** (pronounced *AI-Tutor-Air*, short **ATA** — "AI Tutor + Air"; Chinese
-identity: **AI 巡光伴学**) is an open-source, local-first AI tutor for the Mac. It
-turns a webcam into a **4K notebook reader**: an ordinary photograph of a
-worksheet passes through multimodal OCR and vision-language
-**deskew / perspective correction**, and emerges as a clean, complete question
-in the card at the top of the right-hand rail. From there, the pupil reasons
-the problem through on a full-width **interactive whiteboard**, guided by
-Socratic hints rather than handed a finished solution.
+identity: **AI 巡光伴学**) is an open-source, local-first, always-on AI companion
+tutor for the Mac. Unlike a chat window that waits for a message, AITutorAir keeps a
+**silent standby** state: it listens and watches the workbook locally, quietly studies
+the page and prepares ideas ahead of time, and responds the instant the pupil addresses
+it by wake word or hotkey.
 
-It is also a practical **AI Agent** workspace for STEM subjects: the vision
-pipeline reads printed questions and formulas, interactive widgets draw
-functions, geometry, circuits and chemistry apparatus, and the tutor works with
-**DeepSeek** or any **OpenAI-compatible** model through a bring-your-own-key
-(BYOK) arrangement. The application stays local-first on macOS; you decide
-which frame or passage is sent to the cloud model.
+The companion runs two lines at once:
 
-AITutorAir began as a personal revision tool and is now released openly so that
-other pupils, parents, teachers and independent learners can run it on their
-own hardware, with their own model key.
+- **Foreground interaction line** — standby → capture speech → transcribe → reason →
+  whiteboard → back to standby. Driven by voice events, the wake word or the hotkey.
+- **Silent background line** — while idle, the observer watches the page, records
+  questions, dwell time and drafts, and keeps a prepared idea in cache. It never answers
+  unprompted and never disturbs the foreground session.
 
-> **Independence note:** AITutorAir is a fresh implementation. It takes
-> inspiration from the *idea* of fast, companion-style AI tutoring seen in
-> public "Skydive"-style demonstrations, but it **contains no code from any
-> Skydive or Skydive-style project**. The tutoring board, widgets, vision-region
-> pipeline and Socratic dialogue are all original work.
+A webcam turns a worksheet into a clean, upright question: a vision-language model
+returns the question region **and its rotation angle**, a local projection estimator
+refines and fuses that angle, and the complete question block is cropped into the card
+at the top of the right-hand rail. From there the pupil reasons through on a full-width
+**interactive whiteboard**, guided by Socratic hints rather than handed a finished
+solution.
 
-### Local first response: under half a second
+The stack stays local-first: wake-word recognition, VAD, image processing and session
+history remain on the machine. You bring your own DeepSeek or any
+**OpenAI-compatible** model key (BYOK), and you choose which frame or passage ever
+leaves the device. In standby, nothing is sent to the cloud: the idle path runs only a
+local energy gate, VAD and wake-word check.
 
-A chat window waits for the cloud before it can react. AITutorAir does not: its
-local pipeline wakes on speech, requests a 4K frame and updates the stage
-display **before** any network call is made. On our four-core Intel i7 Mac
-(macOS 15.7.9) with a UGREEN FineCam 4K CM973, the measured median is
-**324.9 ms** — comfortably inside half a second. The 4K capture request is
-issued at speech onset, so it overlaps speech recognition instead of waiting
-for it.
+> **Independence note:** AITutorAir is a fresh implementation. It takes inspiration
+> from the *idea* of fast, companion-style AI tutoring seen in public
+> "Skydive"-style demonstrations, but it **contains no code from any Skydive or
+> Skydive-style project**. The tutoring board, widgets, vision-region pipeline and
+> Socratic dialogue are all original work.
 
-| Local stage | Median |
+### Local fast response: under half a second (local chain only)
+
+A chat window waits for the cloud before it can react. AITutorAir does not: its local
+pipeline wakes on speech, requests a frame and updates the stage display **before** any
+network call is made. On our four-core Intel i7 Mac (macOS 15.7.9) with a UGREEN FineCam
+4K CM973, the measured local first-response median is **324.9 ms** — comfortably inside
+half a second. The capture request is issued at speech onset, so it overlaps speech
+recognition instead of waiting for it.
+
+| Local stage (r8 retained baseline) | Median |
 | :--- | ---: |
 | Speech energy-gate activation (60 ms audio window + processing) | 60.2 ms |
-| 4K frame capture request (issued at speech onset, overlaps ASR) | 264.6 ms |
+| Frame capture request (issued at speech onset, overlaps ASR) | 264.6 ms |
 | Stage-status update | 0.1 ms |
 | **Local first-response total** | **324.9 ms** |
-| Optional preview decode (800×450) | 18.0 ms |
-| 4K deskew + question crop (synthetic page) | ~531 ms |
+| Routing / pre-think lookup (local, r9) | 0.3 ms median (< 1 ms) |
 
-The cloud model's first token is additional and depends on your provider; we
-observed roughly **2.5–6.4 s** with a low-cost DeepSeek flash tier. The point is
-that the room reacts instantly — the camera, the stage indicator and the local
-image pipeline never wait on a remote server. Full method and raw figures:
-[`docs/launch/local_500ms_benchmark.json`](docs/launch/local_500ms_benchmark.json).
+> **Measurement boundary.** The figures above cover the **local chain only** — wake
+> gate, capture request, local routing and stage display. The cloud or local LLM's
+> first token is additional and depends on the provider: typically roughly **1–2 s**
+> with DeepSeek, and up to about **2.5–6.4 s** observed on a low-cost flash tier. The
+> room reacts instantly; the reasoning request runs separately. Full method and raw
+> figures: [`docs/launch/local_500ms_benchmark.json`](docs/launch/local_500ms_benchmark.json).
 
-### 4K capture, straightened at any angle
+### Dual-line state machine with real measured latency
 
-The vision model is asked to return two things: the question region **and its
-rotation angle** (`【角度】θ`). Locally, a projection-based estimator refines
-that angle and fuses the two estimates; the 4K frame is then rotated and the
-complete question block is cropped into the right-hand card, with no clipped
-ink or skewed lines. The result is a full-width board on the left and a
-readable, upright question on the right.
+The on-board stage flow renders both lines as **10 nodes** in total (well within the
+10-node ceiling), each with its own local vector SVG icon — no bitmap, no pixel-generated
+art:
+
+- Foreground: **standby** · **listening** · **recognising** · **solving** · **whiteboard** · **done**
+- Background: **watching silently** · **idea prepared**
+- System: **paused** · **error**
+
+Transitions are driven by real engine events (`stage`, `state`, `hotkey`,
+`prethink_hit`, `study_progress`). Each edge carries a real latency in milliseconds,
+computed from engine event timestamps — not simulated:
+
+- **Latest** reading plus a **mean**; the mean uses a 5-minute window with at least
+  three samples, falling back to the last five readings when the window is too thin.
+- A transition lights up for about 1.5 s, then settles into a soft afterglow so the
+  slowest edge remains visible at a glance.
+- Readings persist locally to `stateflow_stats.json`; the window and sample count are
+  shown in the tooltip.
+
+### Early-stop ASR and configurable hotkeys
+
+- **Early snapshot ASR:** once a pause of 350 ms is heard after at least 700 ms of
+  speech, a first transcription begins; a completed intent shortens the endpoint
+  hangover (1400 → 600 ms). If the pupil speaks again, the early result is dropped and
+  the utterance is re-transcribed from scratch — no word is lost.
+- **Measured on the four-core Intel i7 Mac (macOS 15.7.9):** ASR warm median about
+  **1.2 s** (range 0.56–2.7 s); VAD endpoint wait about **1.38 s**; engine routing /
+  pre-think lookup **< 1 ms** (median 0.3 ms); ASR cold start is a one-off about
+  **14 s**. The early snapshot moves "speech end → ASR start" from 1.4 s to 0.35 s,
+  saving about **1.0 s** per utterance in expectation.
+- **Configurable hotkey:** eight keys are selectable (left/right Ctrl, Shift, Option,
+  Command); the default is the left Ctrl. Hold to listen, release to sleep. Real
+  key events were verified through CGEvent taps. Two listen modes are supported:
+  standby wake-word mode (always listening, addressed by the wake word) and hotkey mode
+  (hold to listen; on release, standby VAD/ASR and the energy gate sleep completely).
+
+### Background silent observation and pre-think
+
+While idle, the observer silently watches the desktop and workbook, detects question
+blocks and records question numbers, dwell time, draft changes, status and progress.
+A prepared idea — matched by question number, pronoun or recent focus, with a TTL and
+expiry clearing — is injected as reference on the next question. If the cache hits,
+the status bar shows that a prepared idea for the current question is being checked
+against the latest page; the newest image is still always verified before answering.
+If the cache misses, the original flow runs unchanged. The background task never
+slows the foreground response, and pause or close stops the observer cleanly.
+
+### 32 offline interactive widgets across five subjects
+
+r9 adds **23** new offline interactive widgets alongside the previous nine, for
+**32 kinds** in total. Each is a genuine interactive Canvas 2D / DOM component, zero
+CDN, fully offline, with an offline test and a proof screenshot.
+
+When an answer runs long, the board steps down through **compact → tight** typography
+and, on wide screens, a **two-column** body with the question block spanning both
+columns, so the core reasoning and the widget are meant to be read in a single screen;
+limited vertical scrolling remains only when the tightest level cannot fit. A
+background pre-thought hit also injects that subject's prepared interaction plan
+(preferred widget, alternatives and parameter hints), so "I don't follow this part"
+can be answered with an interactive widget straight away.
+
+| Subject | New in r9 | Widgets |
+| :--- | :--- | :--- |
+| Mathematics (8) | unit circle, sequence board, distribution histogram, scatter regression, vector board, complex plane, feasible region, Venn diagram | unit circle, sequence board, histogram, scatter & regression, vectors, complex plane, feasible region, Venn diagram, graph, 3D geometry |
+| Physics & Chemistry (9) | mechanics slope, projectile, optics ray, wave, collision, atom structure, equilibrium, electrochemistry, titration curve | slope/mechanics, projectile motion, ray optics, waves, collision, atomic structure, chemical equilibrium, electrochemistry, titration, circuit, chemistry lab, periodic table |
+| Chinese & English (6) | poetry timeline, classical word, literary tags, tense switch, word root, role-play dialogue | poetry timeline, classical Chinese word, literary tags, English tense switch, word-root breakdown, role-play dialogue |
+
+The interaction-knowledge ledger is held locally under
+[`knowledge/interaction_skills/`](knowledge/interaction_skills/):
+
+| Subject | Entries | Newly learned |
+| :--- | ---: | ---: |
+| Mathematics | 112 | 106 |
+| Physics | 57 | 55 |
+| Chemistry | 56 | 54 |
+| Chinese | 36 | 34 |
+| English | 36 | 35 |
+| **Total** | **297** | **284** |
+
+### Lighter vision upload
+
+The model vision input is capped at **1440 px** on the long side, JPEG quality **82**
+(previous baseline: 1800 px / q88). Against that baseline the measured result is:
+bytes **−48 %**, vision tokens **−36 %** (3442 → 2192), SSIM **0.984**, ink recall
+**0.995**. The local display crop keeps the full-resolution frame. Both the side and
+the quality can be rolled back to 1800 / 88 in the config if preferred.
 
 ### Screenshots
 
 <div align="center">
 
-> All screenshots and demo assets use a **self-written synthetic demo paper**.
+> All screenshots and demo assets use **self-written synthetic demo papers** or
+> textbook-style examples; no real pupil's worksheet is shipped in this repository.
 
-*22-second walkthrough (GIF; MP4 in [`docs/launch/demo_aitutorair_r7.mp4`](docs/launch/demo_aitutorair_r7.mp4)):*
+*Dual-line state flow (standby / listening / recognising / solving / whiteboard / done,
+watching, idea prepared, paused, error) with per-edge real ms readings:*
 
-![AITutorAir r8 walkthrough](docs/launch/demo_aitutorair_r7.gif)
+![Dual-line state flow](docs/screenshots/aitutorair_r9_stateflow_dual_20261228.png)
+
+*Mathematics — unit circle linked to sine and cosine curves:*
+
+![Unit circle widget](docs/screenshots/aitutorair_r9_widget_unit_circle_20261228.png)
+
+*Physics — projectile motion:*
+
+![Projectile widget](docs/screenshots/aitutorair_r9_widget_projectile_20261228.png)
+
+*Chemistry — titration curve:*
+
+![Titration curve widget](docs/screenshots/aitutorair_r9_widget_titration_curve_20261228.png)
+
+*Chinese — poetry timeline:*
+
+![Poetry timeline widget](docs/screenshots/aitutorair_r9_widget_poetry_timeline_20261228.png)
+
+*English — role-play dialogue:*
+
+![Role-play dialogue widget](docs/screenshots/aitutorair_r9_widget_roleplay_dialog_20261228.png)
+
+*Answered question on the board:*
 
 ![Answered question on the board](docs/screenshots/aitutorair_r5_answered_20261227.png)
 
-*Five-stage pipeline widget (Receive → Convert → Process → Downlink → Execute) with custom SVG icons, visible connectors, dual uplink pills (↑ direct / ↻ silent 60s/off), and 本机 → 云端 → 模型 → 白板 topology: idle, each active stage, completed timings, failure, and silent-upload-on states:*
-
-![Five-stage pipeline states](docs/screenshots/aitutorair_r5_stageflow_states_20261227.png)
-
-*Recognized worksheet region crop (example):*
-
-![Recognized region crop](docs/screenshots/demo_region_synthetic_20261227.png)
-
-*r7 — wide screen (2400×1080): the answer board fills the full width, and the right card shows the complete deskewed question region (self-written synthetic paper):*
+*Wide screen (2400×1080): the answer board fills the full width; the right card shows
+the complete deskewed question region (self-written synthetic paper):*
 
 ![r7 wide layout](docs/screenshots/aitutorair_r7_wide_2400x1080_20261227.png)
+
+*Recognised worksheet region crop (example):*
+
+![Recognised region crop](docs/screenshots/demo_region_synthetic_20261227.png)
 
 </div>
 
 ### About the author
 
-AITutorAir is an independent open-source project founded by a mathematics
-enthusiast at **Fudan University High School (Fudan Affiliated High School)** in
-Shanghai — 复旦大学附属中学（复旦附中）. What began as a personal revision
-tool has grown into a local-first tutoring workspace: a place to think a
-problem through properly, rather than have it solved for you. The project is
-published openly in the hope that other pupils, parents and teachers can run
-it on their own machines, with their own model key.
+AITutorAir is an independent open-source project founded by a mathematics enthusiast
+at **Fudan University High School (Fudan Affiliated High School)** in Shanghai —
+复旦大学附属中学（复旦附中）. What began as a personal revision tool has grown into a
+local-first tutoring workspace: a place to think a problem through properly, rather
+than have it solved for you. The project is published openly so that other pupils,
+parents and teachers can run it on their own machines, with their own model key.
 
 ---
 
 ## Why AITutorAir?
 
-- **A local first response in under 500 ms.** The wake-gate, 4K capture request
-  and stage display react locally in a measured 324.9 ms median; cloud reasoning
-  sits on top and never blocks the room.
-- **4K capture, straightened automatically.** The model returns a rotation
-  angle; local projection refinement fuses it, straightens any tilt and crops
-  the whole question into the right-hand card.
-- **Guidance, not a crib.** It asks leading questions, offers staged hints and
-  suggests alternative methods, keeping the reasoning with the pupil.
-- **Local-first by design.** Application data, session memory and on-device ASR
-  stay on your machine; the cloud model sees only the frame or text you choose
-  to send.
-- **Affordable and transparent.** Bring your own low-cost OpenAI-compatible LLM
-  key (DeepSeek's cheap flash/chat tier is a sensible default). No subscription,
-  no per-seat pricing, no locked-in account.
-- **Made for real schoolwork.** Covers secondary-school and early-university
-  mathematics, physics and chemistry, with small offline widgets for graphs,
-  circuits, 3D geometry and the periodic table.
+- **An always-on, standby companion.** It waits silently, observes the page and prepares
+  ahead; the pupil is answered the moment they call.
+- **A local fast reflex under 500 ms.** The wake gate, capture request and stage
+  display react locally in a measured 324.9 ms median; cloud reasoning sits on top and
+  never blocks the room.
+- **Real latency you can see.** The state machine shows genuine engine-timed ms on
+  every edge, with latest reading and mean, instead of a decorative animation.
+- **Guidance, not a crib.** It asks leading questions, offers staged hints and suggests
+  alternative methods, keeping the reasoning with the pupil.
+- **Local-first and offline.** Application data, session memory and on-device ASR stay
+  on your machine; the cloud model sees only the frame or text you choose to send.
+- **Affordable and transparent.** Bring your own low-cost OpenAI-compatible LLM key
+  (DeepSeek's cheap flash/chat tier is a sensible default). No subscription, no
+  per-seat pricing, no locked-in account.
+- **Five subjects, K12 to university.** Widgets and coaching span primary, junior and
+  senior secondary school through early university mathematics, physics, chemistry,
+  Chinese and English.
 
 ### Who it is for
 
-- **Parents** seeking an affordable, patient revision companion for their
-  children.
-- **Secondary-school pupils** who would rather have a nudge than a finished
-  answer.
-- **University students and independent learners** exploring a local-first AI
-  tutor architecture.
+- **Parents** seeking an affordable, patient revision companion for their children.
+- **Secondary-school pupils** who would rather have a nudge than a finished answer.
+- **University students and independent learners** exploring a local-first AI tutor
+  architecture.
 
 ---
 
 ## How it works
 
-1. **Look.** A local camera bridge captures the notebook or worksheet; a motion
-   gate decides when a frame is worth reading, and the stage display updates
-   locally within half a second.
-2. **Read and straighten.** The vision model identifies the question region and
-   returns its rotation angle alongside the text prompt. A local projection
-   estimator refines that angle, fuses the estimates and crops the complete,
-   upright question into the card at the top of the right-hand rail.
-3. **Coach.** A Socratic module decides whether to hint, suggest a next step or
-   offer another method — without giving away the answer first.
-4. **Draw.** The interactive board renders formulas (KaTeX), interactive widgets
-   and step-by-step notes in a single scrolling conversation.
+1. **Watch.** A local camera bridge captures the notebook or worksheet; a motion gate
+   decides when a frame is worth reading, and the stage display updates locally within
+   half a second. In standby the observer also keeps a silent watch over the page.
+2. **Read and straighten.** The vision model identifies the question region and returns
+   its rotation angle alongside the text prompt. A local projection estimator refines
+   that angle, fuses the estimates and crops the complete, upright question into the
+   card at the top of the right-hand rail.
+3. **Coach.** A Socratic module decides whether to hint, suggest a next step or offer
+   another method — without giving away the answer first. A prepared background idea,
+   when available, is checked against the latest page before being used.
+4. **Draw.** The interactive board renders formulas (KaTeX), interactive widgets and
+   step-by-step notes in a single scrolling conversation.
 
 On-device ASR (SenseVoiceSmall over sherpa-onnx) handles the wake and end words
 locally; the cloud LLM is called only for the reasoning step.
@@ -195,7 +302,7 @@ pip install -e .
 
 # 3. Configure your own key (never commit this file)
 cp .env.example .env.local
-#   open .env.local and set DEEPSEEK_API_KEY / SKYDIVE_API_TOKEN
+#   open .env.local and set DEEPSEEK_API_KEY
 #   with your own OpenAI-compatible model key
 
 # 4. (Optional) copy and tune the local config template
@@ -211,11 +318,10 @@ python tutor/app.py
   flash/chat tier on your own account.
 - Any **OpenAI-compatible** `/v1/chat/completions` endpoint will do (another
   provider, or a local model behind an OpenAI-compatible gateway).
-- Keep the secret in `.env.local` (gitignored) or enter it in the app settings
-  UI — **never** paste it into a committed file, the README or a screenshot.
+- Keep the secret in `.env.local` (gitignored) or enter it in the app settings UI —
+  **never** paste it into a committed file, the README or a screenshot.
 - See [`.env.example`](.env.example) and [`config.example.toml`](config.example.toml)
-  for every variable. The tutor reads the key from `DEEPSEEK_API_KEY` or the
-  `SKYDIVE_API_TOKEN` alias.
+  for every variable.
 
 ### Configuration files
 
@@ -226,31 +332,47 @@ python tutor/app.py
 | `tutor/board_config.json` | Board/tutor tuning (gitignored; template: `tutor/board_config.example.json`) |
 | `tutor/config.json` | Tutor defaults (gitignored; template: `tutor/config.example.json`) |
 
+### Rollback switches
+
+- Vision upload: set `vision_model_max_side` back to `1800` and
+  `vision_model_jpeg_quality` back to `88` to restore the previous baseline.
+- Early-stop ASR: set `asr_early_stop_enabled = false` to return to the previous
+  endpointing behaviour.
+
 ---
 
 ## Features
 
 - 📷 **4K camera-based notebook reading** with region crop, motion gating and
   any-angle deskew
-- ⚡ **Local first response under 500 ms** — wake-gate, capture request and
-  stage display react before the cloud is consulted
+- 🤫 **Always-on standby companion** — silent background watch and pre-think, answered
+  on wake word or hotkey
+- ⚡ **Local fast response under 500 ms** — wake gate, capture request and stage
+  display react before the cloud is consulted
+- 🧭 **Dual-line state machine** — 10 vector-icon nodes, real engine-event driven,
+  per-edge latest and mean ms with afterglow
+- ⌨️ **Configurable hotkey** — eight selectable keys, hold to listen, release to
+  sleep; verified with real CGEvent events
 - 💬 **Socratic coaching** — hints, next steps and alternative methods; answers
   withheld until asked
 - 📓 **Single scrolling board** with history, resume and an answer/proof view
 - 🧮 **Mathematical typesetting** (KaTeX) for formulas and equations
-- 🧪 **Interactive widgets** (pure Canvas 2D, offline): chemistry lab, circuit,
-  3D geometry and periodic table
-- 🎤 **On-device wake and end-word ASR** (SenseVoiceSmall + Silero VAD)
+- 🧪 **32 offline interactive widgets** across mathematics, physics, chemistry,
+  Chinese and English (pure Canvas 2D / DOM, zero CDN)
+- 🎤 **On-device wake and end-word ASR** (SenseVoiceSmall + Silero VAD) with early
+  snapshot transcription
 - 🧠 **Lightweight local knowledge lookup** (build your own offline KB; see below)
 - 🔁 **Session memory** kept locally; nothing leaves the machine unless you send it
 
 ### Subjects and widgets
 
-| Subject | Covered | Widget |
+| Subject | Covered | Widgets |
 | :--- | :--- | :--- |
-| Mathematics | Analytic geometry, functions, proofs, worked examples | Graph / 3D geometry |
-| Physics | Circuits, mechanics concepts | Circuit board |
-| Chemistry | Elements, reactions, laboratory reasoning | Periodic table, chemistry lab |
+| Mathematics | Functions, geometry, trigonometry, sequences, vectors, complex numbers, probability and statistics, proofs | Graph, 3D geometry, unit circle, sequences, histograms, scatter & regression, vectors, complex plane, feasible region, Venn diagram |
+| Physics | Mechanics, projectile motion, optics, waves, collision, circuits | Circuit board, mechanics slope, projectile, ray optics, wave, collision |
+| Chemistry | Elements, atomic structure, equilibrium, electrochemistry, titration, reactions, laboratory reasoning | Periodic table, chemistry lab, atom structure, equilibrium, electrochemistry, titration curve |
+| Chinese | Poetry, classical Chinese, literary tags, revision method | Poetry timeline, classical word, literary tags |
+| English | Tense, word roots, role-play dialogue, revision method | Tense switch, word root, role-play dialogue |
 | General | Revision technique, error analysis, exam confidence | Socratic prompts |
 
 ---
@@ -258,8 +380,8 @@ python tutor/app.py
 ## Local knowledge base (not redistributed)
 
 The tutor can inject locally built textbook or handout notes as context. The
-public repository **does not include** any third-party textbook excerpts: build
-the knowledge base yourself from materials you are licensed to use. See
+public repository **does not include** any third-party textbook excerpts: build the
+knowledge base yourself from materials you are licensed to use. See
 [`knowledge/README.md`](knowledge/README.md) for the layout and build flow.
 
 ---
@@ -268,10 +390,12 @@ the knowledge base yourself from materials you are licensed to use. See
 
 - [x] Camera reading + vision question capture + Socratic hint flow
 - [x] 4K capture, model-returned rotation angle and local any-angle deskew
-- [x] Interactive offline widgets (circuit, chemistry, 3D geometry, periodic table)
+- [x] Offline interactive widgets (circuit, chemistry, 3D geometry, periodic table)
 - [x] Local wake-word ASR and session history
+- [x] Always-on standby observation, background pre-think and dual-line state machine
+- [x] Early-stop ASR and configurable hotkeys; 32 offline widgets across five subjects
 - [ ] Cross-platform Windows / Linux native builds
-- [ ] More subjects (English, history) and richer formula/figure editing
+- [ ] More subjects and richer formula/figure editing
 - [ ] Pluggable model provider adapters and a local-LLM first-class path
 - [ ] Richer curriculum-aligned practice banks
 
@@ -282,9 +406,10 @@ the knowledge base yourself from materials you are licensed to use. See
 .venv/bin/python tools/bench_local_500ms.py   # reproduce the local latency figures
 ```
 
-- Core tutoring flow lives in `tutor/`; the reusable agent runtime is in `src/skydive_agent/`.
-- Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before modifying bundled third-party assets.
-- Release notes and version history: see [CHANGELOG.md](CHANGELOG.md) and [Releases](https://github.com/TerraShrine/AITutorAir/releases).
+- Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before modifying bundled
+  third-party assets.
+- Release notes and version history: see [CHANGELOG.md](CHANGELOG.md) and
+  [Releases](https://github.com/TerraShrine/AITutorAir/releases).
 
 ---
 
@@ -301,25 +426,74 @@ the knowledge base yourself from materials you are licensed to use. See
   under the terms of the Apache License 2.0: retain the [LICENSE](LICENSE) and
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) notices, mark your changes
   and preserve the patent grant.
-- AITutorAir takes inspiration from the idea of fast companion-style AI
-  tutoring, but ships no code from any Skydive or Skydive-style project.
+
+### Inspiration and references
+
+AITutorAir is an original implementation; the projects below informed the design of
+its fast companion-style interaction, its audio pipeline, or the interaction patterns
+of its widgets. No code is copied from them.
+
+**Skydive-family companions (ideas, or ideas and parameters only):**
+
+- [Freefall](https://github.com/walidboulanouar/freefall) — MIT; early-stop ASR,
+  partial intent recognition, energy gate and local change-gating ideas.
+- [StarDive](https://github.com/starixs/StarDive) — PolyForm Noncommercial 1.0.0;
+  background/foreground dual-mode companion idea only.
+- [open-skydive family](https://github.com/Anil-matcha/open-skydive) — MIT; local STT,
+  VAD parameters and early intent-trigger ideas.
+- [OpenSky](https://github.com/saadkamal/opensky) — MIT; always-on listening agent
+  pattern.
+- [DeskDive](https://github.com/lymvista/DeskDive) — Apache-2.0 (MIT OR Apache-2.0);
+  local daemon gating and local-first cancellation ideas.
+- [OpenDive](https://github.com/sahilmahendrakar/opendive) — MIT; streaming
+  on-speech interaction ideas.
+- DeepDive-class helpers (e.g. [Ray-zuo/DeepDive](https://github.com/Ray-zuo/DeepDive),
+  MIT); transcription-and-parallel-capture idea only.
+
+**Widget interaction references:**
+
+- [bn-lab-simulations](https://github.com/4mser/bn-lab-simulations) — MIT
+- [sciencelab3d](https://github.com/rudra496/sciencelab3d) — MIT
+- [jsxgraph](https://github.com/jsxgraph/jsxgraph) — MIT / LGPL-3.0 dual licence
+- [Future-Style-Periodic-Table](https://github.com/SeanWong17/Future-Style-Periodic-Table) — MIT
+- [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) — MIT
+- livebook (活页课本) — CC BY-NC-SA 4.0; layout and interactive-notebook idea only,
+  no code or data reused.
 
 ## Frequently asked questions
 
 **Is there an open-source AI tutor for macOS that reads printed worksheets with a camera?**
-Yes. AITutorAir uses a 4K webcam to capture a worksheet, asks a vision-language model for the question region and rotation angle, straightens and crops the complete question locally, and coaches the pupil with Socratic hints on an interactive whiteboard. It is Apache-2.0 open source.
+Yes. AITutorAir uses a webcam to capture a worksheet, asks a vision-language model for
+the question region and rotation angle, straightens and crops the complete question
+locally, and coaches the pupil with Socratic hints on an interactive whiteboard. It is
+Apache-2.0 open source.
 
-**What does “local first response under 500 ms” mean?**
-It is the local path before any cloud call: speech energy-gate activation (60 ms audio window plus processing, 60.2 ms), the 4K capture request issued at speech onset (264.6 ms), and the stage-status update (0.1 ms) — a 324.9 ms median on a four-core Intel i7 Mac.
+**What does "local fast response under 500 ms" mean?**
+It is the local path before any cloud call: speech energy-gate activation (60 ms audio
+window plus processing, 60.2 ms), the capture request issued at speech onset
+(264.6 ms), and the stage-status update (0.1 ms) — a 324.9 ms median on a four-core
+Intel i7 Mac. Routing and pre-think lookup add under 1 ms locally.
 
 **Does the model finish answering in 500 ms?**
-No. The cloud model’s first token is additional: roughly 2.5–6.4 s in live tests with a low-cost DeepSeek flash tier. AITutorAir makes the room react immediately while the reasoning request runs separately.
+No. The cloud model's first token is additional: typically about 1–2 s with DeepSeek,
+and up to roughly 2.5–6.4 s observed with a low-cost flash tier. AITutorAir makes the
+room react immediately while the reasoning request runs separately.
+
+**Does the standby mode send anything to the cloud?**
+No. In standby the idle path runs only a local energy gate, VAD and wake-word check;
+no frame or text leaves the machine until the pupil addresses it.
 
 **Can it handle tilted, sideways or upside-down worksheets?**
-Yes. The model returns a continuous angle (`【角度】θ`); local projection refinement fuses it for small tilts, and for large turns the page is rotated by the model angle first and residual tilt is estimated locally, covering 0–360°. Multi-line question blocks stay intact.
+Yes. The model returns a continuous angle (`【角度】θ`); local projection refinement
+fuses it for small tilts, and for large turns the page is rotated by the model angle
+first and residual tilt is estimated locally, covering 0–360°. A sideways-lying page
+remains a known weak spot (see the r9 release notes).
 
 **Which models, platforms and data stay local?**
-Use DeepSeek or any OpenAI-compatible `/v1/chat/completions` endpoint with your own key. macOS (Intel) is tested; Windows/Linux packaging is on the roadmap. Wake-word speech recognition, session history and image processing run on the machine; only the frame or text you send reaches your model provider.
+Use DeepSeek or any OpenAI-compatible `/v1/chat/completions` endpoint with your own
+key. macOS (Intel) is tested; Windows/Linux packaging is on the roadmap. Wake-word
+speech recognition, session history and image processing run on the machine; only the
+frame or text you send reaches your model provider.
 
 More questions: [`docs/launch/faq.md`](docs/launch/faq.md) · [中文 FAQ](docs/launch/faq.zh-CN.md).
 
@@ -333,6 +507,7 @@ Writing about AITutorAir, teaching with it, or sharing it with a parent group? S
 - [Press release (EN + ZH)](docs/launch/press_release.md)
 - [One-click share links](docs/launch/share_links.md) — pre-filled posts for X, LinkedIn, Hacker News, Reddit, Telegram, 微博 and email
 - [Outreach playbook](docs/launch/outreach_playbook.md) — teacher emails, blogger pitch and awesome-list PR drafts
+- [r9 launch kit](docs/launch/r9_launch_kit.md) — r9 one-liners, social posts and GitHub topics
 - Social cards: [wide 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
 - Technical write-ups: [local first response under 500 ms](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [any-angle deskew](docs/launch/blog_02_4k_any_angle_deskew.md) · [中文版 1](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [中文版 2](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md)
 
@@ -342,17 +517,26 @@ Citation metadata is in [`CITATION.cff`](CITATION.cff); machine-readable project
 
 ## SEO keyword cluster
 
-**English:** AI Tutor, AI Tutoring, AI Agent, AI Study Companion, Camera
-Homework Helper, 4K Document Capture, Photo-to-Text, OCR, Multimodal LLM,
-Multimodal OCR, Vision-Language Model (VLM), vision-language angle correction,
-Deskew / Perspective Correction, Document Deskew, Computer Vision, Socratic
-Tutoring, Interactive Whiteboard, Local-first, BYOK (bring your own key),
-DeepSeek, OpenAI-compatible, LLM, macOS, Python, STEM learning, EdTech,
-Open-source education, high-school math / physics / chemistry tutoring,
-study assistant, notebook reader, real-time AI coaching, sub-500ms local
-response, Fudan Affiliated High School.
+**English:** AI Tutor, AI Tutoring, AI Agent, AI Study Companion, seamless always-on
+companion, standby proactive tutor, real-time local-fast-response, local-first,
+offline AI tutor, camera homework helper, 4K document capture, photo-to-text, OCR,
+multimodal LLM, multimodal OCR, vision-language model, deskew / perspective
+correction, computer vision, Socratic tutoring, interactive whiteboard, BYOK
+(bring your own key), DeepSeek, OpenAI-compatible, LLM, macOS, Python, K12
+education, primary school, secondary school, university, STEM learning, EdTech,
+open-source education, study assistant, notebook reader, real-time AI coaching,
+sub-500ms local response, Skydive, StarDive, DeepDive, Freefall, OpenSkydive,
+DeskDive, OpenDive, Fudan Affiliated High School.
 
-**中文：** AI 家教、AI 助教、AI 伴学、AI 智能体、AI 学习助手、摄像头读题、摄像头作业辅导、拍照解题、4K 试卷识别、4K 文档拍摄、拍照转文字、OCR 文字识别、多模态大模型、多模态 OCR、视觉语言模型（VLM）、任意角度摆正、透视校正、文档摆正、计算机视觉、苏格拉底式辅导、苏格拉底式教学、互动白板、互动教学板、本地优先、离线 AI 伴学、自带模型密钥（BYOK）、DeepSeek 助教、OpenAI 兼容学习应用、大语言模型、macOS、Python、STEM 学习、开源教育、EdTech、教育辅助、高中数学辅导、物理辅导、化学辅导、作业本识别、实时 AI 辅导、自学者工具、500 毫秒本地响应、复旦附中。
+**中文：** AI 家教、AI 助教、AI 伴学、AI 智能体、AI 学习助手、无缝陪教、
+时时刻刻陪教、standby 静默陪教、proactive 主动陪学、实时本地高速响应、
+本地优先、离线 AI 伴学、摄像头读题、摄像头作业辅导、拍照解题、4K 试卷识别、
+拍照转文字、OCR 文字识别、多模态大模型、多模态 OCR、视觉语言模型（VLM）、
+任意角度摆正、透视校正、苏格拉底式辅导、互动白板、自带模型密钥（BYOK）、
+DeepSeek 助教、OpenAI 兼容学习应用、大语言模型、macOS、Python、K12 教育、
+小学、初中、高中、大学、STEM 学习、开源教育、EdTech、教育辅助、
+中学数学辅导、物理辅导、化学辅导、语文辅导、英语辅导、作业本识别、
+实时 AI 辅导、500 毫秒本地响应、复旦附中。
 
 ---
 

@@ -1,0 +1,1709 @@
+{
+  "subject": "化学",
+  "target": 54,
+  "minimums": {
+    "原子结构/分子结构": 8,
+    "化学平衡": 8,
+    "滴定与溶液": 8,
+    "反应速率": 6,
+    "晶体结构": 6,
+    "电化学": 8,
+    "有机/官能团": 6,
+    "元素周期律/周期表": 4
+  },
+  "entries": [
+    {
+      "id": "CHEM-001",
+      "subject": "化学",
+      "subcategory": "原子结构/分子结构",
+      "title": "玻尔模型：原子序数 Z 滑块，看核外电子层排布与壳层电子",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/atomic-structure-page.tsx（atomicNumber/showElectronShells）；atomic-structure-scene.tsx（Bohr 半径、2,8,8,2 排布、electronConfig）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动原子序数 Z，原子核与各壳层电子实时更新，按 2,8,8,2 规则排布并显示电子组态",
+      "widget": "new:atomic_model",
+      "params": [
+        "z",
+        "showShells"
+      ],
+      "skill_text": "讲原子的核式结构与电子层时挂载；Z 拖动看壳层电子数与排布，对照电子组态。",
+      "example": {
+        "prompt": "画出碳（Z=6）的核外电子排布，指出最外层电子数。",
+        "widget_json": {
+          "type": "new:atomic_model",
+          "title": "玻尔原子模型",
+          "z": 6,
+          "showShells": true
+        }
+      },
+      "test": "单测：Z=1 时仅 1 个壳层电子；截图 snapshots/chem_atomic.png"
+    },
+    {
+      "id": "CHEM-002",
+      "subject": "化学",
+      "subcategory": "原子结构/分子结构",
+      "title": "质子/中子/电子数拖动，看同位素与质量数",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/atomic-structure-scene.tsx（原子核 proton/neutron 与核外电子 InstancedMesh）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动质子数、中子数与电子数，质量数=质子+中子实时显示，电子数差异标注为中性原子/阳离子/阴离子",
+      "widget": "new:atomic_model",
+      "params": [
+        "protons",
+        "neutrons",
+        "electrons"
+      ],
+      "skill_text": "讲同位素与原子构成时挂载；中子数改变得同位素，电子数改变得离子。",
+      "example": {
+        "prompt": "某元素质子 6、中子 8、电子 6，写出质量数与原子种类，判断是否中性。",
+        "widget_json": {
+          "type": "new:atomic_model",
+          "title": "原子构成",
+          "protons": 6,
+          "neutrons": 8,
+          "electrons": 6
+        }
+      },
+      "test": "单测：质量数=质子+中子；截图 snapshots/chem_nucleon.png"
+    },
+    {
+      "id": "CHEM-003",
+      "subject": "化学",
+      "subcategory": "原子结构/分子结构",
+      "title": "离子键形成：Na/Cl 电子转移分步，看离子与配位",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/chemical-bonding-scene.tsx（ionic Na-Cl 分步；ΔEN=2.23>1.7；NaCl 晶格 6:6 配位；键能 411 kJ/mol）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "分步演示 Na 价电子转移给 Cl，生成 Na⁺/Cl⁻ 并排列为离子晶格，标注电负性差与配位数",
+      "widget": "new:bonding",
+      "params": [
+        "bondType",
+        "step"
+      ],
+      "skill_text": "讲离子键形成时挂载；电子转移分步看阴阳离子，ΔEN>1.7 倾向离子键。",
+      "example": {
+        "prompt": "用电子转移说明 NaCl 中 Na⁺、Cl⁻ 如何形成，指出配位数为 6。",
+        "widget_json": {
+          "type": "new:bonding",
+          "title": "离子键",
+          "bondType": "ionic",
+          "step": 5
+        }
+      },
+      "test": "单测：完成后电子由 Na 转移至 Cl；截图 snapshots/chem_ionic.png"
+    },
+    {
+      "id": "CHEM-004",
+      "subject": "化学",
+      "subcategory": "原子结构/分子结构",
+      "title": "共价键/水分子：共用电子对与 104.5° 键角折线形",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/chemical-bonding-scene.tsx（covalent H₂O；O-H 键能 463 kJ/mol；WaterMolecule；104.5° 键角、极性折线形）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "分步演示两个 O-H 共价键形成，共用电子对显示，水分子以 104.5° 折线构型呈现并标注极性",
+      "widget": "new:bonding",
+      "params": [
+        "bondType",
+        "molecule"
+      ],
+      "skill_text": "讲共价键与分子构型时挂载；共用电子对成键，键角与折线形决定分子极性。",
+      "example": {
+        "prompt": "说明水分子为什么是折线形而不是直线形，O-H 键是否为极性键。",
+        "widget_json": {
+          "type": "new:bonding",
+          "title": "共价键（水）",
+          "bondType": "covalent",
+          "molecule": "H2O"
+        }
+      },
+      "test": "单测：键角显示约 104.5°；截图 snapshots/chem_covalent.png"
+    },
+    {
+      "id": "CHEM-005",
+      "subject": "化学",
+      "subcategory": "原子结构/分子结构",
+      "title": "金属键/电子海：键型切换 ionic/covalent/metallic",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/chemical-bonding-scene.tsx（BondType = ionic | covalent | metallic）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换三种键型，分别呈现离子晶格、共用电子对与金属阳离子浸在电子海中的模型并标注特征",
+      "widget": "new:bonding",
+      "params": [
+        "bondType"
+      ],
+      "skill_text": "讲化学键分类时挂载；三种键型切换对照，金属键由自由电子把阳离子维系在一起。",
+      "example": {
+        "prompt": "金属键与离子键、共价键在电子归属上有什么不同？",
+        "widget_json": {
+          "type": "new:bonding",
+          "title": "键型对比",
+          "bondType": "metallic"
+        }
+      },
+      "test": "单测：三种键型均可切换；截图 snapshots/chem_bond_types.png"
+    },
+    {
+      "id": "CHEM-006",
+      "subject": "化学",
+      "subcategory": "原子结构/分子结构",
+      "title": "分子 3D 球棍模型：拖转看键角、构型与原子连接",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ballstick-parts.js（球棍零件与装配）；本机 Future-Style-Periodic-Table src/modules/atom3d.ts（3D 原子模型）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "选择甲烷/氨/水等分子，球棍模型可 3D 旋转缩放，原子与化学键位置、键角随视角同步",
+      "widget": "new:molecule3d",
+      "params": [
+        "molecule",
+        "rotation"
+      ],
+      "skill_text": "讲分子立体构型时挂载；3D 旋转看原子连接与键角，可对照平面结构式。",
+      "example": {
+        "prompt": "旋转甲烷球棍模型，指出碳原子与四个氢原子的空间排布。",
+        "widget_json": {
+          "type": "new:molecule3d",
+          "title": "分子球棍模型",
+          "molecule": "CH4",
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "test": "单测：模型可 3D 旋转缩放；截图 snapshots/chem_molecule3d.png"
+    },
+    {
+      "id": "CHEM-007",
+      "subject": "化学",
+      "subcategory": "原子结构/分子结构",
+      "title": "孤对电子与分子极性：按键角/电荷分布判断极性",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/chemical-bonding-scene.tsx（ΔEN、键角、极性分子标注）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动中心原子与端基原子类型，显示键的极性与分子整体电荷分布，判断分子是否有极性",
+      "widget": "new:bonding",
+      "params": [
+        "centerAtom",
+        "terminalAtom"
+      ],
+      "skill_text": "讲分子极性判断时挂载；键极性矢量叠加，对称结构可抵消为非极性分子。",
+      "example": {
+        "prompt": "CO₂ 与 H₂O 都是极性键构成，为什么 CO₂ 是非极性分子？",
+        "widget_json": {
+          "type": "new:bonding",
+          "title": "分子极性",
+          "centerAtom": "C",
+          "terminalAtom": "O"
+        }
+      },
+      "test": "单测：直线对称分子电荷分布对称；截图 snapshots/chem_polarity.png"
+    },
+    {
+      "id": "CHEM-008",
+      "subject": "化学",
+      "subcategory": "原子结构/分子结构",
+      "title": "电子云/轨道模型：Z 拖动看壳层电子云分布",
+      "source": {
+        "project": "future-pt",
+        "url": "https://github.com/SeanWong17/Future-Style-Periodic-Table",
+        "ref": "src/modules/atom3d.ts（3D 原子轨道/电子云）；src/config/electron.ts（电子组态数据）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2025 SeanWong17）"
+      },
+      "origin": "new_learned",
+      "interaction": "选择元素后以电子云/轨道模型呈现核外电子分布，电子层与轨道随 Z 切换更新",
+      "widget": "new:atomic_model",
+      "params": [
+        "z",
+        "view"
+      ],
+      "skill_text": "讲电子云概念时挂载；由玻尔轨道过渡到电子云，看电子在壳层内的概率分布。",
+      "example": {
+        "prompt": "电子云图上的疏密代表什么？为什么说电子没有确定的轨道？",
+        "widget_json": {
+          "type": "new:atomic_model",
+          "title": "电子云模型",
+          "z": 7,
+          "view": "cloud"
+        }
+      },
+      "test": "单测：切换元素时电子云层数随之改变；截图 snapshots/chem_cloud.png"
+    },
+    {
+      "id": "CHEM-009",
+      "subject": "化学",
+      "subcategory": "化学平衡",
+      "title": "浓度对平衡：FeCl₃+KSCN 浓度滑块，看颜色深浅与移动",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/eqconc-parts.js；PLAN-senior-chemistry 实验2-1 FeCl₃+KSCN",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动反应物/生成物浓度，平衡体系颜色随平衡移动加深或变浅，标注正/逆反应方向与浓度变化",
+      "widget": "new:equilibrium",
+      "params": [
+        "reactantConc",
+        "productConc"
+      ],
+      "skill_text": "讲浓度影响平衡时挂载；增反应物平衡右移，颜色变化反映生成物浓度增减。",
+      "example": {
+        "prompt": "增大 FeCl₃ 浓度，溶液颜色如何变？平衡向哪个方向移动？",
+        "widget_json": {
+          "type": "new:equilibrium",
+          "title": "浓度对平衡",
+          "reactantConc": 1,
+          "productConc": 1,
+          "reaction": "Fe3+ + 3SCN- ⇌ Fe(SCN)3"
+        }
+      },
+      "test": "单测：增反应物生成物颜色加深；截图 snapshots/chem_eq_conc.png"
+    },
+    {
+      "id": "CHEM-010",
+      "subject": "化学",
+      "subcategory": "化学平衡",
+      "title": "压强对平衡：NO₂/N₂O₄ 注射器活塞拖动，看颜色随分子数变化",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/eqpressure-parts.js；PLAN-senior-chemistry 实验2-2 NO₂/N₂O₄ 注射器",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动注射器活塞加压/减压，2NO₂⇌N₂O₄ 体系颜色先变深后趋稳，平衡向气体分子数减少方向移动",
+      "widget": "new:equilibrium",
+      "params": [
+        "pressure",
+        "gasMolesDelta"
+      ],
+      "skill_text": "讲压强影响平衡时挂载；加压平衡向分子数减少方向移动，先看体积压缩再看平衡移动。",
+      "example": {
+        "prompt": "加压时注射器内颜色先变深后变浅，为什么？平衡向哪端移动？",
+        "widget_json": {
+          "type": "new:equilibrium",
+          "title": "压强对平衡",
+          "pressure": 1,
+          "gasMolesDelta": -1
+        }
+      },
+      "test": "单测：加压后颜色较压缩瞬间变浅；截图 snapshots/chem_eq_pressure.png"
+    },
+    {
+      "id": "CHEM-011",
+      "subject": "化学",
+      "subcategory": "化学平衡",
+      "title": "温度对平衡：冷水/热水切换，看平衡移动方向",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/eqtemp-parts.js；PLAN-senior-chemistry 实验2-3 冷水/热水",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换体系温度（吸热/放热方向），平衡按勒夏特列原理移动，颜色/浓度随升温降温反向变化",
+      "widget": "new:equilibrium",
+      "params": [
+        "temperature",
+        "enthalpySign"
+      ],
+      "skill_text": "讲温度影响平衡时挂载；升温平衡向吸热方向移动，标注反应焓变方向。",
+      "example": {
+        "prompt": "正反应放热，升温后平衡向哪端移动？体系颜色如何变化？",
+        "widget_json": {
+          "type": "new:equilibrium",
+          "title": "温度对平衡",
+          "temperature": 300,
+          "enthalpySign": "exothermic"
+        }
+      },
+      "test": "单测：升温与降温移动方向相反；截图 snapshots/chem_eq_temp.png"
+    },
+    {
+      "id": "CHEM-012",
+      "subject": "化学",
+      "subcategory": "化学平衡",
+      "title": "平衡常数 K 与转化率：初始浓度/计量数滑块，看平衡组成",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/eqconc-parts.js（平衡组成迭代）；平衡常数 K=c产物/c反应物 模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动初始浓度与反应计量数，平衡到达后显示各物质浓度、平衡常数 K 与指定反应物转化率",
+      "widget": "new:equilibrium",
+      "params": [
+        "initialConc",
+        "stoich",
+        "K"
+      ],
+      "skill_text": "讲平衡常数与转化率时挂载；K 只随温度变，转化率随初始浓度与计量数变化。",
+      "example": {
+        "prompt": "恒温下增大反应物初始浓度，平衡常数 K 变不变？转化率如何变？",
+        "widget_json": {
+          "type": "new:equilibrium",
+          "title": "平衡常数与转化率",
+          "initialConc": 1,
+          "stoich": [
+            1,
+            1
+          ],
+          "K": 10
+        }
+      },
+      "test": "单测：温度不变 K 保持不变；截图 snapshots/chem_eq_k.png"
+    },
+    {
+      "id": "CHEM-013",
+      "subject": "化学",
+      "subcategory": "化学平衡",
+      "title": "弱电解质电离：盐酸/醋酸比较，部分电离与 pH",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/weakacid-parts.js；PLAN-senior-chemistry 实验3-1 盐酸与醋酸比较",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换强酸/弱酸并拖动浓度，部分电离程度、离子浓度与 pH 读数同步，强弱电解质导电能力对比",
+      "widget": "new:equilibrium",
+      "params": [
+        "acidType",
+        "concentration"
+      ],
+      "skill_text": "讲弱电解质电离平衡时挂载；弱酸部分电离，同浓度下 pH 较高、导电较弱。",
+      "example": {
+        "prompt": "同浓度盐酸与醋酸，哪个 pH 更小？醋酸稀释时电离度如何变？",
+        "widget_json": {
+          "type": "new:equilibrium",
+          "title": "弱电解质电离",
+          "acidType": "weak",
+          "concentration": 0.1
+        }
+      },
+      "test": "单测：弱酸同浓度 pH 高于强酸；截图 snapshots/chem_weakacid.png"
+    },
+    {
+      "id": "CHEM-014",
+      "subject": "化学",
+      "subcategory": "化学平衡",
+      "title": "沉淀转化：AgCl→AgI→Ag₂S 拖动，看沉淀颜色与溶度积",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/chem.js；PLAN-senior-chemistry 实验3-4 AgCl→AgI→Ag₂S 沉淀转化",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "依次加入沉淀剂，白色 AgCl 转为黄色 AgI 再转为黑色 Ag₂S，标注溶度积减小与转化方向",
+      "widget": "new:precipitation",
+      "params": [
+        "sequence"
+      ],
+      "skill_text": "讲沉淀溶解平衡时挂载；沉淀向更难溶（Ksp 更小）方向转化，颜色随产物变化。",
+      "example": {
+        "prompt": "为什么 AgCl 能转化为 AgI 而 AgI 不易转回 AgCl？",
+        "widget_json": {
+          "type": "new:precipitation",
+          "title": "沉淀转化",
+          "sequence": [
+            "AgCl",
+            "AgI",
+            "Ag2S"
+          ]
+        }
+      },
+      "test": "单测：沉淀颜色按序列变化；截图 snapshots/chem_precip.png"
+    },
+    {
+      "id": "CHEM-015",
+      "subject": "化学",
+      "subcategory": "化学平衡",
+      "title": "盐类水解：浓度/温度拖动，看水解平衡移动与酸碱性",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/weakacid-parts.js；PLAN-senior-chemistry Fe₂(SO₄)₃ 水解平衡（教材 p.75）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动盐溶液浓度与温度，弱酸根/弱碱阳离子水解平衡移动，pH 与水解程度读数同步变化",
+      "widget": "new:equilibrium",
+      "params": [
+        "saltType",
+        "concentration",
+        "temperature"
+      ],
+      "skill_text": "讲盐类水解时挂载；升温促进水解，弱酸强碱盐显碱性、弱碱强酸盐显酸性。",
+      "example": {
+        "prompt": "FeCl₃ 溶液为什么显酸性？升温后水解程度增大还是减小？",
+        "widget_json": {
+          "type": "new:equilibrium",
+          "title": "盐类水解",
+          "saltType": "weak-base-strong-acid",
+          "concentration": 0.1,
+          "temperature": 300
+        }
+      },
+      "test": "单测：升温水解程度增大；截图 snapshots/chem_hydrolysis.png"
+    },
+    {
+      "id": "CHEM-016",
+      "subject": "化学",
+      "subcategory": "化学平衡",
+      "title": "勒夏特列总览：浓度/压强/温度三滑块联动，看平衡位置移动方向",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/eqconc-parts.js；eqpressure-parts.js；eqtemp-parts.js（三因素平衡模型）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "浓度、压强、温度三组滑块联动调整，平衡位置偏移方向以箭头标注，汇总三因素下的移动结果",
+      "widget": "new:equilibrium",
+      "params": [
+        "conc",
+        "pressure",
+        "temperature"
+      ],
+      "skill_text": "讲勒夏特列原理总览时挂载；三因素分别拖动，看平衡向削弱外界改变的方向移动。",
+      "example": {
+        "prompt": "综合加压、降温、增反应物，平衡分别向哪个方向移动？",
+        "widget_json": {
+          "type": "new:equilibrium",
+          "title": "勒夏特列总览",
+          "conc": 1,
+          "pressure": 1,
+          "temperature": 300
+        }
+      },
+      "test": "单测：任一因素增强时平衡反向削弱其改变；截图 snapshots/chem_lechatelier.png"
+    },
+    {
+      "id": "CHEM-017",
+      "subject": "化学",
+      "subcategory": "滴定与溶液",
+      "title": "中和滴定曲线：滴加体积拖动，看 pH 突跃与当量点",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/titration-scene.tsx（curve: volume/ph；equivalencePointVolume；getUniversalIndicatorColor）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动滴加碱液体积，pH 曲线逐点描绘，当量点附近出现 pH 突跃并标注当量点体积",
+      "widget": "new:titration_curve",
+      "params": [
+        "volume",
+        "acidConc",
+        "baseConc"
+      ],
+      "skill_text": "讲中和滴定曲线时挂载；体积拖动看 pH 缓变到突跃，当量点位置由浓度比决定。",
+      "example": {
+        "prompt": "强酸滴定强碱，当量点 pH 是多少？曲线哪一段出现陡直突跃？",
+        "widget_json": {
+          "type": "new:titration_curve",
+          "title": "滴定曲线",
+          "volume": 0,
+          "acidConc": 0.1,
+          "baseConc": 0.1
+        }
+      },
+      "test": "单测：当量点处曲线斜率最大；截图 snapshots/chem_titration_curve.png"
+    },
+    {
+      "id": "CHEM-018",
+      "subject": "化学",
+      "subcategory": "滴定与溶液",
+      "title": "指示剂切换：酚酞/甲基橙/溴百里酚/通用指示剂看变色区间",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/titration-scene.tsx（indicatorType: universal/phenolphthalein/methyl-orange/bromothymol）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换指示剂种类，溶液颜色按各自变色区间随 pH 变化，标注变色范围与当量点是否匹配",
+      "widget": "new:titration_curve",
+      "params": [
+        "indicator",
+        "ph"
+      ],
+      "skill_text": "讲指示剂选择时挂载；不同指示剂变色区间不同，需落在滴定突跃范围内。",
+      "example": {
+        "prompt": "强酸强碱滴定时酚酞与甲基橙分别在什么 pH 变色？哪个更接近当量点？",
+        "widget_json": {
+          "type": "new:titration_curve",
+          "title": "指示剂",
+          "indicator": "phenolphthalein",
+          "ph": 8
+        }
+      },
+      "test": "单测：切换指示剂颜色响应区间不同；截图 snapshots/chem_indicator.png"
+    },
+    {
+      "id": "CHEM-019",
+      "subject": "化学",
+      "subcategory": "滴定与溶液",
+      "title": "酸碱浓度滑块：酸/碱浓度拖动，看当量点体积与曲线位置",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/titration-page.tsx（acidConcentration/baseConcentration）；titration-scene 曲线生成",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动酸、碱初始浓度，滴定曲线整体上下平移，当量点对应体积按计量比重新定位",
+      "widget": "new:titration_curve",
+      "params": [
+        "acidConc",
+        "baseConc"
+      ],
+      "skill_text": "讲浓度与当量点关系时挂载；浓度比决定当量点体积，曲线位置随浓度平移。",
+      "example": {
+        "prompt": "酸浓度加倍、碱浓度不变，当量点消耗碱体积变为多少？",
+        "widget_json": {
+          "type": "new:titration_curve",
+          "title": "浓度对比",
+          "acidConc": 0.1,
+          "baseConc": 0.2
+        }
+      },
+      "test": "单测：当量点体积随浓度比变化；截图 snapshots/chem_titration_conc.png"
+    },
+    {
+      "id": "CHEM-020",
+      "subject": "化学",
+      "subcategory": "滴定与溶液",
+      "title": "滴速/手动滴加：滴速滑块与逐滴按钮，看逐滴 pH",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/titration-page.tsx（dripSpeed/manualDripTrigger/simulationSpeed）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "调节滴速或手动逐滴滴加，溶液 pH 随每滴碱液逐步更新，可暂停在突跃前后对照读数",
+      "widget": "new:titration_curve",
+      "params": [
+        "dripSpeed",
+        "manualDrip"
+      ],
+      "skill_text": "讲滴定操作读数时挂载；逐滴加入看 pH 微调，突跃附近放慢滴速便于读数。",
+      "example": {
+        "prompt": "接近当量点时为什么要逐滴加入？过快滴加会造成什么误差？",
+        "widget_json": {
+          "type": "new:titration_curve",
+          "title": "滴定操作",
+          "dripSpeed": 0.5,
+          "manualDrip": 0
+        }
+      },
+      "test": "单测：每滴加入后 pH 单调变化；截图 snapshots/chem_titration_drip.png"
+    },
+    {
+      "id": "CHEM-021",
+      "subject": "化学",
+      "subcategory": "滴定与溶液",
+      "title": "强酸/酸型选择：HCl/H₂SO₄/HNO₃ 切换，看中和与 pH",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/acid-base-reactions-scene.tsx（acidType: HCl|H2SO4|HNO3；acidConcentration/baseConcentration；pH）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换酸的种类并拖动酸碱浓度，中和反应中 H⁺/OH⁻ 结合，pH 与反应进度读数同步",
+      "widget": "new:acid_base",
+      "params": [
+        "acidType",
+        "acidConc",
+        "baseConc"
+      ],
+      "skill_text": "讲酸碱中和反应时挂载；酸型切换看元数差异，浓度拖动看中和进度与 pH。",
+      "example": {
+        "prompt": "等物质的量 HCl 与 H₂SO₄ 中和所需 NaOH 量是否相同？为什么？",
+        "widget_json": {
+          "type": "new:acid_base",
+          "title": "酸碱中和",
+          "acidType": "HCl",
+          "acidConc": 0.1,
+          "baseConc": 0.1
+        }
+      },
+      "test": "单测：中和完成后 pH 趋近 7；截图 snapshots/chem_acid_base.png"
+    },
+    {
+      "id": "CHEM-022",
+      "subject": "化学",
+      "subcategory": "滴定与溶液",
+      "title": "溶液导电性：固体/溶液离子移动，灯泡亮度反映导电",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/saltions-parts.js；PLAN-senior-chemistry 实验1-2 NaCl/KNO₃ 固体与溶液导电",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换固体/溶液状态，离子在溶液中定向移动使灯泡发亮，固体离子不能自由移动则灯不亮",
+      "widget": "new:conductivity",
+      "params": [
+        "state",
+        "ionCount"
+      ],
+      "skill_text": "讲电解质导电条件时挂载；自由移动离子是导电关键，固体离子受晶格束缚不导电。",
+      "example": {
+        "prompt": "为什么 NaCl 固体不导电而溶于水后导电？离子在溶液中如何移动？",
+        "widget_json": {
+          "type": "new:conductivity",
+          "title": "溶液导电性",
+          "state": "solution",
+          "ionCount": 6
+        }
+      },
+      "test": "单测：固体状态灯泡不亮；截图 snapshots/chem_conductivity.png"
+    },
+    {
+      "id": "CHEM-023",
+      "subject": "化学",
+      "subcategory": "滴定与溶液",
+      "title": "溶液稀释：加水拖动，看浓度与体积反比",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/eqconc-parts.js（浓度稀释迭代）；c₁V₁=c₂V₂ 模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动加水量稀释溶液，溶质不变、体积增大，浓度按反比下降，附 c₁V₁=c₂V₂ 计算读数",
+      "widget": "new:solution_dilution",
+      "params": [
+        "initialConc",
+        "initialVolume",
+        "waterAdded"
+      ],
+      "skill_text": "讲溶液稀释计算时挂载；稀释前后溶质不变，浓度与体积成反比。",
+      "example": {
+        "prompt": "100 mL 0.5 mol/L 溶液加水到 250 mL，求稀释后浓度。",
+        "widget_json": {
+          "type": "new:solution_dilution",
+          "title": "溶液稀释",
+          "initialConc": 0.5,
+          "initialVolume": 100,
+          "waterAdded": 150
+        }
+      },
+      "test": "单测：溶质物质的量保持不变；截图 snapshots/chem_dilution.png"
+    },
+    {
+      "id": "CHEM-024",
+      "subject": "化学",
+      "subcategory": "滴定与溶液",
+      "title": "盐溶液离子共存：拖动离子种类，看沉淀/气体/络合反应",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/saltions-parts.js；chem.js 反应规则（沉淀/气体/显色）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "在溶液中加入不同离子，能生成沉淀/气体/络合物的离子对高亮并提示不能大量共存",
+      "widget": "new:ion_coexistence",
+      "params": [
+        "ions"
+      ],
+      "skill_text": "讲离子共存判断时挂载；生成沉淀、气体、弱电解质或络合物的离子不能大量共存。",
+      "example": {
+        "prompt": "Ag⁺ 与 Cl⁻ 能否在溶液中大量共存？指出生成的沉淀。",
+        "widget_json": {
+          "type": "new:ion_coexistence",
+          "title": "离子共存",
+          "ions": [
+            "Ag+",
+            "Cl-",
+            "Na+",
+            "NO3-"
+          ]
+        }
+      },
+      "test": "单测：生成沉淀的离子对被标记；截图 snapshots/chem_ions.png"
+    },
+    {
+      "id": "CHEM-025",
+      "subject": "化学",
+      "subcategory": "反应速率",
+      "title": "浓度对速率：反应物浓度滑块，看气泡/变色快慢",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/rate-parts.js；PLAN-senior-chemistry Na₂S₂O₃+H₂SO₄ 速率探究",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动反应物浓度，单位时间内气泡/沉淀生成或溶液变色速度加快/减慢，附反应进度时间轴",
+      "widget": "new:reaction_rate",
+      "params": [
+        "reactantConc",
+        "time"
+      ],
+      "skill_text": "讲浓度对反应速率影响时挂载；浓度增大单位体积活化分子数增多，反应加快。",
+      "example": {
+        "prompt": "增大 Na₂S₂O₃ 浓度，出现浑浊的时间变短还是变长？为什么？",
+        "widget_json": {
+          "type": "new:reaction_rate",
+          "title": "浓度与速率",
+          "reactantConc": 1,
+          "time": 0
+        }
+      },
+      "test": "单测：浓度增大反应进度加快；截图 snapshots/chem_rate_conc.png"
+    },
+    {
+      "id": "CHEM-026",
+      "subject": "化学",
+      "subcategory": "反应速率",
+      "title": "温度对速率：温度滑块，看粒子碰撞频率与反应快慢",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/rate-parts.js；分子碰撞与 Arrhenius 速率模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动体系温度，粒子运动加快、有效碰撞频率升高，反应进度随时间推进更快并标注速率变化倍数",
+      "widget": "new:reaction_rate",
+      "params": [
+        "temperature"
+      ],
+      "skill_text": "讲温度对速率影响时挂载；升温活化分子百分数增大，反应速率显著加快。",
+      "example": {
+        "prompt": "升温后反应速率为什么加快？从有效碰撞和活化分子角度解释。",
+        "widget_json": {
+          "type": "new:reaction_rate",
+          "title": "温度与速率",
+          "temperature": 300
+        }
+      },
+      "test": "单测：升温后相同时间进度更高；截图 snapshots/chem_rate_temp.png"
+    },
+    {
+      "id": "CHEM-027",
+      "subject": "化学",
+      "subcategory": "反应速率",
+      "title": "活化能/催化剂：能量峰滑块，看反应速率与能垒",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/thermochemistry-page.tsx（activationEnergy/energyReleased）；thermochemistry-scene 能量剖面",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动活化能与反应释放能量，反应能量剖面曲线显示能垒高低，活化能越低反应越过能垒越快",
+      "widget": "new:energy_profile",
+      "params": [
+        "activationEnergy",
+        "energyReleased"
+      ],
+      "skill_text": "讲活化能与反应速率时挂载；能垒高低对应活化能，峰高越大反应越难进行。",
+      "example": {
+        "prompt": "活化能大小如何影响反应速率？吸热与放热反应在能量图上如何区分？",
+        "widget_json": {
+          "type": "new:energy_profile",
+          "title": "能量剖面",
+          "activationEnergy": 50,
+          "energyReleased": 40
+        }
+      },
+      "test": "单测：活化能降低剖面峰变低；截图 snapshots/chem_energy_profile.png"
+    },
+    {
+      "id": "CHEM-028",
+      "subject": "化学",
+      "subcategory": "反应速率",
+      "title": "催化剂参与/再生：分步开关，看催化剂不被消耗",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/thermochemistry-scene.tsx（stepMode/currentStep/progress）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "分步演示催化剂参与反应中间过程，反应结束后催化剂原样再生，质量与化学性质不变",
+      "widget": "new:energy_profile",
+      "params": [
+        "step",
+        "catalyst"
+      ],
+      "skill_text": "讲催化剂作用机理时挂载；催化剂参与中间步骤、降低活化能，反应后再生不被消耗。",
+      "example": {
+        "prompt": "催化剂在反应前后质量和化学性质是否改变？它改变反应焓变吗？",
+        "widget_json": {
+          "type": "new:energy_profile",
+          "title": "催化剂",
+          "step": 3,
+          "catalyst": true
+        }
+      },
+      "test": "单测：末步催化剂回到初始状态；截图 snapshots/chem_catalyst.png"
+    },
+    {
+      "id": "CHEM-029",
+      "subject": "化学",
+      "subcategory": "反应速率",
+      "title": "表面积/颗粒度：块状/粉末切换，看接触面与速率",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/rate-parts.js；固体颗粒度与接触面模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "在块状与粉末之间切换，固体表面积增大，反应速率明显加快，气泡/产物生成随颗粒度变化",
+      "widget": "new:reaction_rate",
+      "params": [
+        "granularity"
+      ],
+      "skill_text": "讲接触面积对速率影响时挂载；粉末比块状接触面大，反应更快。",
+      "example": {
+        "prompt": "煤粉比煤块更容易燃烧，从接触面积角度解释。",
+        "widget_json": {
+          "type": "new:reaction_rate",
+          "title": "表面积与速率",
+          "granularity": "powder"
+        }
+      },
+      "test": "单测：粉末状态反应进度更快；截图 snapshots/chem_rate_surface.png"
+    },
+    {
+      "id": "CHEM-030",
+      "subject": "化学",
+      "subcategory": "反应速率",
+      "title": "反应进程进度条：progress 滑块，看反应物/生成物量随时间",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/thermochemistry-scene.tsx（progress/currentStep）；反应物生成物量随进程",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动反应进程进度，反应物量减少、生成物量增加，柱状图随进程消长，标注反应完成时刻",
+      "widget": "new:reaction_rate",
+      "params": [
+        "progress"
+      ],
+      "skill_text": "讲反应进程计量时挂载；随进程反应物消耗、生成物生成，按计量数比例消长。",
+      "example": {
+        "prompt": "反应进行到一半时，消耗反应物与生成生成物的物质的量之比等于什么？",
+        "widget_json": {
+          "type": "new:reaction_rate",
+          "title": "反应进程",
+          "progress": 0.5
+        }
+      },
+      "test": "单测：进度=1 时反应物耗尽；截图 snapshots/chem_progress.png"
+    },
+    {
+      "id": "CHEM-031",
+      "subject": "化学",
+      "subcategory": "晶体结构",
+      "title": "晶胞 3D 旋转：FCC/BCC/HCP/金刚石切换，看配位数与堆积率",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/crystal-lattice-scene.tsx（latticeType FCC|BCC|HCP|diamond；latticeData: coordinationNumber/atomsPerCell/packingEfficiency）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换晶胞类型并 3D 旋转，显示配位数、晶胞原子数与空间堆积率，原子位置随晶胞类型重排",
+      "widget": "new:crystal_cell",
+      "params": [
+        "latticeType"
+      ],
+      "skill_text": "讲金属晶体堆积时挂载；四类晶胞配位数/堆积率对照，旋转看原子排布。",
+      "example": {
+        "prompt": "FCC 与 BCC 的配位数各是多少？哪种堆积更紧密？",
+        "widget_json": {
+          "type": "new:crystal_cell",
+          "title": "晶胞结构",
+          "latticeType": "FCC",
+          "showBonds": true,
+          "showUnitCell": true
+        }
+      },
+      "test": "单测：切换类型后配位数读数随之改变；截图 snapshots/chem_crystal.png"
+    },
+    {
+      "id": "CHEM-032",
+      "subject": "化学",
+      "subcategory": "晶体结构",
+      "title": "配位数高亮：点击原子，看周围最近邻配位",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/crystal-lattice-scene.tsx（coordinationNumber 与最近邻高亮）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "点击晶胞中某原子，其最近邻原子高亮并连线，配位数读数与实际配位个数一致",
+      "widget": "new:crystal_cell",
+      "params": [
+        "selectedAtom"
+      ],
+      "skill_text": "讲配位数概念时挂载；点击中心原子，最近邻个数即配位数，对照晶胞模型。",
+      "example": {
+        "prompt": "在 BCC 晶胞中体心原子周围有几个最近邻？",
+        "widget_json": {
+          "type": "new:crystal_cell",
+          "title": "配位数",
+          "latticeType": "BCC",
+          "selectedAtom": "center"
+        }
+      },
+      "test": "单测：高亮最近邻数=配位数；截图 snapshots/chem_coordination.png"
+    },
+    {
+      "id": "CHEM-033",
+      "subject": "化学",
+      "subcategory": "晶体结构",
+      "title": "NaCl 离子晶格：Na⁺/Cl⁻ 交替，6:6 配位",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/chemical-bonding-scene.tsx（NaCl 晶格 6:6 配位）；crystal-lattice-scene 离子格点",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "展示 NaCl 型离子晶格，Na⁺ 与 Cl⁻ 交替排列，每个离子周围 6 个异号离子，3D 旋转观察",
+      "widget": "new:crystal_cell",
+      "params": [
+        "latticeType",
+        "ions"
+      ],
+      "skill_text": "讲离子晶体结构时挂载；阴阳离子交替配位 6:6，晶格向三维延伸。",
+      "example": {
+        "prompt": "NaCl 晶体中每个 Na⁺ 周围有几个 Cl⁻？晶体中是否存在单个 NaCl 分子？",
+        "widget_json": {
+          "type": "new:crystal_cell",
+          "title": "NaCl 晶格",
+          "latticeType": "NaCl",
+          "ions": [
+            "Na+",
+            "Cl-"
+          ]
+        }
+      },
+      "test": "单测：两类离子交替排列；截图 snapshots/chem_nacl.png"
+    },
+    {
+      "id": "CHEM-034",
+      "subject": "化学",
+      "subcategory": "晶体结构",
+      "title": "金属密堆积：FCC/HCP 层堆垛拖动，看密排层叠放",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/crystal-lattice-scene.tsx（HCP 与 FCC 堆积层；packingEfficiency 0.74）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换 FCC/HCP 密堆积，密排原子层逐层叠放，拖动层位置看 ABAB 与 ABCABC 堆垛差异",
+      "widget": "new:crystal_cell",
+      "params": [
+        "latticeType",
+        "layer"
+      ],
+      "skill_text": "讲金属密堆积时挂载；FCC 与 HCP 堆积率均 74%，层叠顺序不同。",
+      "example": {
+        "prompt": "FCC 与 HCP 密堆积的空间利用率各是多少？堆垛顺序有何不同？",
+        "widget_json": {
+          "type": "new:crystal_cell",
+          "title": "密堆积层",
+          "latticeType": "HCP",
+          "layer": 3
+        }
+      },
+      "test": "单测：堆积率显示 0.74；截图 snapshots/chem_packing.png"
+    },
+    {
+      "id": "CHEM-035",
+      "subject": "化学",
+      "subcategory": "晶体结构",
+      "title": "金刚石空间网状：sp³ 四面体配位",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/crystal-lattice-scene.tsx（diamond 金刚石；四面体配位）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "金刚石晶胞中每个碳以 sp³ 四面体与四个相邻碳成键，三维网状结构可 3D 旋转并标注键角",
+      "widget": "new:crystal_cell",
+      "params": [
+        "latticeType"
+      ],
+      "skill_text": "讲原子晶体结构时挂载；金刚石为四面体网状，碳碳键强决定其高硬度。",
+      "example": {
+        "prompt": "金刚石中每个碳原子与几个相邻碳成键？属于什么晶体类型？",
+        "widget_json": {
+          "type": "new:crystal_cell",
+          "title": "金刚石结构",
+          "latticeType": "diamond"
+        }
+      },
+      "test": "单测：每个碳配位 4；截图 snapshots/chem_diamond.png"
+    },
+    {
+      "id": "CHEM-036",
+      "subject": "化学",
+      "subcategory": "晶体结构",
+      "title": "晶胞原子数分摊：顶点/棱/面/体心拖动，算晶胞净原子数",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/crystal-lattice-scene.tsx（atomsPerCell 分摊计算）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "选择原子位于顶点/棱/面/体心，按 1/8、1/4、1/2、1 分摊计算晶胞净原子数并汇总显示",
+      "widget": "new:crystal_cell",
+      "params": [
+        "corner",
+        "edge",
+        "face",
+        "center"
+      ],
+      "skill_text": "讲晶胞均摊法时挂载；不同位置原子按份额分摊，求和得晶胞净原子数。",
+      "example": {
+        "prompt": "某晶胞顶点 8 个、体心 1 个原子，用均摊法算晶胞净原子数。",
+        "widget_json": {
+          "type": "new:crystal_cell",
+          "title": "晶胞均摊",
+          "corner": 8,
+          "edge": 0,
+          "face": 0,
+          "center": 1
+        }
+      },
+      "test": "单测：净原子数=分摊求和；截图 snapshots/chem_cell_count.png"
+    },
+    {
+      "id": "CHEM-037",
+      "subject": "化学",
+      "subcategory": "电化学",
+      "title": "Zn-Cu 原电池：电极/电解质拖动，看电子流向与电极反应",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/fruitCell.js；PLAN-senior-chemistry 实验6-3 原电池（电子/离子走向）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "选择两极金属与电解质，导线中电子由负极流向正极，两极标注电极反应与正负极",
+      "widget": "new:galvanic_cell",
+      "params": [
+        "electrodeA",
+        "electrodeB",
+        "electrolyte"
+      ],
+      "skill_text": "讲原电池构成时挂载；活泼金属作负极失电子，电子经外电路流向正极。",
+      "example": {
+        "prompt": "Zn-Cu 原电池中哪个是负极？电子沿导线向哪个方向流动？",
+        "widget_json": {
+          "type": "new:galvanic_cell",
+          "title": "Zn-Cu 原电池",
+          "electrodeA": "Zn",
+          "electrodeB": "Cu",
+          "electrolyte": "H2SO4"
+        }
+      },
+      "test": "单测：电子由负极流向正极；截图 snapshots/chem_galvanic.png"
+    },
+    {
+      "id": "CHEM-038",
+      "subject": "化学",
+      "subcategory": "电化学",
+      "title": "盐桥双液电池：盐桥离子迁移，看回路闭合与电流",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/saltbridge-parts.js；PLAN-senior-chemistry 实验4-1 双液原电池盐桥",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "双液电池间接入盐桥，阴/阳离子向半电池迁移以平衡电荷，回路闭合后电流计偏转",
+      "widget": "new:galvanic_cell",
+      "params": [
+        "saltBridge",
+        "electrolyteA",
+        "electrolyteB"
+      ],
+      "skill_text": "讲盐桥作用时挂载；盐桥离子迁移维持电中性，使电池持续放电。",
+      "example": {
+        "prompt": "盐桥中的离子分别向哪个半电池移动？去掉盐桥电流会怎样？",
+        "widget_json": {
+          "type": "new:galvanic_cell",
+          "title": "盐桥原电池",
+          "saltBridge": true,
+          "electrolyteA": "ZnSO4",
+          "electrolyteB": "CuSO4"
+        }
+      },
+      "test": "单测：盐桥接通后回路有电流；截图 snapshots/chem_saltbridge.png"
+    },
+    {
+      "id": "CHEM-039",
+      "subject": "化学",
+      "subcategory": "电化学",
+      "title": "电解池：电解质切换，看两极气体/析出与电极反应",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/electrolysis-scene.tsx（electrolyte: water|nacl|cuso4；cathode/anode 半反应；electronsRef 电子实例）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换水/NaCl/CuSO₄ 电解质，两极析出气体或金属，标注阴阳极反应式与电子流向",
+      "widget": "new:electrolytic_cell",
+      "params": [
+        "electrolyte"
+      ],
+      "skill_text": "讲电解池原理时挂载；阳极氧化、阴极还原，产物随电解质离子种类不同。",
+      "example": {
+        "prompt": "电解 CuSO₄ 溶液时两极各析出什么？写出阴极电极反应。",
+        "widget_json": {
+          "type": "new:electrolytic_cell",
+          "title": "电解池",
+          "electrolyte": "cuso4",
+          "showElectrons": true
+        }
+      },
+      "test": "单测：两极产物与电解质匹配；截图 snapshots/chem_electrolysis.png"
+    },
+    {
+      "id": "CHEM-040",
+      "subject": "化学",
+      "subcategory": "电化学",
+      "title": "电解电压滑块：电压拖动，看电解速率与电极产物",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/electrolysis-page.tsx（voltage/simulationSpeed）；electrolysis-scene 产物生成速率",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动外加电压，电极上气泡/析出速率随之变化，电压过低时反应难以发生并标注分解电压",
+      "widget": "new:electrolytic_cell",
+      "params": [
+        "voltage",
+        "electrolyte"
+      ],
+      "skill_text": "讲电解电压影响时挂载；达到分解电压后电解进行，电压增大产物生成加快。",
+      "example": {
+        "prompt": "外加电压低于分解电压时电极上有明显产物吗？为什么？",
+        "widget_json": {
+          "type": "new:electrolytic_cell",
+          "title": "电解电压",
+          "voltage": 6,
+          "electrolyte": "water"
+        }
+      },
+      "test": "单测：电压升高产物速率加快；截图 snapshots/chem_electrolysis_voltage.png"
+    },
+    {
+      "id": "CHEM-041",
+      "subject": "化学",
+      "subcategory": "电化学",
+      "title": "电极反应分步：Setup→通电→反应→产气步骤切换",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/electrolysis-scene.tsx（步骤 Setup/Current Flows/Reactions Begin/Gases Form）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "按步骤播放电解过程：接线→电子流通→电极反应→气体生成，每步标注对应现象与反应",
+      "widget": "new:electrolytic_cell",
+      "params": [
+        "step"
+      ],
+      "skill_text": "讲电解过程分步时挂载；从接线到产气逐步观察，对应电极反应发生顺序。",
+      "example": {
+        "prompt": "电解水时先看到什么、后看到什么？两步电子与离子如何移动？",
+        "widget_json": {
+          "type": "new:electrolytic_cell",
+          "title": "电解分步",
+          "step": 4,
+          "electrolyte": "water"
+        }
+      },
+      "test": "单测：步骤推进到产气阶段；截图 snapshots/chem_electrolysis_steps.png"
+    },
+    {
+      "id": "CHEM-042",
+      "subject": "化学",
+      "subcategory": "电化学",
+      "title": "电极判断：阴阳极/正负极标注与电子、离子流向",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/electrolysis-scene.tsx（cathodeRef/anodeRef 与电子、离子流向标注）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "在原电池/电解池中标注正负极与阴阳极，电子走外电路、离子在溶液中定向迁移，方向箭头并列显示",
+      "widget": "new:electrode_map",
+      "params": [
+        "cellType"
+      ],
+      "skill_text": "讲电极名称判断时挂载；原电池分正负极、电解池分阴阳极，电子与离子走向分清。",
+      "example": {
+        "prompt": "电解池中接电源正极的是阴极还是阳极？溶液中阳离子向哪极移动？",
+        "widget_json": {
+          "type": "new:electrode_map",
+          "title": "电极判断",
+          "cellType": "electrolytic"
+        }
+      },
+      "test": "单测：电子流向与离子流向分别标注；截图 snapshots/chem_electrode.png"
+    },
+    {
+      "id": "CHEM-043",
+      "subject": "化学",
+      "subcategory": "电化学",
+      "title": "原电池正负极：金属活动性差异拖动，看谁失电子",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/fruitCell.js（金属活动性顺序与电极电势）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动两电极金属种类，按活动性顺序判断谁作负极失电子，电极电势差与电流方向随之更新",
+      "widget": "new:galvanic_cell",
+      "params": [
+        "electrodeA",
+        "electrodeB"
+      ],
+      "skill_text": "讲金属活动性与电极判断时挂载；活动性相差越大电势差越大，负极失电子被氧化。",
+      "example": {
+        "prompt": "Mg 与 Fe 组成原电池，哪个作负极？电子流向哪一极？",
+        "widget_json": {
+          "type": "new:galvanic_cell",
+          "title": "活动性判断",
+          "electrodeA": "Mg",
+          "electrodeB": "Fe"
+        }
+      },
+      "test": "单测：较活泼金属为负极；截图 snapshots/chem_activity.png"
+    },
+    {
+      "id": "CHEM-044",
+      "subject": "化学",
+      "subcategory": "电化学",
+      "title": "电解 CuCl₂：两极析出/变色，对比原电池与电解池",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/chemlesson.js；PLAN-senior-chemistry 实验4-2 电解氯化铜溶液",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "电解 CuCl₂ 溶液，阴极析出红色铜、阳极放出氯气，标注两电极反应并与原电池能量方向对比",
+      "widget": "new:electrolytic_cell",
+      "params": [
+        "electrolyte",
+        "product"
+      ],
+      "skill_text": "讲电解典型实例时挂载；CuCl₂ 电解阴极析铜、阳极放氯，需外接电源做功。",
+      "example": {
+        "prompt": "电解 CuCl₂ 时阴极为什么析出铜而不是放出氢气？写出两极反应。",
+        "widget_json": {
+          "type": "new:electrolytic_cell",
+          "title": "电解 CuCl₂",
+          "electrolyte": "cucl2"
+        }
+      },
+      "test": "单测：阴极出现铜析出；截图 snapshots/chem_cucl2.png"
+    },
+    {
+      "id": "CHEM-045",
+      "subject": "化学",
+      "subcategory": "有机/官能团",
+      "title": "甲烷取代：CH₄+Cl₂ 分步球棍，看取代产物",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ch4cl2-parts.js（甲烷氯代球棍零件与分步）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "分步演示甲烷与氯气取代，氢原子被氯逐一取代，球棍模型显示一氯甲烷/二氯甲烷等产物",
+      "widget": "new:organic_model",
+      "params": [
+        "reaction",
+        "step"
+      ],
+      "skill_text": "讲烷烃卤代取代反应时挂载；氢被氯逐步取代，条件为光照，产物为混合物。",
+      "example": {
+        "prompt": "甲烷与氯气光照下取代，每一步取代掉几个氢？产物有哪些？",
+        "widget_json": {
+          "type": "new:organic_model",
+          "title": "甲烷氯代",
+          "reaction": "CH4+Cl2",
+          "step": 2
+        }
+      },
+      "test": "单测：取代后产物含氯原子；截图 snapshots/chem_ch4_cl2.png"
+    },
+    {
+      "id": "CHEM-046",
+      "subject": "化学",
+      "subcategory": "有机/官能团",
+      "title": "乙烯加成：C₂H₄+Br₂ 球棍分步，看双键打开",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/c2h4br2-parts.js（乙烯加溴球棍分步）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "演示乙烯双键打开、溴原子分别加到两个碳上，生成 1,2-二溴乙烷，球棍结构随步骤更新",
+      "widget": "new:organic_model",
+      "params": [
+        "reaction",
+        "step"
+      ],
+      "skill_text": "讲烯烃加成反应时挂载；双键打开断 π 键，两原子分别加到不饱和碳上。",
+      "example": {
+        "prompt": "乙烯使溴的四氯化碳溶液褪色，发生的是什么反应？产物结构如何？",
+        "widget_json": {
+          "type": "new:organic_model",
+          "title": "乙烯加成",
+          "reaction": "C2H4+Br2",
+          "step": 3
+        }
+      },
+      "test": "单测：双键变为单键；截图 snapshots/chem_c2h4_br2.png"
+    },
+    {
+      "id": "CHEM-047",
+      "subject": "化学",
+      "subcategory": "有机/官能团",
+      "title": "乙醇氧化：乙醇→乙醛分步球棍，看官能团转化",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ethanolox-parts.js（乙醇催化氧化分步）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "分步演示乙醇脱氢氧化为乙醛，羟基转化为醛基，球棍模型标注官能团变化与反应条件",
+      "widget": "new:organic_model",
+      "params": [
+        "reaction",
+        "step"
+      ],
+      "skill_text": "讲醇的催化氧化时挂载；去氢氧化，羟基变为醛基，Cu/Ag 作催化剂。",
+      "example": {
+        "prompt": "乙醇氧化生成乙醛，哪个官能团转化为哪个官能团？反应条件是什么？",
+        "widget_json": {
+          "type": "new:organic_model",
+          "title": "乙醇氧化",
+          "reaction": "ethanol→acetaldehyde",
+          "step": 2
+        }
+      },
+      "test": "单测：羟基转为醛基；截图 snapshots/chem_ethanol_ox.png"
+    },
+    {
+      "id": "CHEM-048",
+      "subject": "化学",
+      "subcategory": "有机/官能团",
+      "title": "乙醇消去：乙醇→乙烯分步，看脱水成双键",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ethanolelim-parts.js（乙醇消去生成乙烯分步）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "分步演示乙醇在浓硫酸/170℃ 下脱水消去，羟基与相邻碳上氢结合成水，生成乙烯双键",
+      "widget": "new:organic_model",
+      "params": [
+        "reaction",
+        "step"
+      ],
+      "skill_text": "讲醇的消去反应时挂载；脱去小分子水形成双键，注明温度与浓硫酸条件。",
+      "example": {
+        "prompt": "乙醇消去反应脱去什么小分子？生成的有机产物是什么？",
+        "widget_json": {
+          "type": "new:organic_model",
+          "title": "乙醇消去",
+          "reaction": "ethanol→ethylene",
+          "step": 3
+        }
+      },
+      "test": "单测：产物出现碳碳双键；截图 snapshots/chem_ethanol_elim.png"
+    },
+    {
+      "id": "CHEM-049",
+      "subject": "化学",
+      "subcategory": "有机/官能团",
+      "title": "酯化反应：酸+醇→酯+水分步球棍",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/esterprep-parts.js（酯化反应球棍分步）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "分步演示羧酸与醇脱水生成酯，酸脱羟基、醇脱氢，球棍模型显示酯基与生成的水",
+      "widget": "new:organic_model",
+      "params": [
+        "reaction",
+        "step"
+      ],
+      "skill_text": "讲酯化反应机理时挂载；酸脱羟基醇脱氢，产物为酯和水，浓硫酸催化吸水。",
+      "example": {
+        "prompt": "酯化反应中羧酸和醇分别脱去什么？生成的酯基结构如何？",
+        "widget_json": {
+          "type": "new:organic_model",
+          "title": "酯化反应",
+          "reaction": "acid+alcohol→ester+water",
+          "step": 3
+        }
+      },
+      "test": "单测：生成酯基与水；截图 snapshots/chem_ester.png"
+    },
+    {
+      "id": "CHEM-050",
+      "subject": "化学",
+      "subcategory": "有机/官能团",
+      "title": "球棍搭建：给定分子式拖原子/键，看构型与同分异构",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ballstick-parts.js；PLAN-senior-chemistry 实验活动8 搭建球棍模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "按分子式拖放原子与化学键搭建分子，3D 旋转观察空间构型，可切换同一分子式的不同结构（同分异构）",
+      "widget": "new:molecule3d",
+      "params": [
+        "formula"
+      ],
+      "skill_text": "讲同分异构与立体构型时挂载；同一分子式可搭出不同结构，对照平面结构式。",
+      "example": {
+        "prompt": "用球棍模型搭建 C₂H₆O，能摆出几种不同结构？各含什么官能团？",
+        "widget_json": {
+          "type": "new:molecule3d",
+          "title": "搭建球棍模型",
+          "formula": "C2H6O"
+        }
+      },
+      "test": "单测：同一分子式可切换多种结构；截图 snapshots/chem_isomer.png"
+    },
+    {
+      "id": "CHEM-051",
+      "subject": "化学",
+      "subcategory": "元素周期律/周期表",
+      "title": "周期表点击元素：显示符号/原子量/族周期/电子排布",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/periodic-trends-scene.tsx（元素数据 number/symbol/group/period/electronegativity/atomicRadius/ionizationEnergy/electronConfig）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "在周期表点击元素，详情面板显示符号、原子量、族/周期、电子组态与各项性质，表格同步高亮",
+      "widget": "periodic_table",
+      "params": [
+        "highlight",
+        "selected"
+      ],
+      "skill_text": "讲周期表结构与元素信息时挂载；点击元素读族周期与电子排布，对应既有周期表组件。",
+      "example": {
+        "prompt": "点击钠元素，指出它所在的周期、族与最外层电子数。",
+        "widget_json": {
+          "type": "periodic_table",
+          "title": "元素周期表",
+          "highlight": [
+            "Na"
+          ],
+          "selected": "Na"
+        }
+      },
+      "test": "单测：点击元素详情与表内高亮一致；回归 test_board 周期表用例通过"
+    },
+    {
+      "id": "CHEM-052",
+      "subject": "化学",
+      "subcategory": "元素周期律/周期表",
+      "title": "周期性趋势：电负性/半径/电离能切换，看族/周期递变色阶",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/periodic-trends-scene.tsx（electronegativity/atomicRadius/ionizationEnergy 色阶数据）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换性质指标，周期表按数值大小着渐变色阶，直观呈现同周期从左到右、同主族从上到下的递变",
+      "widget": "new:trend_map",
+      "params": [
+        "metric"
+      ],
+      "skill_text": "讲元素周期律递变时挂载；切换电负性/半径/电离能，看色阶沿族与周期的走向。",
+      "example": {
+        "prompt": "同周期从左到右原子半径如何变化？电负性呢？",
+        "widget_json": {
+          "type": "new:trend_map",
+          "title": "周期趋势",
+          "metric": "electronegativity"
+        }
+      },
+      "test": "单测：切换指标色阶随之改变；截图 snapshots/chem_trend.png"
+    },
+    {
+      "id": "CHEM-053",
+      "subject": "化学",
+      "subcategory": "元素周期律/周期表",
+      "title": "同周期/同主族比较：选两元素，看性质递变",
+      "source": {
+        "project": "future-pt",
+        "url": "https://github.com/SeanWong17/Future-Style-Periodic-Table",
+        "ref": "src/modules/table.ts（周期表格点）；src/config/categories.ts（元素分类）；src/modules/modal.ts（详情对照）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2025 SeanWong17）"
+      },
+      "origin": "new_learned",
+      "interaction": "选择两个元素并列对比，原子量、半径、电负性、电子排布逐项列出，标注其在周期表中的相对位置",
+      "widget": "new:trend_map",
+      "params": [
+        "elementA",
+        "elementB"
+      ],
+      "skill_text": "讲相邻元素性质比较时挂载；同族/同周期两元素对照，性质递变与位置对应。",
+      "example": {
+        "prompt": "比较 Li 与 Na 的金属性强弱，并从电子层数角度解释。",
+        "widget_json": {
+          "type": "new:trend_map",
+          "title": "元素对照",
+          "elementA": "Li",
+          "elementB": "Na"
+        }
+      },
+      "test": "单测：两元素性质逐项并列；截图 snapshots/chem_compare.png"
+    },
+    {
+      "id": "CHEM-054",
+      "subject": "化学",
+      "subcategory": "元素周期律/周期表",
+      "title": "原子结构与周期位置对应：Z 拖动看周期数=电子层数",
+      "source": {
+        "project": "future-pt",
+        "url": "https://github.com/SeanWong17/Future-Style-Periodic-Table",
+        "ref": "src/modules/atom3d.ts（3D 原子）；src/config/electron.ts（电子组态）；本机 sciencelab3d periodic-trends electronConfig",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2025 SeanWong17）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动原子序数，电子层数对应周期数、最外层电子对应主族，周期表位置与原子结构联动标注",
+      "widget": "new:atomic_model",
+      "params": [
+        "z"
+      ],
+      "skill_text": "讲位置-结构-性质关系时挂载；周期数=电子层数，主族序数=最外层电子数。",
+      "example": {
+        "prompt": "某元素电子排布 2,8,7，它在第几周期第几族？属于哪类元素？",
+        "widget_json": {
+          "type": "new:atomic_model",
+          "title": "结构与位置",
+          "z": 17
+        }
+      },
+      "test": "单测：周期数等于电子层数；截图 snapshots/chem_position.png"
+    },
+    {
+      "id": "CHEM-055",
+      "subject": "化学",
+      "subcategory": "滴定与溶液",
+      "title": "继承：现有 chemistry_lab 组件——中和/沉淀/显色反应台",
+      "source": {
+        "project": "ATA",
+        "url": "本地仓库 AITutorAir/tutor/board.html",
+        "ref": "tutor/widgets/chemistry_lab.js（注册名 chemistry_lab；preset neutralization/cu_naoh/fe_scn/na_water 等）",
+        "license": "项目自有（本地既有离线组件，非外部开源）"
+      },
+      "origin": "inherited",
+      "interaction": "复用既有化学实验台做中和、沉淀、显色反应演示，不新建反应台组件",
+      "widget": "chemistry_lab",
+      "params": [
+        "preset"
+      ],
+      "skill_text": "既有实验台组件直接复用；本条目为继承能力，不计新学点数。",
+      "example": {
+        "prompt": "用现有化学实验台演示 CuSO₄ 与 NaOH 生成蓝色沉淀。",
+        "widget_json": {
+          "type": "chemistry_lab",
+          "title": "化学实验台（继承）",
+          "preset": "cu_naoh"
+        }
+      },
+      "test": "回归测试：tutor/test_board_chemistry.py 通过"
+    },
+    {
+      "id": "CHEM-056",
+      "subject": "化学",
+      "subcategory": "晶体结构",
+      "title": "继承：现有 geometry3d 组件——晶胞/分子三维旋转示意",
+      "source": {
+        "project": "ATA",
+        "url": "本地仓库 AITutorAir/tutor/board.html",
+        "ref": "tutor/widgets/geometry3d.js（注册名 geometry3d）",
+        "license": "项目自有（本地既有离线组件，非外部开源）"
+      },
+      "origin": "inherited",
+      "interaction": "复用既有三维组件做晶胞与分子模型旋转示意，不新建晶体三维组件",
+      "widget": "geometry3d",
+      "params": [
+        "vertices"
+      ],
+      "skill_text": "既有三维组件直接复用；本条目为继承能力，不计新学点数。",
+      "example": {
+        "prompt": "用现有三维组件旋转展示一个晶胞结构。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "晶胞三维（继承）"
+        }
+      },
+      "test": "回归测试：tutor/test_board_geometry3d.py 通过"
+    }
+  ]
+}

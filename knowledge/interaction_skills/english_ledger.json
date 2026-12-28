@@ -1,0 +1,1341 @@
+{
+  "subject": "英语/外语",
+  "target": 30,
+  "minimums": {
+    "时态语态": 3,
+    "句型结构": 3,
+    "词汇与构词": 3,
+    "对话与情景": 3,
+    "听力与发音": 3,
+    "阅读策略": 3,
+    "写作模板": 3
+  },
+  "entries": [
+    {
+      "id": "ENG-001",
+      "subject": "英语/外语",
+      "subcategory": "时态语态",
+      "title": "一般现在 / 一般过去时间轴",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "拖动时间轴上的时间点（now / in the past），轴上例句切换对应的时态形式与时间标志词。",
+      "widget": "new:tense_lab",
+      "params": [
+        "time_axis",
+        "tense_forms",
+        "signal_words"
+      ],
+      "skill_text": "区分一般现在与一般过去时使用；时间点拖动看动词形式和标志词变化。",
+      "example": {
+        "prompt": "对比一般现在时与一般过去时：给出例句、动词形式和常见时间标志。",
+        "widget_json": {
+          "type": "new:tense_lab",
+          "title": "一般现在 vs 一般过去",
+          "params": {
+            "axis": [
+              "past",
+              "now"
+            ],
+            "tenses": [
+              "Simple Present",
+              "Simple Past"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_001_timeline.png；断言时间点切换时态形式"
+    },
+    {
+      "id": "ENG-002",
+      "subject": "英语/外语",
+      "subcategory": "时态语态",
+      "title": "现在进行 / 过去进行",
+      "origin": "new_learned",
+      "source": {
+        "project": "dentamuhajir/grammar-app-quiz",
+        "url": "https://github.com/dentamuhajir/grammar-app-quiz",
+        "ref": "随机 subject + cue 并标注时态/类型/句式的语法操练",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "拖动进行体滑块（is doing / was doing），查看 be 动词随主语与时间变化，配场景例句。",
+      "widget": "new:tense_lab",
+      "params": [
+        "continuous_slider",
+        "be_form",
+        "scene_example"
+      ],
+      "skill_text": "辨析进行体时使用；滑块切换进行时间，注意 be 动词与主语、时间的一致。",
+      "example": {
+        "prompt": "用 He ____ (read) now / at nine yesterday 分别填现在进行与过去进行。",
+        "widget_json": {
+          "type": "new:tense_lab",
+          "title": "进行体",
+          "params": {
+            "forms": [
+              "am/is/are + V-ing",
+              "was/were + V-ing"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_002_cont.png；断言 be 动词随时间联动"
+    },
+    {
+      "id": "ENG-003",
+      "subject": "英语/外语",
+      "subcategory": "时态语态",
+      "title": "现在完成 / 过去完成",
+      "origin": "new_learned",
+      "source": {
+        "project": "h-247/english-grammar-quiz",
+        "url": "https://github.com/h-247/english-grammar-quiz",
+        "ref": "本地离线全栈交互式英语语法学习与测验应用",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "拖动完成体时间参照（up to now / before then），对比 have done 与 had done 的参照点。",
+      "widget": "new:tense_lab",
+      "params": [
+        "perfect_reference",
+        "aux_form",
+        "comparison_note"
+      ],
+      "skill_text": "区分完成时参照点时使用；看动作相对于哪一时间点完成，区分 have/had。",
+      "example": {
+        "prompt": "对比 I have finished / I had finished 的时间参照与使用语境。",
+        "widget_json": {
+          "type": "new:tense_lab",
+          "title": "完成体",
+          "params": {
+            "reference": [
+              "up to now",
+              "before that moment"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_003_perfect.png；断言参照点切换助动词"
+    },
+    {
+      "id": "ENG-004",
+      "subject": "英语/外语",
+      "subcategory": "时态语态",
+      "title": "一般将来时间表达",
+      "origin": "new_learned",
+      "source": {
+        "project": "yuyou/english-grammar-quiz",
+        "url": "https://github.com/yuyou/english-grammar-quiz",
+        "ref": "面向学习者的应试导向英语语法自测应用",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在将来时间表达（will / be going to / present continuous / be about to）之间点选，匹配语境。",
+      "widget": "new:future_pick",
+      "params": [
+        "future_forms",
+        "context_options",
+        "usage_note"
+      ],
+      "skill_text": "梳理将来时表达时使用；按语境（计划、预测、即刻发生）选择将来形式。",
+      "example": {
+        "prompt": "为几则句子选 will / be going to，并说明选择理由。",
+        "widget_json": {
+          "type": "new:future_pick",
+          "title": "将来表达",
+          "params": {
+            "forms": [
+              "will",
+              "be going to",
+              "be about to"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_004_future.png；断言将来形式可点选"
+    },
+    {
+      "id": "ENG-005",
+      "subject": "英语/外语",
+      "subcategory": "时态语态",
+      "title": "主动→被动语态转换",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "把主动句的宾语提到主语位，动词变为 be + 过去分词，原主语移到 by 后；逐格拖拽完成转换。",
+      "widget": "new:voice_lab",
+      "params": [
+        "active_subject",
+        "active_object",
+        "passive_verb",
+        "by_agent"
+      ],
+      "skill_text": "操练被动语态时使用；先提宾语作新主语，再变 be + 过去分词，by 后接原主语。",
+      "example": {
+        "prompt": "把 They wrote the book 改为被动句，并调整时态与单复数。",
+        "widget_json": {
+          "type": "new:voice_lab",
+          "title": "语态转换",
+          "params": {
+            "active": "They wrote the book.",
+            "passive": "The book was written by them."
+          }
+        }
+      },
+      "test": "截图 eng_005_voice.png；断言主动成分可重排为被动"
+    },
+    {
+      "id": "ENG-006",
+      "subject": "英语/外语",
+      "subcategory": "时态语态",
+      "title": "时态形式填空",
+      "origin": "new_learned",
+      "source": {
+        "project": "dentamuhajir/grammar-app-quiz",
+        "url": "https://github.com/dentamuhajir/grammar-app-quiz",
+        "ref": "随机 subject + cue 并标注时态/类型/句式的语法操练",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "给定主语 + 提示词 + 时间标志，点选正确动词形式（人称、时态、语态同时核对）。",
+      "widget": "new:tense_fill",
+      "params": [
+        "subject",
+        "cue",
+        "time_signal",
+        "verb_options"
+      ],
+      "skill_text": "综合操练动词形式时使用；先抓时间标志定时态，再核人称与语态。",
+      "example": {
+        "prompt": "用所给动词的正确形式填空：She ____ (work) here since 2019.",
+        "widget_json": {
+          "type": "new:tense_fill",
+          "title": "动词形式填空",
+          "params": {
+            "cue": "work",
+            "signal": "since 2019",
+            "answer": "has worked"
+          }
+        }
+      },
+      "test": "截图 eng_006_fill.png；断言填空答案联动时态"
+    },
+    {
+      "id": "ENG-007",
+      "subject": "英语/外语",
+      "subcategory": "时态语态",
+      "title": "时态标志词归类",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "把时间标志词（always/usually/now/already/yet/yesterday/since）拖到对应时态栏。",
+      "widget": "new:signal_sort",
+      "params": [
+        "signal_cards",
+        "tense_columns",
+        "match_note"
+      ],
+      "skill_text": "靠标志词定时态时使用；先把信号词归类，再用它判断句子时态。",
+      "example": {
+        "prompt": "把 already, yet, since, yesterday, now 分别归入对应时态。",
+        "widget_json": {
+          "type": "new:signal_sort",
+          "title": "标志词归类",
+          "params": {
+            "columns": [
+              "一般过去",
+              "现在完成",
+              "现在进行"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_007_signal.png；断言标志词归入时态栏"
+    },
+    {
+      "id": "ENG-008",
+      "subject": "英语/外语",
+      "subcategory": "时态语态",
+      "title": "混合时态辨析",
+      "origin": "new_learned",
+      "source": {
+        "project": "pyem23/grammar-quiz1",
+        "url": "https://github.com/pyem23/grammar-quiz1",
+        "ref": "面向中学生的交互式英语语法测验应用",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "给出含多个动作的句子，逐动作点定时态，句子时间轴上标出动作先后与持续关系。",
+      "widget": "new:tense_quiz",
+      "params": [
+        "action_clauses",
+        "tense_pick",
+        "time_relation"
+      ],
+      "skill_text": "在语篇中辨时态时使用；逐动作看先后、持续、完成关系，再定时态。",
+      "example": {
+        "prompt": "辨析语篇中过去进行、一般过去、过去完成的先后关系。",
+        "widget_json": {
+          "type": "new:tense_quiz",
+          "title": "混合时态",
+          "params": {
+            "relations": [
+              "先后",
+              "同时持续",
+              "先于另一过去动作"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_008_quiz.png；断言多动作可分别定时态"
+    },
+    {
+      "id": "ENG-009",
+      "subject": "英语/外语",
+      "subcategory": "句型结构",
+      "title": "句子成分拖拽",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "把单词/短语块拖到主语、谓语、宾语、表语、状语等成分槽位，组成合法句子。",
+      "widget": "new:sentence_parts",
+      "params": [
+        "word_blocks",
+        "part_slots",
+        "built_sentence"
+      ],
+      "skill_text": "认识句子成分时使用；先分成分再成句，槽位对应主/谓/宾/表/状。",
+      "example": {
+        "prompt": "拆分 The students finished the task on time 的各成分并组句。",
+        "widget_json": {
+          "type": "new:sentence_parts",
+          "title": "句子成分",
+          "params": {
+            "slots": [
+              "主语",
+              "谓语",
+              "宾语",
+              "状语"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_009_parts.png；断言成分块可入槽"
+    },
+    {
+      "id": "ENG-010",
+      "subject": "英语/外语",
+      "subcategory": "句型结构",
+      "title": "主谓宾 / 主系表判定",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "点选句子句型（SVO / SVP / SVOO / SVOC / SVA），并标出系动词与表语。",
+      "widget": "new:pattern_pick",
+      "params": [
+        "pattern_options",
+        "verb_label",
+        "complement_label"
+      ],
+      "skill_text": "判断基本句型时使用；先找动词，系动词后接表语，实义动词后看宾语。",
+      "example": {
+        "prompt": "判定 The soup smells nice 与 He gave me a book 的句型。",
+        "widget_json": {
+          "type": "new:pattern_pick",
+          "title": "基本句型",
+          "params": {
+            "patterns": [
+              "SVO",
+              "SVP",
+              "SVOO",
+              "SVOC"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_010_pattern.png；断言句型可判定"
+    },
+    {
+      "id": "ENG-011",
+      "subject": "英语/外语",
+      "subcategory": "句型结构",
+      "title": "从句拼接",
+      "origin": "new_learned",
+      "source": {
+        "project": "GnatykOleg/english-tutor",
+        "url": "https://github.com/GnatykOleg/english-tutor",
+        "ref": "填空、组句、配对三类交互练习",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "把主句块与从句块（定语/状语/名词性从句）拼接，核对连接词与从句位置。",
+      "widget": "new:clause_splice",
+      "params": [
+        "main_clause",
+        "clause_block",
+        "connector",
+        "combined_sentence"
+      ],
+      "skill_text": "操练复合句时使用；先拼主句与从句，再选连接词并核对从句位置。",
+      "example": {
+        "prompt": "用 who / which / when 把两个句子拼成定语从句。",
+        "widget_json": {
+          "type": "new:clause_splice",
+          "title": "从句拼接",
+          "params": {
+            "connectors": [
+              "who",
+              "which",
+              "when",
+              "that"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_011_clause.png；断言主从句可拼接"
+    },
+    {
+      "id": "ENG-012",
+      "subject": "英语/外语",
+      "subcategory": "句型结构",
+      "title": "句子成分配对",
+      "origin": "inherited",
+      "source": {
+        "project": "GnatykOleg/english-tutor",
+        "url": "https://github.com/GnatykOleg/english-tutor",
+        "ref": "填空、组句、配对三类交互练习",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "复用既有配对思路：左右两栏把成分与对应单词/短语连线，核对成分划分。",
+      "widget": "new:sentence_match",
+      "params": [
+        "left_cards",
+        "right_cards",
+        "pair_result"
+      ],
+      "skill_text": "巩固成分划分时使用；左右连线配对，完成后回看全句结构。",
+      "example": {
+        "prompt": "把主语、谓语、宾语与句中对应单词连线。",
+        "widget_json": {
+          "type": "new:sentence_match",
+          "title": "成分配对",
+          "params": {
+            "left": [
+              "主语",
+              "谓语",
+              "宾语"
+            ],
+            "right": [
+              "they",
+              "built",
+              "a house"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_012_match.png；断言左右可配对"
+    },
+    {
+      "id": "ENG-013",
+      "subject": "英语/外语",
+      "subcategory": "句型结构",
+      "title": "介词搭配选择",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "在时间/地点介词（in/on/at/for/since/by）中为句子空格点选正确介词。",
+      "widget": "new:preposition_pick",
+      "params": [
+        "prep_options",
+        "context",
+        "collocation_note"
+      ],
+      "skill_text": "固定搭配介词时使用；按时间点、时间段、位置层级选介词，记常见搭配。",
+      "example": {
+        "prompt": "填入 in/on/at：____ Monday morning, ____ 2019, ____ noon.",
+        "widget_json": {
+          "type": "new:preposition_pick",
+          "title": "介词选择",
+          "params": {
+            "preps": [
+              "in",
+              "on",
+              "at"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_013_prep.png；断言介词可选"
+    },
+    {
+      "id": "ENG-014",
+      "subject": "英语/外语",
+      "subcategory": "句型结构",
+      "title": "比较级结构拖拽",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "拖拽组成比较级/最高级结构（比较级 + than / as ... as / the + 最高级），核对形容词变形。",
+      "widget": "new:compare_build",
+      "params": [
+        "adjective",
+        "comparison_frame",
+        "than_as_slots"
+      ],
+      "skill_text": "操练比较结构时使用；先变形容词级别，再套 than / as ... as 框架。",
+      "example": {
+        "prompt": "用 taller than、as tall as 各造一句，并写出 tall 的比较级最高级。",
+        "widget_json": {
+          "type": "new:compare_build",
+          "title": "比较结构",
+          "params": {
+            "frames": [
+              "比较级 + than",
+              "as + 原级 + as",
+              "the + 最高级"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_014_compare.png；断言比较框架可搭建"
+    },
+    {
+      "id": "ENG-015",
+      "subject": "英语/外语",
+      "subcategory": "词汇与构词",
+      "title": "词根词缀拆解",
+      "origin": "new_learned",
+      "source": {
+        "project": "rizetngan/interactive-english-vocabulary",
+        "url": "https://github.com/rizetngan/interactive-english-vocabulary",
+        "ref": "SVG 场景识读、自然拼读、主动回忆、听写、间隔重复",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "把单词拆成前缀 + 词根 + 后缀卡片，拼回后推出词义，点击显示各部分含义。",
+      "widget": "new:morpheme_split",
+      "params": [
+        "prefix",
+        "root",
+        "suffix",
+        "meaning"
+      ],
+      "skill_text": "用词根词缀记词时使用；先拆前后缀与词根，再合成并推断词义。",
+      "example": {
+        "prompt": "拆解 unhappy、reusable、careless 的前缀/词根/后缀并释义。",
+        "widget_json": {
+          "type": "new:morpheme_split",
+          "title": "词缀拆解",
+          "params": {
+            "word": "unhappy",
+            "parts": [
+              {
+                "part": "un-",
+                "meaning": "否定"
+              },
+              {
+                "part": "happy",
+                "meaning": "快乐的"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_015_morph.png；断言单词可拆成词缀卡"
+    },
+    {
+      "id": "ENG-016",
+      "subject": "英语/外语",
+      "subcategory": "词汇与构词",
+      "title": "词性转换（词族）",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "在同一词族内拖动名词、动词、形容词、副词形式，构成词族网络并标注词性。",
+      "widget": "new:word_family",
+      "params": [
+        "family_head",
+        "word_forms",
+        "part_of_speech"
+      ],
+      "skill_text": "积累词族时使用；围绕词根拖出不同词性形式，注意拼写与词性变化。",
+      "example": {
+        "prompt": "给出 strong / strength / strongly 同词族，并再举一例词族转换。",
+        "widget_json": {
+          "type": "new:word_family",
+          "title": "词族网络",
+          "params": {
+            "head": "strong",
+            "forms": [
+              "strength",
+              "strengthen",
+              "strongly"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_016_family.png；断言词族词性可标"
+    },
+    {
+      "id": "ENG-017",
+      "subject": "英语/外语",
+      "subcategory": "词汇与构词",
+      "title": "语义场词群归类",
+      "origin": "new_learned",
+      "source": {
+        "project": "rizetngan/interactive-english-vocabulary",
+        "url": "https://github.com/rizetngan/interactive-english-vocabulary",
+        "ref": "SVG 场景识读、自然拼读、主动回忆、听写、间隔重复",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "把词汇拖到主题语义场（food / travel / emotion / environment），场内按上下义再分组。",
+      "widget": "new:semantic_field",
+      "params": [
+        "topic_fields",
+        "word_cards",
+        "hyponym_groups"
+      ],
+      "skill_text": "按主题记词时使用；先归语义场，场内再分上下义词，形成词群。",
+      "example": {
+        "prompt": "把水果、蔬菜、餐具词归入 food 语义场并再分组。",
+        "widget_json": {
+          "type": "new:semantic_field",
+          "title": "语义场",
+          "params": {
+            "fields": [
+              "food",
+              "travel",
+              "emotion",
+              "environment"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_017_field.png；断言词卡归入语义场"
+    },
+    {
+      "id": "ENG-018",
+      "subject": "英语/外语",
+      "subcategory": "词汇与构词",
+      "title": "近义反义配对",
+      "origin": "new_learned",
+      "source": {
+        "project": "stein211/vocabulary-quiz",
+        "url": "https://github.com/stein211/vocabulary-quiz",
+        "ref": "故事化英语词汇学习游戏",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "单词卡与同义词/反义词卡连线，配对后给出辨析（程度、搭配、语体差异）。",
+      "widget": "new:word_match",
+      "params": [
+        "synonym_cards",
+        "antonym_cards",
+        "nuance_note"
+      ],
+      "skill_text": "辨析近义反义词时使用；先配对，再看程度与搭配差异，避免混用。",
+      "example": {
+        "prompt": "配对 big / large / huge 的近义关系，并指出程度差别。",
+        "widget_json": {
+          "type": "new:word_match",
+          "title": "近义反义",
+          "params": {
+            "pairs": [
+              {
+                "word": "big",
+                "synonym": "large"
+              }
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_018_match.png；断言近义反义可连线"
+    },
+    {
+      "id": "ENG-019",
+      "subject": "英语/外语",
+      "subcategory": "词汇与构词",
+      "title": "间隔重复闪卡",
+      "origin": "new_learned",
+      "source": {
+        "project": "rizetngan/interactive-english-vocabulary",
+        "url": "https://github.com/rizetngan/interactive-english-vocabulary",
+        "ref": "SVG 场景识读、自然拼读、主动回忆、听写、间隔重复",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "闪卡正面英文，翻转看释义与例句；按“认识/模糊/忘记”反馈，安排下一次重复。",
+      "widget": "new:flashcard_srs",
+      "params": [
+        "front_word",
+        "back_meaning",
+        "self_rating",
+        "next_review"
+      ],
+      "skill_text": "主动回忆背词时使用；先想释义再翻卡，按熟悉度反馈驱动间隔重复。",
+      "example": {
+        "prompt": "用闪卡复习一组高频词，先回忆再翻面核对例句。",
+        "widget_json": {
+          "type": "new:flashcard_srs",
+          "title": "单词闪卡",
+          "params": {
+            "rating": [
+              "忘记",
+              "模糊",
+              "认识"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_019_srs.png；断言闪卡可翻转与评分"
+    },
+    {
+      "id": "ENG-020",
+      "subject": "英语/外语",
+      "subcategory": "词汇与构词",
+      "title": "场景词汇图识读",
+      "origin": "new_learned",
+      "source": {
+        "project": "rizetngan/interactive-english-vocabulary",
+        "url": "https://github.com/rizetngan/interactive-english-vocabulary",
+        "ref": "SVG 场景识读、自然拼读、主动回忆、听写、间隔重复",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在 SVG 场景图上点选物品部位，弹出对应英文词；可切换场景（教室/厨房/街道）。",
+      "widget": "new:scene_label",
+      "params": [
+        "scene_image",
+        "hotspot_labels",
+        "vocab_list"
+      ],
+      "skill_text": "结合图像识词时使用；点场景部位读英文词，把词与实物/位置挂钩。",
+      "example": {
+        "prompt": "在教室场景图上指出 desk, blackboard, window 并跟读。",
+        "widget_json": {
+          "type": "new:scene_label",
+          "title": "场景识词",
+          "params": {
+            "scenes": [
+              "教室",
+              "厨房",
+              "街道"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_020_scene.png；断言热点可弹出单词"
+    },
+    {
+      "id": "ENG-021",
+      "subject": "英语/外语",
+      "subcategory": "对话与情景",
+      "title": "点餐对话分支",
+      "origin": "new_learned",
+      "source": {
+        "project": "ZATYGOLD/esl-role-play",
+        "url": "https://github.com/ZATYGOLD/esl-role-play",
+        "ref": "ESL 角色扮演情景练习（GitHub Pages）",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "角色扮演分支：选招呼/点单/询问/结账分支，对话随选择推进，给出得体应答。",
+      "widget": "new:dialogue_branch",
+      "params": [
+        "role",
+        "branch_options",
+        "next_turn",
+        "polite_note"
+      ],
+      "skill_text": "操练点餐口语时使用；按角色选择分支，关注礼貌用语与点餐表达。",
+      "example": {
+        "prompt": "模拟餐厅点餐：顾客点菜、服务员应答，完成点单到结账流程。",
+        "widget_json": {
+          "type": "new:dialogue_branch",
+          "title": "点餐对话",
+          "params": {
+            "roles": [
+              "customer",
+              "waiter"
+            ],
+            "branches": [
+              "招呼",
+              "点单",
+              "结账"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_021_order.png；断言分支可推进对话"
+    },
+    {
+      "id": "ENG-022",
+      "subject": "英语/外语",
+      "subcategory": "对话与情景",
+      "title": "问路指路情景",
+      "origin": "new_learned",
+      "source": {
+        "project": "transducens/elrd English Learners Role-Playing Dialogue Dataset",
+        "url": "https://github.com/transducens/elrd",
+        "ref": "角色扮演对话录音与转写数据集",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "情景卡：给出地图与地点，选择问路与指路表达（turn left/right, go straight, next to）。",
+      "widget": "new:scenario_card",
+      "params": [
+        "map_context",
+        "direction_phrases",
+        "location_words"
+      ],
+      "skill_text": "练问路指路时使用；结合地图选方向与位置表达，路线描述要连贯。",
+      "example": {
+        "prompt": "从车站到图书馆，选一句问路和两句指路表达。",
+        "widget_json": {
+          "type": "new:scenario_card",
+          "title": "问路指路",
+          "params": {
+            "phrases": [
+              "go straight",
+              "turn left",
+              "next to"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_022_direction.png；断言情景短语可选"
+    },
+    {
+      "id": "ENG-023",
+      "subject": "英语/外语",
+      "subcategory": "对话与情景",
+      "title": "购物砍价情景",
+      "origin": "new_learned",
+      "source": {
+        "project": "giuseppecutuli/loqua",
+        "url": "https://github.com/giuseppecutuli/loqua",
+        "ref": "自适应对话式英语学习 A1–C1，可离线、可自托管",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "买卖双方对话分支：询价、还价、表达意愿与决定，分支选择影响成交结果。",
+      "widget": "new:scenario_card",
+      "params": [
+        "role",
+        "price_turns",
+        "bargain_phrases"
+      ],
+      "skill_text": "练购物交际时使用；按询价还价推进，掌握价格与意愿表达。",
+      "example": {
+        "prompt": "模拟买衣服：询问价格、还价并决定是否购买。",
+        "widget_json": {
+          "type": "new:scenario_card",
+          "title": "购物情景",
+          "params": {
+            "phrases": [
+              "How much is it?",
+              "Can I have a discount?",
+              "I'll take it."
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_023_shopping.png；断言对话分支可成交"
+    },
+    {
+      "id": "ENG-024",
+      "subject": "英语/外语",
+      "subcategory": "对话与情景",
+      "title": "面试角色扮演",
+      "origin": "new_learned",
+      "source": {
+        "project": "giuseppecutuli/loqua",
+        "url": "https://github.com/giuseppecutuli/loqua",
+        "ref": "自适应对话式英语学习 A1–C1，可离线、可自托管",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "面试角色卡：自我介绍、回答问题、追问分支，给出正式语体与常用问答框架。",
+      "widget": "new:roleplay_card",
+      "params": [
+        "interviewer",
+        "candidate",
+        "question_branches",
+        "formal_register"
+      ],
+      "skill_text": "备面试口语时使用；按问答分支作答，注意正式语体与礼貌结构。",
+      "example": {
+        "prompt": "准备一段自我介绍，并回答 Tell me about yourself 的追问。",
+        "widget_json": {
+          "type": "new:roleplay_card",
+          "title": "面试角色扮演",
+          "params": {
+            "questions": [
+              "self-introduction",
+              "strengths",
+              "why this role"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_024_interview.png；断言面试分支可对话"
+    },
+    {
+      "id": "ENG-025",
+      "subject": "英语/外语",
+      "subcategory": "对话与情景",
+      "title": "对话补全选择",
+      "origin": "new_learned",
+      "source": {
+        "project": "GnatykOleg/english-tutor",
+        "url": "https://github.com/GnatykOleg/english-tutor",
+        "ref": "填空、组句、配对三类交互练习",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在对话空格处选填最恰当的应答句，依据上下文连贯与功能（同意/拒绝/补充）。",
+      "widget": "new:dialogue_fill",
+      "params": [
+        "dialogue_turns",
+        "response_options",
+        "function_label"
+      ],
+      "skill_text": "做对话题时使用；先看上下句功能，再选连贯得体的应答。",
+      "example": {
+        "prompt": "为一段邀请对话补全接受与婉拒的应答。",
+        "widget_json": {
+          "type": "new:dialogue_fill",
+          "title": "对话补全",
+          "params": {
+            "functions": [
+              "同意",
+              "拒绝",
+              "补充"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_025_dfill.png；断言应答可补全"
+    },
+    {
+      "id": "ENG-026",
+      "subject": "英语/外语",
+      "subcategory": "对话与情景",
+      "title": "情景用语得体选择",
+      "origin": "new_learned",
+      "source": {
+        "project": "giuseppecutuli/loqua",
+        "url": "https://github.com/giuseppecutuli/loqua",
+        "ref": "自适应对话式英语学习 A1–C1，可离线、可自托管",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在正式/非正式、熟悉/陌生语境间点选用语，判断表达是否得体。",
+      "widget": "new:register_pick",
+      "params": [
+        "context",
+        "formality_options",
+        "register_note"
+      ],
+      "skill_text": "区分语体得当时使用；按对象和场合选正式或非正式表达。",
+      "example": {
+        "prompt": "给“给教授邮件”和“给朋友留言”各选得体开头。",
+        "widget_json": {
+          "type": "new:register_pick",
+          "title": "语体选择",
+          "params": {
+            "levels": [
+              "formal",
+              "informal"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_026_register.png；断言语体可选"
+    },
+    {
+      "id": "ENG-027",
+      "subject": "英语/外语",
+      "subcategory": "听力与发音",
+      "title": "音标辨识板",
+      "origin": "new_learned",
+      "source": {
+        "project": "rizetngan/interactive-english-vocabulary",
+        "url": "https://github.com/rizetngan/interactive-english-vocabulary",
+        "ref": "SVG 场景识读、自然拼读、主动回忆、听写、间隔重复",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "音标卡（元音/辅音）点击听例词，点选听到的音标，听音形与发音对应。",
+      "widget": "new:phoneme_board",
+      "params": [
+        "phoneme_cards",
+        "example_words",
+        "audio_marker"
+      ],
+      "skill_text": "练音标认读时使用；听音标与例词，听音形对应，再跟读。",
+      "example": {
+        "prompt": "辨识 /iː/ 与 /ɪ/、/θ/ 与 /ð/ 并各配例词。",
+        "widget_json": {
+          "type": "new:phoneme_board",
+          "title": "音标板",
+          "params": {
+            "vowels": [
+              "/iː/",
+              "/ɪ/"
+            ],
+            "consonants": [
+              "/θ/",
+              "/ð/"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_027_phoneme.png；断言音标可点选"
+    },
+    {
+      "id": "ENG-028",
+      "subject": "英语/外语",
+      "subcategory": "听力与发音",
+      "title": "单词重音位置",
+      "origin": "new_learned",
+      "source": {
+        "project": "rizetngan/interactive-english-vocabulary",
+        "url": "https://github.com/rizetngan/interactive-english-vocabulary",
+        "ref": "SVG 场景识读、自然拼读、主动回忆、听写、间隔重复",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在多音节词上拖动重音标记到正确音节，听例词核对重音位置。",
+      "widget": "new:stress_pick",
+      "params": [
+        "syllable_blocks",
+        "stress_marker",
+        "example"
+      ],
+      "skill_text": "定位单词重音时使用；先划音节，再把重音标到受读最重的音节。",
+      "example": {
+        "prompt": "标出 photograph / photography 的重音位置并跟读。",
+        "widget_json": {
+          "type": "new:stress_pick",
+          "title": "单词重音",
+          "params": {
+            "word": "photograph",
+            "syllables": [
+              "pho",
+              "to",
+              "graph"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_028_stress.png；断言重音可落音节"
+    },
+    {
+      "id": "ENG-029",
+      "subject": "英语/外语",
+      "subcategory": "听力与发音",
+      "title": "跟读节拍影子练习",
+      "origin": "new_learned",
+      "source": {
+        "project": "transducens/elrd English Learners Role-Playing Dialogue Dataset",
+        "url": "https://github.com/transducens/elrd",
+        "ref": "角色扮演对话录音与转写数据集",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "按句块节拍跟读后留影子延迟，逐句对比语调节拍；卡块显示意群停顿。",
+      "widget": "new:shadow_beat",
+      "params": [
+        "chunk_blocks",
+        "beat_marks",
+        "shadow_delay"
+      ],
+      "skill_text": "练语音语调时使用；句意群切块，按节拍跟读并滞后影子模仿。",
+      "example": {
+        "prompt": "把长句切成意群，按停顿节拍跟读一遍。",
+        "widget_json": {
+          "type": "new:shadow_beat",
+          "title": "跟读节拍",
+          "params": {
+            "chunks": [
+              "意群一",
+              "意群二",
+              "意群三"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_029_shadow.png；断言句块显示节拍"
+    },
+    {
+      "id": "ENG-030",
+      "subject": "英语/外语",
+      "subcategory": "听力与发音",
+      "title": "听写拼写",
+      "origin": "new_learned",
+      "source": {
+        "project": "rizetngan/interactive-english-vocabulary",
+        "url": "https://github.com/rizetngan/interactive-english-vocabulary",
+        "ref": "SVG 场景识读、自然拼读、主动回忆、听写、间隔重复",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "听音写词，按词块逐字母补全，核对拼写与词性；错词进入下一轮重复。",
+      "widget": "new:dictation",
+      "params": [
+        "heard_word",
+        "letter_slots",
+        "spelling_check"
+      ],
+      "skill_text": "练听写拼写时使用；先听全词再补字母，拼错的词进入重复复习。",
+      "example": {
+        "prompt": "听写一组高频词，补全字母并核对拼写。",
+        "widget_json": {
+          "type": "new:dictation",
+          "title": "听写",
+          "params": {
+            "answer": "necessary",
+            "slots": 9
+          }
+        }
+      },
+      "test": "截图 eng_030_dictation.png；断言字母可补全核对"
+    },
+    {
+      "id": "ENG-031",
+      "subject": "英语/外语",
+      "subcategory": "阅读策略",
+      "title": "段落主旨定位",
+      "origin": "new_learned",
+      "source": {
+        "project": "yuyou/english-grammar-quiz",
+        "url": "https://github.com/yuyou/english-grammar-quiz",
+        "ref": "面向学习者的应试导向英语语法自测应用",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "在段落上拖动高亮句（主题句），选出该段主旨，区分主旨句与支撑细节。",
+      "widget": "new:reading_strategy",
+      "params": [
+        "topic_sentence",
+        "supporting_details",
+        "main_idea_options"
+      ],
+      "skill_text": "找段落主旨时使用；先划主题句，再区分支撑细节，避免用细节代替主旨。",
+      "example": {
+        "prompt": "为一段说明文选出主题句与主旨概括。",
+        "widget_json": {
+          "type": "new:reading_strategy",
+          "title": "主旨定位",
+          "params": {
+            "steps": [
+              "划主题句",
+              "排细节",
+              "选主旨"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_031_mainidea.png；断言主题句可高亮"
+    },
+    {
+      "id": "ENG-032",
+      "subject": "英语/外语",
+      "subcategory": "阅读策略",
+      "title": "细节与推断题区分",
+      "origin": "new_learned",
+      "source": {
+        "project": "pyem23/grammar-quiz1",
+        "url": "https://github.com/pyem23/grammar-quiz1",
+        "ref": "面向中学生的交互式英语语法测验应用",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "把题目类型卡拖到“事实细节/推断/词义猜测/主旨”栏，标注定位依据。",
+      "widget": "new:question_type",
+      "params": [
+        "question_cards",
+        "type_columns",
+        "evidence_anchor"
+      ],
+      "skill_text": "辨阅读题型时使用；先判断题型，细节题回原文定位，推断题找依据。",
+      "example": {
+        "prompt": "区分两道题哪些是细节题、哪些是推断题。",
+        "widget_json": {
+          "type": "new:question_type",
+          "title": "题型区分",
+          "params": {
+            "columns": [
+              "事实细节",
+              "推断",
+              "词义猜测",
+              "主旨"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_032_qtype.png；断言题目可归类"
+    },
+    {
+      "id": "ENG-033",
+      "subject": "英语/外语",
+      "subcategory": "阅读策略",
+      "title": "长句拆分理解",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "把长句按连接词和标点切分成块，逐层还原主干（主+谓+宾），再挂修饰成分。",
+      "widget": "new:long_sentence",
+      "params": [
+        "sentence_blocks",
+        "core_frame",
+        "modifier_attached"
+      ],
+      "skill_text": "拆解长难句时使用；先切句块找主干，再把定语状语挂回主干。",
+      "example": {
+        "prompt": "拆分一个含定语从句的长句，先找主干再还原修饰。",
+        "widget_json": {
+          "type": "new:long_sentence",
+          "title": "长句拆分",
+          "params": {
+            "steps": [
+              "切句块",
+              "找主干",
+              "挂修饰"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_033_long.png；断言主干与修饰可分离"
+    },
+    {
+      "id": "ENG-034",
+      "subject": "英语/外语",
+      "subcategory": "写作模板",
+      "title": "应用文模板填充",
+      "origin": "new_learned",
+      "source": {
+        "project": "giuseppecutuli/loqua",
+        "url": "https://github.com/giuseppecutuli/loqua",
+        "ref": "自适应对话式英语学习 A1–C1，可离线、可自托管",
+        "license": "许可证未在本次核查确认（见仓库 LICENSE）"
+      },
+      "interaction": "按书信/邮件/通知框架拖入称呼、开头、要点、结尾，核对格式与套句。",
+      "widget": "new:writing_template",
+      "params": [
+        "template_slots",
+        "content_blocks",
+        "formula_phrases"
+      ],
+      "skill_text": "搭应用文框架时使用；先套格式槽位，再填要点与套句，避免缺格式要素。",
+      "example": {
+        "prompt": "为一封建议信填充称呼、开头、建议要点与结尾。",
+        "widget_json": {
+          "type": "new:writing_template",
+          "title": "应用文模板",
+          "params": {
+            "slots": [
+              "称呼",
+              "开头",
+              "要点",
+              "结尾",
+              "落款"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_034_template.png；断言模板槽位可填"
+    },
+    {
+      "id": "ENG-035",
+      "subject": "英语/外语",
+      "subcategory": "写作模板",
+      "title": "衔接连接词分类",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "把连接词按功能（递进/转折/因果/举例/总结）拖入栏目，并在段落中选用。",
+      "widget": "new:connector_sort",
+      "params": [
+        "connector_cards",
+        "function_columns",
+        "sentence_use"
+      ],
+      "skill_text": "积累篇章衔接时使用；先按功能归类连接词，再在段落里恰当选用。",
+      "example": {
+        "prompt": "把 however, therefore, for example, besides 按功能分类。",
+        "widget_json": {
+          "type": "new:connector_sort",
+          "title": "连接词分类",
+          "params": {
+            "columns": [
+              "递进",
+              "转折",
+              "因果",
+              "举例",
+              "总结"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_035_conn.png；断言连接词可归类"
+    },
+    {
+      "id": "ENG-036",
+      "subject": "英语/外语",
+      "subcategory": "写作模板",
+      "title": "段落提纲搭建",
+      "origin": "new_learned",
+      "source": {
+        "project": "xiaoxunyao/english-note 英语语法笔记",
+        "url": "https://github.com/xiaoxunyao/english-note",
+        "ref": "docs/guide：sentence.md(八大句子成分)、grammar.md(词性)、preposition.md(in/on/at)、compare.md(比较级)、adverb.md、adjectiveToNoun.md(形容词与名词)（本机克隆：/Users/macbook/开源学习组件/english-note）",
+        "license": "MIT（本机 LICENSE 已核实）"
+      },
+      "interaction": "复用既有 flowchart：把观点句、支撑句、结论句节点连成段落提纲，安排句间顺序。",
+      "widget": "flowchart",
+      "params": [
+        "topic_node",
+        "support_nodes",
+        "closing_node"
+      ],
+      "skill_text": "列段落提纲时使用；流程图节点排观点—支撑—结论，理清句序再成文。",
+      "example": {
+        "prompt": "为一个观点段搭建主题句—支撑句—结论句提纲。",
+        "widget_json": {
+          "type": "flowchart",
+          "title": "段落提纲",
+          "params": {
+            "nodes": [
+              "主题句",
+              "支撑一",
+              "支撑二",
+              "结论句"
+            ]
+          }
+        }
+      },
+      "test": "截图 eng_036_outline.png；断言提纲节点成链"
+    }
+  ]
+}

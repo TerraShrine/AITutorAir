@@ -1,26 +1,39 @@
 #!/usr/bin/env python3
-"""第四轮整改 UI 组件：可点击标签 + 五阶段“上传下达”状态流（Apple 风卡片 / 定制 SVG 图标）。
+"""StageFlow 双线状态机组件（r9，AITutorAir 离线本地组件）。
 
-阶段：接收（耳朵+声波）→ 转换（ASR 芯片）→ 处理（AI 芯片）→ 下发（云端→屏幕）
-      → 执行（白板/几何板书）。全部图标为本地 SVG 资产（tutor/assets/stage_icons），
-      离线渲染，不依赖网络/emoji/系统字符。
+把旧五阶段“上传下达”小区域重做为 **双线状态机**：
 
-状态语义（真实事件驱动，不做定时假动画）：
-- 待命：全部灰色，右侧 “待命中”。
-- 当前阶段：蓝色实心节点 + 脉冲光环（prefers-reduced-motion 时静止）+ 行高亮。
-- 已完成：绿色柔和节点 + 绿色勾徽标 + 绿色阶段图标 + 真实耗时（秒）。
-- 未开始：灰色节点。
-- 失败：红色节点/红底行 + “失败”，由 mark_failed() 标记。
-- 两条上行路径在卡片内直接呈现：
-  · 指令式上行 ↑：接收/转换（本机）→ 处理（云端 LLM）→ 下发 → 白板执行；
-  · 静默式上行 ↻：后台按间隔（默认 60s，可关闭）预读卷面摘要，不主动回答。
-- 底部微型拓扑条：本机 → 云端 → 模型 → 白板，随阶段高亮。
+- 前台交互线（左列，竖向）：待命 → 收音 → 转写 → 解答 → 白板 → 完成；
+- 静默后台线（右列，竖向）：静默准备 → 已备思路；
+- 全局节点（底部一行）：暂停、错误；
+- 跨线虚线：待命 ↔ 静默准备（并行）、已备思路 → 解答（命中预思考汇入）、待命 → 解答（未命中直接上传）。
 
-紧凑竖向时间线（适配 196px 中缝）：建议 180×168，固定高 168，连接线中心到中心绘制，
-节点绘制在上层自然遮住两端；连接线像素级可验证（灰/绿/蓝渐层/红）。
+节点总数硬上限 10（``MAX_NODES = 10``）；每个节点一个本地矢量 SVG 图标
+（``tutor/assets/state_icons/<state_id>.svg``，仅含 path/circle/rect/line 等矢量元素，
+无 image/位图/base64，离线渲染，不依赖网络/emoji/像素生成模型）。
+
+耗时口径（真实事件驱动，不造假数据）：
+- 每条边只记录传入 ``at``（或 ``time.monotonic()``）的真实时间戳差值；
+- 最近一次到达的边高亮 1.5s（``FLASH_S``），随后进入余辉态，保留“上次 xx ms”；
+- 均值优先近 5 分钟窗口（窗口内 ≥3 个样本）；样本不足时退化为最近 5 次均值；
+- 滚动保留最近 200 条 ``(t, ms)``，可经 ``stats_path`` 持久化为 JSON。
+
+兼容旧 API（board.py 仍接线）：``set_stage(stage, detail)``、``mark_failed``、
+``set_silent_upload``、``current / done / elapsed / failed_stage / ORDER / STAGES``、
+``icon_pixmap``、``_row_geometry``、``_silent_view``、``_anim``。
+
+新组件 API（供 board.py 主控接线，见 docs/状态机与双线模型说明.md §8）：
+- ``set_node(node_id, detail="", *, at=None, **sub)``
+- ``set_sub(**sub)``
+- ``edge_stats(edge_id) -> dict``
+- ``icon_paths() -> {state_id: abs_path}``
+- ``assert_vector_icons() -> bool``
+- ``export_state() -> dict``
+- ``reset_stats()`` / ``flush()``
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import time
@@ -28,23 +41,91 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import (QColor, QFont, QFontMetrics, QLinearGradient, QPainter,
-                           QPen, QPixmap, QRadialGradient)
+from PySide6.QtGui import (QColor, QFont, QFontMetrics, QPainter, QPen, QPixmap,
+                           QRadialGradient)
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QLabel, QWidget
 
-ICON_DIR = Path(__file__).resolve().parent / "assets" / "stage_icons"
+STATE_ICON_DIR = Path(__file__).resolve().parent / "assets" / "state_icons"
+LEGACY_ICON_DIR = Path(__file__).resolve().parent / "assets" / "stage_icons"
+
+# ---------------------------------------------------------------------------
+# 节点 / 边 常量
+# ---------------------------------------------------------------------------
+
+MAX_NODES = 10
+FLASH_S = 1.5            # 新到达边高亮时长（秒），之后进入余辉态
+WINDOW_S = 300.0         # 均值窗口：近 5 分钟
+RECENT_N = 5             # 窗口样本不足时：最近 5 次均值
+ROLLING_CAP = 200        # 每条边滚动样本上限
+
+NODES: list[dict[str, str]] = [
+    {"id": "standby",         "label": "待命",     "line": "front", "desc": "待命 / 监听（热键、会话内等待提问）"},
+    {"id": "listening",       "label": "收音",     "line": "front", "desc": "起音收音 / 唤醒后等待"},
+    {"id": "recognizing",     "label": "转写",     "line": "front", "desc": "final ASR / partial 转写"},
+    {"id": "solving",         "label": "解答",     "line": "front", "desc": "线上解答·核对纠偏 / 流式重试 / 逐字下传"},
+    {"id": "board",           "label": "白板",     "line": "front", "desc": "白板渲染中 / 已渲染"},
+    {"id": "idle_done",       "label": "完成",     "line": "global", "desc": "刚完成 / 空闲"},
+    {"id": "bg_watch",        "label": "静默准备", "line": "back",   "desc": "运动观察 / 停稳 / 心跳 / 静默上行 / 卷面暂离"},
+    {"id": "prethink_ready",  "label": "已备思路", "line": "back",   "desc": "后台已备 N 条新鲜思路（角标数字）"},
+    {"id": "paused",          "label": "暂停",     "line": "global", "desc": "语音 / 后台 / 静默上行一并挂起"},
+    {"id": "error",           "label": "错误",     "line": "global", "desc": "摄像头 / 麦克风 / Key / ASR / 求解异常"},
+]
+NODE_IDS: list[str] = [n["id"] for n in NODES]
+NODE_BY_ID: dict[str, dict[str, str]] = {n["id"]: n for n in NODES}
+
+# 前台线竖向顺序（左列）
+FRONT_ORDER = ["standby", "listening", "recognizing", "solving", "board", "idle_done"]
+# 后台线（右列）：bg_watch 对齐前台第 0 行，prethink_ready 对齐 solving 行
+BACK_ROW = {"bg_watch": 0, "prethink_ready": 3}
+
+# 有向边（edge_id, from, to, 类型）。`*` 为通配（任意节点 → 暂停 / 错误）。
+EDGES: list[dict[str, str]] = [
+    {"edge_id": "e1_standby_listening",       "fr": "standby",        "to": "listening",      "kind": "front"},
+    {"edge_id": "e2_listening_recognizing",    "fr": "listening",      "to": "recognizing",    "kind": "front"},
+    {"edge_id": "e3_recognizing_solving",     "fr": "recognizing",    "to": "solving",        "kind": "front"},
+    {"edge_id": "e4_solving_board",           "fr": "solving",        "to": "board",           "kind": "front"},
+    {"edge_id": "e5_board_idle_done",         "fr": "board",          "to": "idle_done",       "kind": "front"},
+    {"edge_id": "e6_idle_done_standby",       "fr": "idle_done",      "to": "standby",         "kind": "front"},
+    {"edge_id": "e7a_standby_bg_watch",       "fr": "standby",        "to": "bg_watch",        "kind": "cross"},
+    {"edge_id": "e7b_bg_watch_standby",       "fr": "bg_watch",       "to": "standby",         "kind": "cross"},
+    {"edge_id": "e8_bg_watch_prethink",       "fr": "bg_watch",       "to": "prethink_ready",  "kind": "back"},
+    {"edge_id": "e9_prethink_solving",        "fr": "prethink_ready", "to": "solving",         "kind": "cross"},
+    {"edge_id": "e10_standby_solving",        "fr": "standby",        "to": "solving",         "kind": "cross"},
+    {"edge_id": "e11_solving_retry",          "fr": "solving",        "to": "solving",         "kind": "self"},
+    {"edge_id": "e12_any_paused",             "fr": "*",              "to": "paused",          "kind": "global"},
+    {"edge_id": "e13_paused_resume",          "fr": "paused",         "to": "*",               "kind": "global"},
+    {"edge_id": "e14_any_error",              "fr": "*",              "to": "error",           "kind": "global"},
+    {"edge_id": "e15_error_standby",          "fr": "error",          "to": "standby",         "kind": "global"},
+]
+EDGE_BY_ID: dict[str, dict[str, str]] = {e["edge_id"]: e for e in EDGES}
+
+# 旧五阶段 → 新节点（兼容 board.py 既有 set_stage 接线）
+LEGACY_NODE: dict[str, str] = {
+    "receive": "listening", "convert": "recognizing", "process": "solving",
+    "downlink": "solving", "execute": "board", "idle": "standby",
+}
+NODE_TO_LEGACY: dict[str, str] = {
+    "listening": "receive", "recognizing": "convert", "solving": "process",
+    "board": "execute", "standby": "idle", "idle_done": "idle",
+    "bg_watch": "idle", "prethink_ready": "idle", "paused": "idle", "error": "idle",
+}
 
 
-class ClickableLabel(QLabel):
-    clicked = Signal()
-
-    def mousePressEvent(self, event) -> None:  # type: ignore[override]
-        try:
-            if event.button() == Qt.LeftButton:
-                self.clicked.emit()
-        finally:
-            super().mousePressEvent(event)
+def resolve_edge(fr: str, to: str) -> str:
+    """按 (from, to) 解析有向边 id；通配边优先；未登记的迁移退化为派生边 id。"""
+    for e in EDGES:
+        if e["fr"] == fr and e["to"] == to:
+            return e["edge_id"]
+    if to == "paused":
+        return "e12_any_paused"
+    if to == "error":
+        return "e14_any_error"
+    if fr == "paused":
+        return "e13_paused_resume"
+    if fr == "error" and to == "standby":
+        return "e15_error_standby"
+    return f"edge_{fr}_{to}"
 
 
 def _detect_reduce_motion() -> bool:
@@ -61,75 +142,135 @@ def _detect_reduce_motion() -> bool:
         return False
 
 
-class StageFlow(QWidget):
-    """五阶段“上传下达”状态流（Apple 风竖向时间线 + 定制 SVG 图标 + 双上行指示）。"""
+def _fmt_ms(ms: float | None) -> str:
+    if ms is None:
+        return "—"
+    return f"{ms:,.0f} ms"
 
+
+class ClickableLabel(QLabel):
+    clicked = Signal()
+
+    def mousePressEvent(self, event) -> None:  # type: ignore[override]
+        try:
+            if event.button() == Qt.LeftButton:
+                self.clicked.emit()
+        finally:
+            super().mousePressEvent(event)
+
+
+class _EdgeStat:
+    """单条边的滚动样本与均值口径（窗口均值优先，样本不足退化最近 N 次）。"""
+
+    __slots__ = ("samples",)
+
+    def __init__(self, samples: list[list[float]] | None = None) -> None:
+        self.samples: list[list[float]] = list(samples or [])
+
+    def add(self, t: float, ms: float) -> None:
+        self.samples.append([float(t), float(ms)])
+        if len(self.samples) > ROLLING_CAP:
+            self.samples = self.samples[-ROLLING_CAP:]
+
+    def snapshot(self, now: float) -> dict[str, Any]:
+        if not self.samples:
+            return {"last_ms": None, "avg_ms": None, "avg_basis": "",
+                    "n_window": 0, "n_samples": 0, "avg_recent": None, "n_recent": 0}
+        last_ms = self.samples[-1][1]
+        window = [ms for t, ms in self.samples if t >= now - WINDOW_S]
+        recent = [ms for _, ms in self.samples[-RECENT_N:]]
+        avg_recent = sum(recent) / len(recent)
+        if len(window) >= 3:
+            avg_ms = sum(window) / len(window)
+            basis = "近5分钟"
+            n_win = len(window)
+        else:
+            avg_ms = avg_recent
+            basis = "近5次"
+            n_win = len(window)
+        return {
+            "last_ms": round(last_ms, 1),
+            "avg_ms": round(avg_ms, 1),
+            "avg_basis": basis,
+            "n_window": n_win,
+            "n_samples": len(self.samples),
+            "avg_recent": round(avg_recent, 1),
+            "n_recent": len(recent),
+        }
+
+
+class StageFlow(QWidget):
+    """双线状态机组件（前台线 / 后台线 / 全局节点，本地矢量 SVG，离线渲染）。"""
+
+    # 兼容旧接线：旧五阶段元数据（board.py 导出/兜底映射仍读取）
     STAGES = [("receive", "接收"), ("convert", "转换"), ("process", "处理"),
               ("downlink", "下发"), ("execute", "执行")]
     ORDER = ["receive", "convert", "process", "downlink", "execute"]
-    SHORT = {
-        "receive": "声波收音",
-        "convert": "语音转文字",
-        "process": "AI 解读",
-        "downlink": "云端回传",
-        "execute": "白板互动",
-    }
-    DETAIL = {
-        "receive": "麦克风正在收音（本地监听，未唤醒不上行）",
-        "convert": "本地 ASR 语音转文字（未听到「加特林」不上行）",
-        "process": "调用云端 LLM 解读当前题目",
-        "downlink": "LLM 结论下传回来",
-        "execute": "渲染交互白板并给出苏格拉底式提示",
-    }
-    # 颜色（Apple 系统色）
+
     BLUE = "#0071e3"
     BLUE_DARK = "#0757c2"
     GREEN = "#34c759"
     GREEN_DARK = "#167c39"
     RED = "#ff3b30"
     RED_DARK = "#c40012"
+    TEAL = "#0a7a6f"
     GRAY = "#8e8e93"
-    GRAY_LIGHT = "#c7c7cc"
     CONN_GRAY = "#c3c9d4"
 
-    # 布局常量（竖向，窄列）
-    HEADER_H = 12.0
-    UPLINK_H = 18.0
-    FOOTER_H = 12.0
-    TOPOLOGY = ["本机", "云端", "模型", "白板"]
+    CARD_W = 180
+    CARD_H = 284
 
-    def __init__(self, parent: Any = None) -> None:
+    def __init__(self, parent: Any = None, stats_path: str | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("stageFlow")
-        self.current = "idle"
+        assert len(NODES) <= MAX_NODES, f"节点数 {len(NODES)} 超过硬上限 {MAX_NODES}"
+
+        # ---- 新组件状态 ----
+        self.node: str = "standby"
+        self.sub: dict[str, Any] = {}
+        self._detail = ""
+        self._last_node_at: float | None = None
+        self._stats: dict[str, _EdgeStat] = {}
+        self._flash_until: dict[str, float] = {}
+        self._stats_path = str(stats_path) if stats_path else None
+        self._phase = 0.0
+        self.reduced_motion = _detect_reduce_motion()
+        self._icon_cache: dict[tuple[str, str, int], QPixmap] = {}
+
+        # ---- 旧 API 影子状态（兼容 board.py）----
+        self.current: str = "idle"
         self.done: set[str] = set()
         self.failed_stage: str | None = None
-        self._detail = ""
-        self._phase = 0.0
         self.elapsed: dict[str, float] = {}
         self._stage_t: float | None = None
-        self._icon_cache: dict[tuple[str, str, int], QPixmap] = {}
-        # 静默式上行状态（由 board.py 的真实调度事件刷新）
         self.silent_enabled = False
         self.silent_status = "off"
         self.silent_at = 0.0
         self.silent_interval_s = 60
-        self.reduced_motion = _detect_reduce_motion()
+
         self._anim = QTimer(self)
         self._anim.setInterval(70)
         self._anim.timeout.connect(self._on_anim)
+
+        self._load_stats()
         self.setMinimumWidth(150)
-        self.setFixedHeight(168)
+        self.setFixedHeight(self.CARD_H)
         self.setMouseTracking(True)
         self._base_tip = (
-            "上传下达状态流（真实事件驱动）：接收（麦克风声波收音）→ 转换（本地 ASR 语音转文字，"
-            "未听到「加特林」不上行）→ 处理（云端 LLM 解读）→ 下发（结论云端回传）→ 执行（渲染交互白板并给出提示）。\n"
-            "两条上行：↑ 指令式上行（本机→云端→模型→白板）；↻ 静默式上行（后台定时把卷面摘要作上下文准备，默认 60s，可关闭，不主动回答）。"
+            "双线状态机（真实事件驱动）：前台线 待命→收音→转写→解答→白板→完成；"
+            "后台线 静默准备→已备思路（并行，不打扰前台）；暂停 / 错误为全局节点。\n"
+            "边耗时来自真实事件时间戳；高亮 1.5s 后保留上次耗时余辉；均值口径：近 5 分钟窗口，样本不足时退化最近 5 次。"
         )
         self.setToolTip(self._base_tip)
-        self.setAccessibleName("状态流：idle")
+        self.setAccessibleName("状态机：standby")
 
-    # ---------- 事件 API ----------
+    # ===================================================================
+    # 时钟 / 动画
+    # ===================================================================
+
+    def _now(self) -> float:
+        return time.monotonic()
+
     def _on_anim(self) -> None:
         self._phase = (self._phase + 0.085) % 1.0
         self.update()
@@ -139,18 +280,127 @@ class StageFlow(QWidget):
         if self.reduced_motion:
             self._anim.stop()
             self._phase = 0.0
-        elif self.current in self.ORDER:
+        elif self.node not in ("standby",) and self.failed_stage is None:
             self._anim.start()
         self.update()
 
-    def _now(self) -> float:
-        return time.monotonic()
+    def _ensure_anim(self) -> None:
+        if self.reduced_motion:
+            self._anim.stop()
+            return
+        if self.node not in ("standby",) and not self._anim.isActive():
+            self._anim.start()
+
+    # ===================================================================
+    # 新事件 API
+    # ===================================================================
+
+    def set_node(self, node_id: str, detail: str = "", *, at: float | None = None,
+                 **sub: Any) -> None:
+        """引擎真实事件到达时调用。
+
+        - ``at``：事件单调时间戳（缺省取 ``time.monotonic()``）；边耗时 = 两次事件真实差值。
+        - ``**sub``：子态字段，如 ``hotkey_mode / hotkey_down / session_active``、
+          ``scan_reason / silent_status / page_visible``、``prethink_hit / prethink_id /
+          prethink_angles / streaming / delta / prethink_count``。
+        """
+        now = at if at is not None else self._now()
+        if node_id not in NODE_BY_ID:
+            node_id = "standby"
+        self.set_sub(**sub)
+        if detail:
+            self._detail = detail
+
+        if self.node != node_id and self._last_node_at is not None:
+            edge_id = resolve_edge(self.node, node_id)
+            ms = max(0.0, (now - self._last_node_at) * 1000.0)
+            self._record_edge(edge_id, now, ms)
+            self._flash_until[edge_id] = now + FLASH_S
+        elif self.node == node_id and sub.get("retry"):
+            # 自环：解答内 fast → streaming 重试
+            edge_id = resolve_edge(self.node, node_id)
+            ms = max(0.0, (now - self._last_node_at) * 1000.0) if self._last_node_at is not None else 0.0
+            self._record_edge(edge_id, now, ms)
+            self._flash_until[edge_id] = now + FLASH_S
+
+        self.node = node_id
+        self._last_node_at = now
+        self._sync_legacy()
+        self._ensure_anim()
+        self.setAccessibleName("状态机：" + self.node)
+        self.update()
+
+    def set_sub(self, **sub: Any) -> None:
+        """仅更新子态（不迁移节点、不产生边耗时）。"""
+        self.sub.update({k: v for k, v in sub.items() if v is not None})
+        self.update()
+
+    def edge_stats(self, edge_id: str, now: float | None = None) -> dict[str, Any]:
+        """返回某条边的最近一次 / 均值 / 口径 / 样本数；无样本时数值为 None。"""
+        stat = self._stats.get(edge_id)
+        t0 = self._now() if now is None else now
+        return stat.snapshot(t0) if stat else _EdgeStat().snapshot(t0)
+
+    def _edge_tooltip_line(self, eid: str) -> str:
+        s = self.edge_stats(eid)
+        if s["last_ms"] is None:
+            return ""
+        return (f"{eid}: 最近 {_fmt_ms(s['last_ms'])}，"
+                f"{s['avg_basis']}均值 {_fmt_ms(s['avg_ms'])}（窗口 n={s['n_window']} / 总 n={s['n_samples']}）")
+
+    def reset_stats(self) -> None:
+        """清空全部边样本并落盘。"""
+        self._stats = {}
+        self._flash_until = {}
+        self.flush()
+
+    def flush(self) -> None:
+        """把样本持久化到 stats_path（文件损坏/无路径时静默容错）。"""
+        if not self._stats_path:
+            return
+        try:
+            payload = {"edges": {eid: s.samples for eid, s in self._stats.items()}}
+            Path(self._stats_path).write_text(
+                json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+
+    # ===================================================================
+    # 统计 / 持久化内部
+    # ===================================================================
+
+    def _record_edge(self, edge_id: str, now: float, ms: float) -> None:
+        stat = self._stats.setdefault(edge_id, _EdgeStat())
+        stat.add(now, ms)
+        self.flush()
+
+    def _load_stats(self) -> None:
+        if not self._stats_path:
+            return
+        try:
+            p = Path(self._stats_path)
+            if not p.is_file():
+                return
+            data = json.loads(p.read_text(encoding="utf-8"))
+            edges = data.get("edges", {})
+            for eid, samples in edges.items():
+                if isinstance(samples, list):
+                    self._stats[eid] = _EdgeStat([list(s) for s in samples])
+        except Exception:
+            self._stats = {}
+
+    # ===================================================================
+    # 旧 API 兼容（board.py 既有接线）
+    # ===================================================================
 
     def set_stage(self, stage: str, detail: str = "") -> None:
+        """旧五阶段入口：映射到新节点，保留旧 current/done/elapsed 语义。"""
         stage = stage if stage in self.ORDER else "idle"
         self._detail = detail or ""
         self.failed_stage = None
+        now = self._now()
         if stage == "idle":
+            self._apply_node("standby", detail, at=now)
             self.current = "idle"
             self.done = set()
             self.elapsed = {}
@@ -158,43 +408,38 @@ class StageFlow(QWidget):
             self._anim.stop()
             self._phase = 0.0
         else:
-            now = self._now()
             if self.current in self.ORDER and self.current != stage and self._stage_t is not None:
                 self.elapsed[self.current] = max(0.0, now - self._stage_t)
             idx = self.ORDER.index(stage)
             self.done = set(self.ORDER[:idx])
+            self._apply_node(LEGACY_NODE[stage], detail, at=now)
             self.current = stage
-            if stage not in self.done:
-                self.elapsed.pop(stage, None)
             self._stage_t = now
-            if not self.reduced_motion and not self._anim.isActive():
-                self._anim.start()
             if self.reduced_motion:
                 self._anim.stop()
+            elif not self._anim.isActive():
+                self._anim.start()
         self.setAccessibleName("状态流：" + self.current)
         self.update()
 
     def mark_failed(self, stage: str | None = None, detail: str = "") -> None:
-        """把当前阶段（或指定阶段）标为失败红态，用于真实错误事件。"""
+        """把当前阶段（或指定阶段）标为失败红态，落到全局 error 节点。"""
         st = stage if stage in self.ORDER else (self.current if self.current in self.ORDER else None)
-        if st is None:
-            return
         now = self._now()
         if self.current in self.ORDER and self.current != st and self._stage_t is not None:
             self.elapsed[self.current] = max(0.0, now - self._stage_t)
         self.failed_stage = st
-        self.current = st
-        self.done = set(self.ORDER[:self.ORDER.index(st)])
+        self._apply_node("error", detail, at=now)
         if detail:
             self._detail = detail
         self._stage_t = now
         self._anim.stop()
-        self.setAccessibleName("状态流：failed:" + st)
+        self.setAccessibleName("状态流：failed")
         self.update()
 
     def set_silent_upload(self, enabled: bool, status: str = "off", at: float = 0.0,
                           interval_s: int = 60) -> None:
-        """更新静默式上行指示（真实调度器状态；卡片内直接可见）。"""
+        """静默式上行指示（真实调度器状态；并入后台线子态）。"""
         self.silent_enabled = bool(enabled)
         self.silent_status = str(status or ("off" if not enabled else "idle"))
         self.silent_at = float(at or 0.0)
@@ -202,7 +447,28 @@ class StageFlow(QWidget):
             self.silent_interval_s = max(1, int(interval_s))
         except Exception:
             self.silent_interval_s = 60
+        self.sub["silent_status"] = self.silent_status
+        self.sub["silent_interval_s"] = self.silent_interval_s
         self.update()
+
+    def _apply_node(self, node_id: str, detail: str = "", at: float | None = None) -> None:
+        now = at if at is not None else self._now()
+        if self.node != node_id and self._last_node_at is not None:
+            edge_id = resolve_edge(self.node, node_id)
+            ms = max(0.0, (now - self._last_node_at) * 1000.0)
+            self._record_edge(edge_id, now, ms)
+            self._flash_until[edge_id] = now + FLASH_S
+        self.node = node_id
+        self._last_node_at = now
+        if detail:
+            self._detail = detail
+
+    def _sync_legacy(self) -> None:
+        """新节点 → 旧影子状态（失败红态期间不覆盖 current）。"""
+        if self.failed_stage is None:
+            self.current = NODE_TO_LEGACY.get(self.node, "idle")
+        idx = self.ORDER.index(self.current) if self.current in self.ORDER else -1
+        self.done = set(self.ORDER[:idx]) if idx >= 0 else set()
 
     def _silent_view(self) -> tuple[str, QColor, bool, str]:
         """返回 (右侧小字, 颜色, 是否激活, tooltip 状态)。"""
@@ -210,19 +476,27 @@ class StageFlow(QWidget):
             return "关", QColor("#9a9fa8"), False, "未开启"
         iv = f"{self.silent_interval_s}s"
         if not self.silent_at:
-            return iv, QColor("#0a7a3f"), True, "待命"
+            return iv, QColor(self.TEAL), True, "待命"
         age = max(0.0, time.time() - self.silent_at)
         if self.silent_status == "ok":
             if age <= max(5.0, self.silent_interval_s * 2.0):
-                return "就绪", QColor("#0a7a3f"), True, f"{int(age)}s 前成功"
-            return iv, QColor("#0a7a3f"), True, f"上次成功 {int(age)}s 前"
+                return "就绪", QColor(self.TEAL), True, f"{int(age)}s 前成功"
+            return iv, QColor(self.TEAL), True, f"上次成功 {int(age)}s 前"
         if self.silent_status in ("fail", "error"):
             return "失败", QColor(self.RED_DARK), True, f"{int(age)}s 前失败"
-        return iv, QColor("#0a7a3f"), True, "运行中"
+        return iv, QColor(self.TEAL), True, "运行中"
 
-    # ---------- SVG 资产 ----------
+    # ===================================================================
+    # SVG 资产
+    # ===================================================================
+
+    def _icon_file(self, kind: str) -> Path:
+        if kind in NODE_BY_ID:
+            return STATE_ICON_DIR / f"{kind}.svg"
+        return LEGACY_ICON_DIR / f"{kind}.svg"
+
     def _icon_renderer(self, kind: str) -> QSvgRenderer | None:
-        path = ICON_DIR / f"{kind}.svg"
+        path = self._icon_file(kind)
         try:
             data = path.read_bytes()
             r = QSvgRenderer(data)
@@ -252,24 +526,86 @@ class StageFlow(QWidget):
         return pm
 
     def icon_paths(self) -> dict[str, str]:
-        """供测试/核验：返回五个阶段对应的本地 SVG 文件路径。"""
-        return {k: str(ICON_DIR / f"{k}.svg") for k in self.ORDER}
+        """返回 {state_id: 本地 SVG 绝对路径}（供测试/核验/导出）。"""
+        return {nid: str(STATE_ICON_DIR / f"{nid}.svg") for nid in NODE_IDS}
 
-    def _draw_icon(self, p: QPainter, kind: str, color: str, cx: float, cy: float, size: float) -> None:
-        pm = self.icon_pixmap(kind, color, int(round(size)))
-        p.drawPixmap(QRectF(cx - size / 2, cy - size / 2, size, size), pm,
-                     QRectF(0, 0, pm.width(), pm.height()))
+    def assert_vector_icons(self) -> bool:
+        """扫描全部节点图标：必须存在、含矢量元素、无 image/位图/base64。"""
+        vector_tags = ("<path", "<circle", "<ellipse", "<rect", "<line", "<polyline", "<polygon")
+        for nid in NODE_IDS:
+            p = STATE_ICON_DIR / f"{nid}.svg"
+            if not p.is_file():
+                raise AssertionError(f"图标缺失：{p}")
+            txt = p.read_text(encoding="utf-8").lower()
+            for bad in ("<image", "base64", "data:image"):
+                if bad in txt:
+                    raise AssertionError(f"图标含位图/内嵌数据：{p} ({bad})")
+            if not any(tag in txt for tag in vector_tags):
+                raise AssertionError(f"图标缺矢量元素：{p}")
+        return True
 
-    # ---------- 绘制 ----------
+    # ===================================================================
+    # 导出
+    # ===================================================================
+
+    def export_state(self) -> dict[str, Any]:
+        now = self._now()
+        edges: list[dict[str, Any]] = []
+        for e in EDGES:
+            snap = self.edge_stats(e["edge_id"])
+            edges.append({"edge_id": e["edge_id"], "fr": e["fr"], "to": e["to"],
+                          "kind": e["kind"], **snap})
+        for eid in self._stats:  # 未登记的派生边也一并导出
+            if eid not in EDGE_BY_ID:
+                snap = self.edge_stats(eid)
+                edges.append({"edge_id": eid, "fr": "?", "to": "?", "kind": "dynamic", **snap})
+        return {
+            "nodes_count": len(NODES),
+            "max_nodes": MAX_NODES,
+            "current": self.node,
+            "sub": dict(self.sub),
+            "edges": edges,
+            "icons": self.icon_paths(),
+            "vector_only": self.assert_vector_icons(),
+        }
+
+    # ===================================================================
+    # 布局几何
+    # ===================================================================
+
+    def _row_geometry(self, w: int, h: int) -> tuple[float, float, float]:
+        """兼容旧调用：返回 (首行顶部 y, 前台行高, 前台节点中心 x)。"""
+        top = 22.0
+        row_h = max(24.0, (h - top - 36.0) / 6.0)
+        return top, row_h, 36.0
+
+    def _node_geom(self) -> dict[str, tuple[float, float]]:
+        w, h = float(self.width()), float(self.height())
+        top, row_h, x_front = self._row_geometry(int(w), int(h))
+        x_back = w - 54.0
+        geom: dict[str, tuple[float, float]] = {}
+        for i, nid in enumerate(FRONT_ORDER):
+            geom[nid] = (x_front, top + row_h * (i + 0.5))
+        for nid, row in BACK_ROW.items():
+            geom[nid] = (x_back, top + row_h * (row + 0.5))
+        gy = h - 16.0
+        geom["paused"] = (w * 0.38, gy)
+        geom["error"] = (w * 0.68, gy)
+        return geom
+
+    # ===================================================================
+    # 绘制
+    # ===================================================================
+
     def paintEvent(self, event) -> None:  # type: ignore[override]
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.TextAntialiasing)
         w, h = self.width(), self.height()
-        if w < 220:
-            self._paint_vertical(p, w, h)
-        else:
-            self._paint_horizontal(p, w, h)
+        self._paint_card(p, w, h)
+        geom = self._node_geom()
+        self._paint_edges(p, geom, w, h)
+        self._paint_nodes(p, geom)
         p.end()
 
     def _font(self, pt: float, bold: bool = False) -> QFont:
@@ -281,481 +617,262 @@ class StageFlow(QWidget):
         f.setBold(bold)
         return f
 
-    def _headers(self) -> tuple[str, str, QColor]:
-        if self.failed_stage:
-            return "处理链路", "异常", QColor(self.RED)
-        if self.current == "idle":
-            return "处理链路", "待命中", QColor(self.GRAY)
-        return "处理链路", "进行中", QColor(self.BLUE)
-
-    def _row_geometry(self, w: int, h: int) -> tuple[float, float, float]:
-        """竖向布局：返回 (首行顶部 y, 行高, 节点中心 x)。
-
-        行高 ≥24，节点半径约 9，图标约 13.5px，保证四段连接线清晰可见。
-        """
-        top = self.HEADER_H + self.UPLINK_H + 2.0
-        bottom = self.FOOTER_H + 2.0
-        row_h = max(24.0, (h - top - bottom) / 5.0)
-        x_node = 17.0
-        return top, row_h, x_node
-
-    def _node_radius(self, row_h: float) -> float:
-        return min(9.4, max(8.6, row_h * 0.37))
-
-    def _connector_style(self, k1: str, k2: str) -> tuple[Any, float]:
-        """返回 (颜色/渐变标记, 线宽)。"""
-        if self.failed_stage == k2:
-            return QColor("#ff6b61"), 2.4
-        if self.failed_stage == k1:
-            return QColor(self.CONN_GRAY), 2.2
-        if k1 in self.done and k2 in self.done:
-            return QColor(self.GREEN), 2.4
-        if k1 in self.done and k2 == self.current:
-            return "grad_green_blue", 2.4
-        if k1 == self.current and self.failed_stage is None:
-            return "grad_blue", 2.4
-        return QColor(self.CONN_GRAY), 2.2
-
-    def _paint_vertical(self, p: QPainter, w: int, h: int) -> None:
-        # 0) 卡片底
+    def _paint_card(self, p: QPainter, w: int, h: int) -> None:
         p.setPen(QPen(QColor("#e4e8ef"), 1.0))
         p.setBrush(QColor("#f7f9fc"))
         p.drawRoundedRect(QRectF(0.5, 0.5, w - 1.0, h - 1.0), 10, 10)
-
-        # 1) 头部：小圆点 + 处理链路 + 右侧状态
-        _, status_txt, status_col = self._headers()
-        p.setPen(Qt.NoPen)
-        p.setBrush(status_col)
-        p.drawEllipse(QPointF(10.0, 7.0), 2.2, 2.2)
         p.setPen(QColor("#6e6e73"))
         p.setFont(self._font(8.0, True))
-        p.drawText(QRectF(15.0, 0.5, 90.0, 12.0), Qt.AlignLeft | Qt.AlignVCenter, "处理链路")
-        f_status = self._font(7.8, True)
-        p.setFont(f_status)
-        p.setPen(status_col)
-        fm_s = QFontMetrics(f_status)
-        tw = fm_s.horizontalAdvance(status_txt)
-        p.drawText(QRectF(w - 8.0 - tw - 4.0, 0.5, tw + 4.0, 12.0),
-                   Qt.AlignRight | Qt.AlignVCenter, status_txt)
+        p.drawText(QRectF(8.0, 2.0, 70.0, 12.0), Qt.AlignLeft | Qt.AlignVCenter, "状态机 · 双线")
+        p.setFont(self._font(7.0))
+        p.setPen(QColor("#9a9fa8"))
+        p.drawText(QRectF(8.0, 15.0, 70.0, 10.0), Qt.AlignLeft | Qt.AlignVCenter, "前台线")
+        p.drawText(QRectF(w - 78.0, 15.0, 70.0, 10.0), Qt.AlignRight | Qt.AlignVCenter, "后台线")
 
-        # 2) 双上行指示条（卡片内直接可见）：↑ 指令式上行 / ↻ 静默上行
-        self._paint_uplinks(p, w)
+    def _edge_visual(self, edge_id: str, now: float) -> tuple[QColor, float, str]:
+        """返回 (线色, 线宽, 标签)。"""
+        stat = self._stats.get(edge_id)
+        snap = stat.snapshot(now) if stat else None
+        flashing = now < self._flash_until.get(edge_id, 0.0)
+        if flashing:
+            return QColor(self.BLUE), 2.4, _fmt_ms(snap["last_ms"]) if snap else ""
+        if snap and snap["last_ms"] is not None:
+            return QColor("#9fc3ec"), 1.6, f"上次 {_fmt_ms(snap['last_ms'])}"
+        return QColor(self.CONN_GRAY), 1.4, ""
 
-        top, row_h, x_node = self._row_geometry(w, h)
-        r = self._node_radius(row_h)
-        cy_list = [top + row_h * (i + 0.5) for i in range(5)]
-        idle = self.current == "idle"
-
-        # 3) 行高亮（先画，避免盖住连接线）
-        for i, key in enumerate(self.ORDER):
-            cy = cy_list[i]
-            if key == self.current and self.failed_stage is None:
-                p.setPen(QPen(QColor("#bfd9ff"), 1.0))
-                p.setBrush(QColor("#eaf3ff"))
-                p.drawRoundedRect(QRectF(3.0, cy - row_h / 2 + 1.0, w - 6.0, row_h - 2.0), 6, 6)
-            elif self.failed_stage == key:
-                p.setPen(QPen(QColor("#ffd0cb"), 1.0))
-                p.setBrush(QColor("#fff0ef"))
-                p.drawRoundedRect(QRectF(3.0, cy - row_h / 2 + 1.0, w - 6.0, row_h - 2.0), 6, 6)
-
-        # 4) 连接线：节点中心到中心整段绘制，节点在上层自然遮住两端
-        for i in range(4):
-            k1, k2 = self.ORDER[i], self.ORDER[i + 1]
-            y1, y2 = cy_list[i], cy_list[i + 1]
-            style, lw = self._connector_style(k1, k2)
-            if isinstance(style, str):
-                g = QLinearGradient(0.0, y1, 0.0, y2)
-                if style == "grad_green_blue":
-                    g.setColorAt(0.0, QColor(self.GREEN))
-                    g.setColorAt(1.0, QColor(self.BLUE))
-                else:
-                    g.setColorAt(0.0, QColor(0, 113, 227, 215))
-                    g.setColorAt(1.0, QColor(0, 113, 227, 95))
-                pen = QPen(g, lw, Qt.SolidLine, Qt.RoundCap)
-            else:
-                pen = QPen(style, lw, Qt.SolidLine, Qt.RoundCap)
+    def _paint_edges(self, p: QPainter, geom: dict[str, tuple[float, float]], w: int, h: int) -> None:
+        now = self._now()
+        # 前台竖链
+        for eid in ("e1_standby_listening", "e2_listening_recognizing",
+                    "e3_recognizing_solving", "e4_solving_board", "e5_board_idle_done"):
+            e = EDGE_BY_ID[eid]
+            (x1, y1), (x2, y2) = geom[e["fr"]], geom[e["to"]]
+            color, lw, label = self._edge_visual(eid, now)
+            pen = QPen(color, lw, Qt.SolidLine, Qt.RoundCap)
             p.setPen(pen)
-            p.drawLine(QPointF(x_node, y1), QPointF(x_node, y2))
-            # 小箭头（放在两节点间隙中点，沿着线方向）
-            mid_y = (y1 + y2) / 2.0
-            if self.failed_stage == k2:
-                arrow_col = QColor("#ff6b61")
-            elif k1 in self.done and k2 in self.done:
-                arrow_col = QColor(self.GREEN)
-            elif k1 == self.current or (k1 in self.done and k2 == self.current):
-                arrow_col = QColor(self.BLUE)
-            else:
-                arrow_col = QColor("#aeb5c2")
-            if self.failed_stage != k1:
-                apen = QPen(arrow_col, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
-                p.setPen(apen)
-                p.setBrush(Qt.NoBrush)
-                p.drawLine(QPointF(x_node - 2.6, mid_y - 1.8), QPointF(x_node, mid_y + 1.2))
-                p.drawLine(QPointF(x_node + 2.6, mid_y - 1.8), QPointF(x_node, mid_y + 1.2))
-            # 流动小点（真实当前阶段；prefers-reduced-motion 时静止）
-            flow_seg = ((k1 == self.current and self.failed_stage is None) or
-                        (k1 in self.done and k2 == self.current and self.failed_stage is None))
-            if flow_seg and not idle and not self.reduced_motion:
-                fy = y1 + (y2 - y1) * self._phase
-                p.setPen(Qt.NoPen)
-                p.setBrush(QColor(self.BLUE) if k2 == self.current else QColor(0, 113, 227, 200))
-                p.drawEllipse(QPointF(x_node, fy), 2.1, 2.1)
-            elif flow_seg and self.reduced_motion:
-                fy = y2 - r - 1.0
-                p.setPen(Qt.NoPen)
-                p.setBrush(QColor(self.BLUE))
-                p.drawEllipse(QPointF(x_node, fy), 1.8, 1.8)
+            p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+            self._draw_edge_label(p, w - 8.0, (y1 + y2) / 2.0, label, color, align_right=True)
+        # 后台竖线
+        e = EDGE_BY_ID["e8_bg_watch_prethink"]
+        (x1, y1), (x2, y2) = geom[e["fr"]], geom[e["to"]]
+        color, lw, label = self._edge_visual("e8_bg_watch_prethink", now)
+        p.setPen(QPen(color, lw, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+        self._draw_edge_label(p, x1 - 8.0, (y1 + y2) / 2.0, label, color, align_right=True)
+        # 跨线虚线：待命 ↔ 静默准备
+        for eid in ("e7a_standby_bg_watch", "e7b_bg_watch_standby"):
+            e = EDGE_BY_ID[eid]
+            (x1, y1), (x2, y2) = geom[e["fr"]], geom[e["to"]]
+            color, _, _ = self._edge_visual(eid, now)
+            p.setPen(QPen(color, 1.3, Qt.DashLine, Qt.RoundCap))
+            p.drawLine(QPointF(x1, y1 - 8.0), QPointF(x2, y1 - 8.0))
+        # 跨线：已备思路 → 解答（命中汇入）
+        e = EDGE_BY_ID["e9_prethink_solving"]
+        (x1, y1), (x2, y2) = geom[e["fr"]], geom[e["to"]]
+        color, lw, label = self._edge_visual("e9_prethink_solving", now)
+        p.setPen(QPen(color, lw, Qt.DashLine, Qt.RoundCap))
+        p.drawLine(QPointF(x1, y2), QPointF(x2, y2))
+        self._draw_edge_label(p, (x1 + x2) / 2.0, y2 - 10.0, label, color)
+        # 全局节点到前台的弱虚线（暂停 / 错误）
+        for eid, target in (("e12_any_paused", "paused"), ("e14_any_error", "error")):
+            if self.node == target:
+                xg, yg = geom[target]
+                p.setPen(QPen(QColor("#d6dbe3"), 1.2, Qt.DashLine, Qt.RoundCap))
+                p.drawLine(QPointF(xg, yg - 10.0), QPointF(xg, h - 24.0))
 
-        # 5) 节点、图标、文字
-        for i, key in enumerate(self.ORDER):
-            cy = cy_list[i]
-            is_cur = (key == self.current and self.failed_stage is None)
-            is_fail = (self.failed_stage == key)
-            is_done = (key in self.done) and not idle and not is_fail
+    def _draw_edge_label(self, p: QPainter, x: float, y: float, label: str,
+                         color: QColor, align_right: bool = False) -> None:
+        if not label:
+            return
+        f = self._font(7.0)
+        p.setFont(f)
+        fm = QFontMetrics(f)
+        tw = fm.horizontalAdvance(label)
+        bx = x - 4.0 if align_right else x
+        rect = QRectF(bx, y - 7.0, tw + 8.0, 13.0)
+        p.setPen(QPen(QColor(0, 0, 0, 28), 0.8))
+        p.setBrush(QColor(255, 255, 255, 220))
+        p.drawRoundedRect(rect, 4.0, 4.0)
+        p.setPen(color)
+        p.drawText(rect, Qt.AlignCenter, label)
 
-            # 当前阶段脉动光环（reduced motion 时静止单环）
-            if is_cur:
-                if self.reduced_motion:
+    def _node_state(self, nid: str) -> str:
+        if nid == self.node:
+            if nid == "error":
+                return "fail"
+            if nid == "paused":
+                return "paused"
+            return "current"
+        return "idle"
+
+    def _paint_nodes(self, p: QPainter, geom: dict[str, tuple[float, float]]) -> None:
+        w = float(self.width())
+        for nid in NODE_IDS:
+            cx, cy = geom[nid]
+            state = self._node_state(nid)
+            line = NODE_BY_ID[nid]["line"]
+            r = 10.5
+
+            # 当前节点脉冲光环（reduced motion 时静止单环）
+            if state == "current" and not self.reduced_motion:
+                for j in range(2):
+                    ph = (self._phase + j * 0.5) % 1.0
+                    alpha = int(70 * (1.0 - ph))
                     p.setPen(Qt.NoPen)
-                    p.setBrush(QColor(0, 113, 227, 45))
-                    p.drawEllipse(QPointF(x_node, cy), r + 2.6, r + 2.6)
-                else:
-                    for j in range(2):
-                        ph = (self._phase + j * 0.5) % 1.0
-                        alpha = int(80 * (1.0 - ph))
-                        p.setPen(Qt.NoPen)
-                        p.setBrush(QColor(0, 113, 227, alpha))
-                        rr = r + 1.4 + ph * 3.4
-                        p.drawEllipse(QPointF(x_node, cy), rr, rr)
+                    p.setBrush(QColor(0, 113, 227, alpha))
+                    rr = r + 1.4 + ph * 3.2
+                    p.drawEllipse(QPointF(cx, cy), rr, rr)
+            elif state == "current" and self.reduced_motion:
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(0, 113, 227, 45))
+                p.drawEllipse(QPointF(cx, cy), r + 2.6, r + 2.6)
 
-            # 节点底座（覆盖连接线两端）
-            if is_cur:
+            # 节点底座
+            if state == "current":
                 p.setPen(QPen(QColor("#ffffff"), 1.4))
-                grad = QRadialGradient(QPointF(x_node - 2.4, cy - 2.6), r * 2.0)
+                grad = QRadialGradient(QPointF(cx - 2.4, cy - 2.6), r * 2.0)
                 grad.setColorAt(0.0, QColor("#5aabff"))
-                grad.setColorAt(0.55, QColor("#0071e3"))
+                grad.setColorAt(0.55, QColor(self.BLUE))
                 grad.setColorAt(1.0, QColor("#0060c7"))
                 p.setBrush(grad)
-                p.drawEllipse(QPointF(x_node, cy), r, r)
-                icon_col, icon_s = "#ffffff", r * 1.48
-            elif is_fail:
+                p.drawEllipse(QPointF(cx, cy), r, r)
+                icon_col, icon_s = "#ffffff", r * 1.42
+            elif state == "fail":
                 p.setPen(QPen(QColor("#ffb3ae"), 1.3))
                 p.setBrush(QColor(self.RED))
-                p.drawEllipse(QPointF(x_node, cy), r, r)
-                icon_col, icon_s = "#ffffff", r * 1.44
-            elif is_done:
-                p.setPen(QPen(QColor("#7ed99b"), 1.2))
-                p.setBrush(QColor("#e7f8ed"))
-                p.drawEllipse(QPointF(x_node, cy), r, r)
-                icon_col, icon_s = "#1fa846", r * 1.42
+                p.drawEllipse(QPointF(cx, cy), r, r)
+                icon_col, icon_s = "#ffffff", r * 1.38
+            elif state == "paused":
+                p.setPen(QPen(QColor("#b9bfc9"), 1.3))
+                p.setBrush(QColor("#eceff3"))
+                p.drawEllipse(QPointF(cx, cy), r, r)
+                icon_col, icon_s = "#6e6e73", r * 1.38
+            elif line == "back":
+                p.setPen(QPen(QColor("#9fd8d1"), 1.2))
+                p.setBrush(QColor("#ecfaf7"))
+                p.drawEllipse(QPointF(cx, cy), r, r)
+                icon_col, icon_s = self.TEAL, r * 1.36
             else:
                 p.setPen(QPen(QColor("#cfd5de"), 1.2))
                 p.setBrush(QColor("#ffffff"))
-                p.drawEllipse(QPointF(x_node, cy), r, r)
-                icon_col, icon_s = "#9a9fa8", r * 1.40
+                p.drawEllipse(QPointF(cx, cy), r, r)
+                icon_col, icon_s = "#9a9fa8", r * 1.34
 
-            # 定制 SVG 图标（约 13.5px）
-            self._draw_icon(p, key, icon_col, x_node, cy, icon_s)
+            pm = self.icon_pixmap(nid, icon_col, int(round(icon_s)))
+            p.drawPixmap(QRectF(cx - icon_s / 2, cy - icon_s / 2, icon_s, icon_s), pm,
+                         QRectF(0, 0, pm.width(), pm.height()))
 
-            # 已完成小绿勾徽标
-            if is_done:
-                bx, by, br = x_node + r * 0.62, cy + r * 0.62, max(3.2, r * 0.47)
-                p.setPen(QPen(QColor("#f7f9fc"), 1.2))
+            # 角标：已备思路条数 / 命中预思考
+            badge = self._badge_text(nid)
+            if badge:
+                bx, by, br = cx + r * 0.66, cy - r * 0.66, 5.0
+                p.setPen(QPen(QColor("#ffffff"), 1.1))
                 p.setBrush(QColor(self.GREEN))
                 p.drawEllipse(QPointF(bx, by), br, br)
-                pen = QPen(QColor("#ffffff"), max(1.1, br * 0.34))
-                pen.setCapStyle(Qt.RoundCap)
-                pen.setJoinStyle(Qt.RoundJoin)
-                p.setPen(pen)
-                p.drawLine(QPointF(bx - br * 0.45, by + br * 0.02),
-                           QPointF(bx - br * 0.08, by + br * 0.38))
-                p.drawLine(QPointF(bx - br * 0.08, by + br * 0.38),
-                           QPointF(bx + br * 0.48, by - br * 0.36))
+                p.setFont(self._font(6.4, True))
+                p.setPen(QColor("#ffffff"))
+                p.drawText(QRectF(bx - br, by - br, br * 2, br * 2), Qt.AlignCenter, badge)
 
-            # 文本（两行叠放：阶段名 + 简短说明），右侧状态/耗时
-            name = self.STAGES[i][1]
-            if is_cur:
-                name_col = QColor(self.BLUE_DARK)
-            elif is_fail:
-                name_col = QColor(self.RED_DARK)
-            elif is_done:
-                name_col = QColor(self.GREEN_DARK)
-            else:
-                name_col = QColor("#6e6e73")
-            nx = x_node + r + 5.0
-
-            # 右侧状态/耗时
-            if is_fail:
-                status, status_col = "失败", QColor(self.RED_DARK)
-            elif is_cur:
-                status, status_col = "进行中", QColor(self.BLUE)
-            elif is_done:
-                v = float(self.elapsed.get(key, 0.0))
-                status = f"{max(0.1, v):.1f}s" if v > 0 else "完成"
-                status_col = QColor("#2f9e55")
-            else:
-                status = "待处理" if idle else ""
-                status_col = QColor("#a3a8b0")
-            f_status = self._font(7.6, bold=is_cur or is_fail)
-            p.setFont(f_status)
-            fm_st = QFontMetrics(f_status)
-            st_w = max(fm_st.horizontalAdvance(status), fm_st.horizontalAdvance("待处理")) if status else 0
-            st_x = w - 8.0 - st_w
-
-            f_name = self._font(9.2, bold=(is_cur or is_fail))
+            # 短中文名（后台线标签放在图标左侧，避免超出右边界）
+            label = NODE_BY_ID[nid]["label"]
+            name_col = (QColor(self.BLUE_DARK) if state == "current" else
+                        (QColor(self.RED_DARK) if state == "fail" else
+                         (QColor("#6e6e73") if line != "back" else QColor("#0a6a60"))))
+            f_name = self._font(8.6, bold=(state == "current"))
             p.setFont(f_name)
             p.setPen(name_col)
-            p.drawText(QRectF(nx, cy - 11.0, max(20.0, st_x - nx - 3.0), 12.5),
-                       Qt.AlignLeft | Qt.AlignVCenter, name)
-            if status:
-                p.setFont(f_status)
-                p.setPen(status_col)
-                p.drawText(QRectF(st_x, cy - 11.0, st_w + 2.0, 12.5),
-                           Qt.AlignRight | Qt.AlignVCenter, status)
-
-            desc = self.SHORT[key]
-            f_desc = self._font(7.2)
-            p.setFont(f_desc)
-            fm_d = QFontMetrics(f_desc)
-            desc_w = max(0.0, w - 8.0 - nx)
-            if is_cur:
-                dcol = QColor("#3d7fcf")
-            elif is_fail:
-                dcol = QColor("#d0584e")
-            elif is_done:
-                dcol = QColor("#5b9e71")
+            if line == "back":
+                name_rect = QRectF(cx + r + 5.0, cy - 8.5, w - cx - r - 9.0, 12.0)
+                align = Qt.AlignLeft | Qt.AlignVCenter
             else:
-                dcol = QColor("#999ea7")
-            p.setPen(dcol)
-            p.drawText(QRectF(nx, cy + 0.5, desc_w, 10.5), Qt.AlignLeft | Qt.AlignVCenter,
-                       fm_d.elidedText(desc, Qt.ElideRight, int(desc_w)))
+                name_rect = QRectF(cx + r + 5.0, cy - 8.5, 70.0, 12.0)
+                align = Qt.AlignLeft | Qt.AlignVCenter
+            p.drawText(name_rect, align, label)
+            # 子态小字（后台线不再叠子态，避免与前台列文字/边标签重叠）
+            sub_txt = "" if line == "back" else self._sub_text(nid)
+            if sub_txt:
+                p.setFont(self._font(6.8))
+                p.setPen(QColor("#999ea7"))
+                sub_rect = QRectF(cx + r + 5.0, cy + 3.0, 62.0, 10.0)
+                sub_align = Qt.AlignLeft | Qt.AlignVCenter
+                p.drawText(sub_rect, sub_align, sub_txt)
 
-        # 6) 底部拓扑条：本机 → 云端 → 模型 → 白板
-        self._paint_topology(p, w, h, r)
+    def _badge_text(self, nid: str) -> str:
+        if nid == "prethink_ready":
+            n = self.sub.get("prethink_count") or self.sub.get("prethink_angles")
+            if n:
+                return str(n)
+        if nid == "solving" and self.sub.get("prethink_hit"):
+            return "预"
+        return ""
 
-    def _paint_uplinks(self, p: QPainter, w: int) -> None:
-        """两条上行指示条：左 ↑ 指令式上行（当前是否激活），右 ↻ 静默上行（60s/关）。"""
-        y = self.HEADER_H + 1.0
-        hh = self.UPLINK_H - 2.0  # 16
-        half = (w - 16.0) / 2.0
-        boxes = [(6.0, y, half, hh), (10.0 + half, y, half, hh)]
-        # 指令式上行
-        cur_active = self.current in self.ORDER and self.failed_stage is None
-        fail_active = bool(self.failed_stage)
-        if fail_active:
-            bcol, fcol, tcol, dcol = QColor("#ffd0cb"), QColor("#fff0ef"), QColor(self.RED_DARK), QColor("#d0584e")
-        elif cur_active:
-            bcol, fcol, tcol, dcol = QColor("#bfd9ff"), QColor("#eaf3ff"), QColor(self.BLUE_DARK), QColor(self.BLUE)
-        else:
-            bcol, fcol, tcol, dcol = QColor("#e4e8ef"), QColor("#f2f4f8"), QColor("#7d828b"), QColor("#9a9fa8")
-        x, yy, ww, hh2 = boxes[0]
-        p.setPen(QPen(bcol, 1.0))
-        p.setBrush(fcol)
-        p.drawRoundedRect(QRectF(x, yy, ww, hh2), 7.5, 7.5)
-        p.setFont(self._font(7.2, bold=cur_active or fail_active))
-        p.setPen(tcol)
-        p.drawText(QRectF(x + 6.0, yy, ww - 18.0, hh2), Qt.AlignLeft | Qt.AlignVCenter, "↑ 指令式上行")
-        cx = x + ww - 7.5
-        cy = yy + hh2 / 2.0
-        if cur_active and not self.reduced_motion:
-            ph = self._phase
-            p.setPen(Qt.NoPen)
-            p.setBrush(QColor(0, 113, 227, int(90 * (1.0 - ph))))
-            p.drawEllipse(QPointF(cx, cy), 2.2 + ph * 2.4, 2.2 + ph * 2.4)
-        p.setPen(Qt.NoPen)
-        p.setBrush(dcol)
-        p.drawEllipse(QPointF(cx, cy), 2.2, 2.2)
+    def _sub_text(self, nid: str) -> str:
+        if nid == "standby":
+            if self.sub.get("hotkey_down"):
+                return "热键按住监听"
+            if self.sub.get("hotkey_mode") == "hotkey":
+                return "热键待命"
+            if self.sub.get("session_active"):
+                return "会话内等待提问"
+            return "待命"
+        if nid == "listening":
+            return "唤醒后等待" if self.sub.get("session_active") else "起音收音"
+        if nid == "recognizing":
+            return "partial" if self.sub.get("partial") else "final ASR"
+        if nid == "solving":
+            if self.sub.get("prethink_hit"):
+                return "命中预思考·核对"
+            if self.sub.get("streaming") == "retry":
+                return "流式重试"
+            if self.sub.get("delta"):
+                return "逐字下传"
+            return "上传模型解读"
+        if nid == "board":
+            return "已渲染" if self.sub.get("rendered") else "渲染中"
+        if nid == "bg_watch":
+            reason = self.sub.get("scan_reason")
+            mp = {"motion": "运动观察", "settled": "停稳补稿", "heartbeat": "心跳",
+                  "static": "静止待命", "absent": "卷面暂离"}
+            if reason in mp:
+                return mp[reason]
+            if self.sub.get("silent_status") == "ok":
+                return "静默上行就绪"
+            return "后台并行观察"
+        if nid == "prethink_ready":
+            return "已备新鲜思路"
+        if nid == "paused":
+            return "已挂起"
+        if nid == "error":
+            return str(self._detail or "失败")[:10]
+        return ""
 
-        # 静默式上行
-        sval, scol, sactive, stip = self._silent_view()
-        if not self.silent_enabled:
-            bcol2, fcol2, tcol2 = QColor("#e4e8ef"), QColor("#f2f4f8"), QColor("#7d828b")
-        else:
-            bcol2, fcol2, tcol2 = QColor("#b7e7cc"), QColor("#ecfaf2"), QColor("#0a7a3f")
-        x2, yy2, ww2, hh3 = boxes[1]
-        p.setPen(QPen(bcol2, 1.0))
-        p.setBrush(fcol2)
-        p.drawRoundedRect(QRectF(x2, yy2, ww2, hh3), 7.5, 7.5)
-        p.setFont(self._font(7.2, bold=sactive))
-        p.setPen(tcol2)
-        p.drawText(QRectF(x2 + 6.0, yy2, ww2 - 6.0, hh3), Qt.AlignLeft | Qt.AlignVCenter, "↻ 静默上行")
-        f_val = self._font(7.0, bold=sactive)
-        p.setFont(f_val)
-        p.setPen(scol)
-        fmv = QFontMetrics(f_val)
-        vw = fmv.horizontalAdvance(sval)
-        p.drawText(QRectF(x2 + ww2 - vw - 5.0, yy2, vw + 2.0, hh3), Qt.AlignRight | Qt.AlignVCenter, sval)
+    # ===================================================================
+    # 悬停 / 尺寸
+    # ===================================================================
 
-    def _topology_marks(self) -> dict[str, str]:
-        """返回 本机/云端/模型/白板 的显示态：off / on / done / fail。"""
-        st = {k: "off" for k in self.TOPOLOGY}
-        if self.failed_stage:
-            f = self.failed_stage
-            if f in ("receive", "convert"):
-                st["本机"] = "fail"
-            elif f == "process":
-                st["本机"] = "done"
-                st["云端"] = "fail"
-                st["模型"] = "fail"
-            elif f == "downlink":
-                st["本机"] = "done"
-                st["云端"] = "fail"
-                st["模型"] = "done"
-            else:
-                st["本机"] = st["云端"] = st["模型"] = "done"
-                st["白板"] = "fail"
-            return st
-        cur = self.current
-        if cur == "idle":
-            return st
-        if cur in ("receive", "convert"):
-            st["本机"] = "on"
-        elif cur == "process":
-            st["本机"] = "done"
-            st["云端"] = "on"
-            st["模型"] = "on"
-        elif cur == "downlink":
-            st["本机"] = "done"
-            st["云端"] = "done"
-            st["模型"] = "done"
-            st["白板"] = "on"
-        elif cur == "execute":
-            st["本机"] = st["云端"] = st["模型"] = "done"
-            st["白板"] = "on"
-        return st
-
-    def _paint_topology(self, p: QPainter, w: int, h: int, r: float) -> None:
-        marks = self._topology_marks()
-        f = self._font(6.7, bold=False)
-        p.setFont(f)
-        fm = QFontMetrics(f)
-        pad = 4.0
-        widths = [max(22.0, fm.horizontalAdvance(t) + pad * 2) for t in self.TOPOLOGY]
-        arrow_w = 6.0
-        total = sum(widths) + arrow_w * 3 + 6.0
-        x = max(6.0, (w - total) / 2.0)
-        y = h - self.FOOTER_H - 0.5
-        hh = self.FOOTER_H - 1.0
-        cols = {
-            "off": (QColor("#eef1f5"), QColor("#cfd5de"), QColor("#9a9fa8")),
-            "on": (QColor("#eaf3ff"), QColor("#9fc6ff"), QColor(self.BLUE_DARK)),
-            "done": (QColor("#e9f8ee"), QColor("#a9e2bc"), QColor(self.GREEN_DARK)),
-            "fail": (QColor("#fff0ef"), QColor("#ffb9b3"), QColor(self.RED_DARK)),
-        }
-        for i, tag in enumerate(self.TOPOLOGY):
-            tw_ = widths[i]
-            bgc, bdc, fgc = cols.get(marks.get(tag, "off"), cols["off"])
-            p.setPen(QPen(bdc, 0.8))
-            p.setBrush(bgc)
-            p.drawRoundedRect(QRectF(x, y, tw_, hh), 4.5, 4.5)
-            p.setFont(f)
-            p.setPen(fgc)
-            p.drawText(QRectF(x, y, tw_, hh), Qt.AlignCenter, tag)
-            x += tw_
-            if i < 3:
-                p.setPen(QPen(QColor("#b8bec9"), 1.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-                ax = x + arrow_w / 2.0
-                ay = y + hh / 2.0
-                p.drawLine(QPointF(ax - 1.6, ay), QPointF(ax + 1.6, ay))
-                p.drawLine(QPointF(ax + 0.5, ay - 1.6), QPointF(ax + 1.9, ay))
-                p.drawLine(QPointF(ax + 0.5, ay + 1.6), QPointF(ax + 1.9, ay))
-                x += arrow_w
-
-    def _paint_horizontal(self, p: QPainter, w: int, h: int) -> None:
-        # 宽屏：横向流程条（保持兼容），同样使用 SVG 图标与连接线
-        cy = 18.0
-        n = 5
-        pad = 30.0
-        step = (w - pad * 2) / (n - 1)
-        r = 13.0
-        xs = [pad + i * step for i in range(n)]
-        for i in range(n - 1):
-            x1, x2 = xs[i], xs[i + 1]
-            k1, k2 = self.ORDER[i], self.ORDER[i + 1]
-            style, lw = self._connector_style(k1, k2)
-            if self.failed_stage == k2:
-                col = QColor("#ff6b61")
-            elif isinstance(style, str):
-                col = QColor(self.BLUE)
-            else:
-                col = style
-            p.setPen(QPen(col, lw, Qt.SolidLine, Qt.RoundCap))
-            p.drawLine(QPointF(x1, cy), QPointF(x2, cy))
-            if (k1 in self.done and k2 == self.current and not self.reduced_motion):
-                p.setPen(Qt.NoPen)
-                p.setBrush(QColor(self.BLUE))
-                fx = x1 + (x2 - x1) * self._phase
-                p.drawEllipse(QPointF(fx, cy), 2.2, 2.2)
-        for i, key in enumerate(self.ORDER):
-            x = xs[i]
-            is_cur = (key == self.current and self.failed_stage is None)
-            is_fail = (self.failed_stage == key)
-            is_done = (key in self.done) and not is_fail
-            if is_cur:
-                if not self.reduced_motion:
-                    ph = self._phase
-                    p.setPen(Qt.NoPen)
-                    p.setBrush(QColor(0, 113, 227, int(55 * (1 - ph))))
-                    p.drawEllipse(QPointF(x, cy), r + 2 + ph * 4, r + 2 + ph * 4)
-                p.setPen(QPen(QColor("#ffffff"), 1.2))
-                p.setBrush(QColor(self.BLUE))
-                p.drawEllipse(QPointF(x, cy), r, r)
-                ic, isz = "#ffffff", 17.0
-            elif is_fail:
-                p.setPen(QPen(QColor("#ffb3ae"), 1.2))
-                p.setBrush(QColor(self.RED))
-                p.drawEllipse(QPointF(x, cy), r, r)
-                ic, isz = "#ffffff", 17.0
-            elif is_done:
-                p.setPen(QPen(QColor("#7ed99b"), 1.1))
-                p.setBrush(QColor("#e7f8ed"))
-                p.drawEllipse(QPointF(x, cy), r, r)
-                ic, isz = "#1fa846", 16.0
-            else:
-                p.setPen(QPen(QColor("#d0d5dd"), 1.1))
-                p.setBrush(QColor("#ffffff"))
-                p.drawEllipse(QPointF(x, cy), r, r)
-                ic, isz = "#9a9fa8", 15.0
-            self._draw_icon(p, key, ic, x, cy, isz)
-            f = self._font(9.5, bold=(is_cur or is_fail))
-            p.setFont(f)
-            p.setPen(QColor(self.BLUE_DARK) if is_cur else
-                     (QColor(self.RED_DARK) if is_fail else
-                      (QColor(self.GREEN_DARK) if is_done else QColor("#6e6e73"))))
-            p.drawText(QRectF(x - 40, 34, 80, 15), Qt.AlignHCenter | Qt.AlignVCenter, self.STAGES[i][1])
-
-    # ---------- tooltip / 尺寸 ----------
-    def stage_at(self, y: float) -> str | None:
-        if self.width() >= 220:
-            return None
-        top, row_h, _ = self._row_geometry(self.width(), self.height())
-        idx = int((y - top) // row_h)
-        return self.ORDER[idx] if 0 <= idx < 5 else None
+    def node_at(self, x: float, y: float) -> str | None:
+        geom = self._node_geom()
+        for nid, (cx, cy) in geom.items():
+            if abs(x - cx) <= 14.0 and abs(y - cy) <= 12.0:
+                return nid
+        return None
 
     def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
         try:
-            y = event.position().y()
-            if self.HEADER_H <= y < self.HEADER_H + self.UPLINK_H:
-                sval, _, sactive, stip = self._silent_view()
-                self.setToolTip(
-                    "两条上行路径：\n"
-                    "↑ 指令式上行：本机收音/ASR → 云端 → 模型 → 白板（当前 "
-                    + ("激活" if self.current in self.ORDER else "待命") + "）\n"
-                    f"↻ 静默式上行：后台每 {self.silent_interval_s}s 预读卷面摘要（{stip}），不主动回答，可在“模型 / 语言…”里开关。")
-                super().mouseMoveEvent(event)
-                return
-            if y >= self.height() - self.FOOTER_H - 2.0:
-                self.setToolTip("流转拓扑：本机（摄像头/麦克风/ASR/白板）→ 云端（API 接入）→ 模型（LLM 解读）→ 白板（执行互动）。")
-                super().mouseMoveEvent(event)
-                return
-            st = self.stage_at(y)
-            if st:
-                label = dict(self.STAGES)[st]
-                status = ("失败" if self.failed_stage == st else
-                          ("进行中" if self.current == st else
-                           ("已完成" if st in self.done else "待命")))
-                extra = self._detail if (self.current == st and self._detail) else self.DETAIL[st]
-                self.setToolTip(f"{label} · {status}\n{extra}\n（真实事件驱动；图标为本地矢量 SVG，离线可用）")
+            pos = event.position()
+            nid = self.node_at(pos.x(), pos.y())
+            if nid:
+                snap_lines = []
+                for e in EDGES:
+                    if e["fr"] == nid or e["to"] == nid:
+                        line = self._edge_tooltip_line(e["edge_id"])
+                        if line:
+                            snap_lines.append(line)
+                extra = self._detail if self.node == nid else NODE_BY_ID[nid]["desc"]
+                tip = f"{NODE_BY_ID[nid]['label']} · {extra}"
+                if snap_lines:
+                    tip += "\n" + "\n".join(snap_lines)
+                self.setToolTip(tip)
             else:
                 self.setToolTip(self._base_tip)
         except Exception:
@@ -767,6 +884,4 @@ class StageFlow(QWidget):
         super().leaveEvent(event)
 
     def sizeHint(self) -> QSize:  # type: ignore[override]
-        if self.width() < 220:
-            return QSize(180, 168)
-        return QSize(420, 54)
+        return QSize(self.CARD_W, self.CARD_H)

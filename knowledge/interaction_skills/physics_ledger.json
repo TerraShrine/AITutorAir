@@ -1,0 +1,1874 @@
+{
+  "subject": "物理",
+  "target": 54,
+  "minimums": {
+    "力学/受力分析": 10,
+    "运动学与抛体": 6,
+    "碰撞与动量": 6,
+    "电路与电磁": 10,
+    "光学": 8,
+    "声学与波": 6,
+    "热学": 4,
+    "其他": 4
+  },
+  "entries": [
+    {
+      "id": "PHY-001",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "斜面倾角与摩擦系数滑块：看重力分解与沿斜面加速度",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/staticFriction.js；摩擦角、正压力与沿斜面合力模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动斜面倾角 θ 与摩擦系数 μ，滑块上重力分解为沿斜面/垂直斜面两分量，实时显示加速度与摩擦力",
+      "widget": "new:incline_plane",
+      "params": [
+        "angle",
+        "mu",
+        "mass",
+        "g"
+      ],
+      "skill_text": "讲斜面受力分解时挂载；θ 控下滑趋势，μ 控摩擦，看沿斜面合力与加速度。",
+      "example": {
+        "prompt": "倾角 30°、μ=0.3，判断木块是否下滑并求沿斜面加速度。",
+        "widget_json": {
+          "type": "new:incline_plane",
+          "title": "斜面受力分解",
+          "angle": 30,
+          "mu": 0.3,
+          "mass": 1,
+          "g": 9.81,
+          "showComponents": true,
+          "showFriction": true
+        }
+      },
+      "test": "单测：θ=0 时沿斜面加速度为 0；截图 snapshots/phy_incline.png"
+    },
+    {
+      "id": "PHY-002",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "弹簧振子：质量/劲度/阻尼/初位移滑块，看振动与能量柱",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/spring-mass-page.tsx（mass/springConstant/damping/initialDisplacement/numberOfMasses）；spring-mass-scene.tsx（EnergyBar3D、RK4 积分）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动质量 m、劲度 k、阻尼 b、初位移，振子实时振动，旁侧动能/势能/总能量柱随相位变化",
+      "widget": "new:spring_mass",
+      "params": [
+        "mass",
+        "k",
+        "damping",
+        "x0"
+      ],
+      "skill_text": "讲简谐振动与能量转化时挂载；k 控周期，b 控衰减，看能量柱此消彼长。",
+      "example": {
+        "prompt": "比较 k 增大时振子周期如何变化，并说明能量在动能与势能间转化。",
+        "widget_json": {
+          "type": "new:spring_mass",
+          "title": "弹簧振子",
+          "mass": 1,
+          "k": 50,
+          "damping": 0.2,
+          "x0": 2,
+          "numberOfMasses": 1,
+          "showEnergyBars": true
+        }
+      },
+      "test": "单测：阻尼=0 时振幅不衰减；截图 snapshots/phy_spring.png"
+    },
+    {
+      "id": "PHY-003",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "单摆：摆长/质量/初角滑块，看周期与动能-势能-总能量柱",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/pendulum-page.tsx（initialAngle）；pendulum-scene.tsx（energyData: ke/pe/total，能量柱）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动摆长、摆球质量、释放角与阻尼，单摆往复摆动，能量柱显示动能/势能/总机械能",
+      "widget": "new:pendulum",
+      "params": [
+        "length",
+        "mass",
+        "angle",
+        "damping"
+      ],
+      "skill_text": "讲单摆周期与机械能守恒时挂载；摆长控周期，释放角控初始势能，看能量柱互换。",
+      "example": {
+        "prompt": "说明单摆摆长加倍时周期如何变化，并指出最低点动能最大。",
+        "widget_json": {
+          "type": "new:pendulum",
+          "title": "单摆",
+          "length": 1,
+          "mass": 1,
+          "angle": 45,
+          "damping": 0.0,
+          "showEnergyBars": true
+        }
+      },
+      "test": "单测：总能量柱在阻尼=0 时保持等高；截图 snapshots/phy_pendulum.png"
+    },
+    {
+      "id": "PHY-004",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "牛顿第三定律：两物体对拉，作用力与反作用力等大反向",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/actionReaction.js；actionReactionPlot.js（两力对画曲线）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动两侧拉力，两个力箭头等大、反向、共线，旁侧曲线显示两力始终互为相反数",
+      "widget": "new:action_reaction",
+      "params": [
+        "force"
+      ],
+      "skill_text": "讲作用力与反作用力时挂载；两力分别作用在两物体上，看其同时出现、等大反向。",
+      "example": {
+        "prompt": "解释为什么两队拔河时双方拉力始终等大，胜负取决于地面摩擦。",
+        "widget_json": {
+          "type": "new:action_reaction",
+          "title": "作用力与反作用力",
+          "force": 10
+        }
+      },
+      "test": "单测：两侧读数恒等、符号相反；截图 snapshots/phy_action_reaction.png"
+    },
+    {
+      "id": "PHY-005",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "水平面上摩擦块：推力滑块看临界滑动与摩擦力-外力曲线",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/staticFriction.js；静摩擦/滑动摩擦临界模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "水平推力由小变大，摩擦力先随外力增大（静摩擦），临界后转为滑动摩擦并趋于定值",
+      "widget": "new:friction_block",
+      "params": [
+        "push",
+        "mu",
+        "mass"
+      ],
+      "skill_text": "讲静摩擦与滑动摩擦区别时挂载；推力过临界值后块体滑动，摩擦力曲线分段。",
+      "example": {
+        "prompt": "区分静摩擦力最大值与滑动摩擦力，并判断外力多大时物块开始滑动。",
+        "widget_json": {
+          "type": "new:friction_block",
+          "title": "水平摩擦块",
+          "push": 0,
+          "mu": 0.4,
+          "mass": 1
+        }
+      },
+      "test": "单测：外力<最大静摩擦时块体静止；截图 snapshots/phy_friction.png"
+    },
+    {
+      "id": "PHY-006",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "向心力：质量/半径/角速度滑块，看向心力大小与速度方向",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/centripetal.js；匀速圆周运动向心力模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动质量、圆周半径、角速度，小球做圆周运动，向心力箭头沿半径指向圆心并随参数增减",
+      "widget": "new:centripetal",
+      "params": [
+        "mass",
+        "radius",
+        "omega"
+      ],
+      "skill_text": "讲向心力公式 F=mω²r 时挂载；三参数拖动，看向心力随半径/角速度的变化趋势。",
+      "example": {
+        "prompt": "角速度加倍时向心力变为几倍？线速度方向沿切线如何标注？",
+        "widget_json": {
+          "type": "new:centripetal",
+          "title": "向心力",
+          "mass": 1,
+          "radius": 1,
+          "omega": 2
+        }
+      },
+      "test": "单测：ω=0 时向心力为 0；截图 snapshots/phy_centripetal.png"
+    },
+    {
+      "id": "PHY-007",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "耦合摆：刚度/耦合/质量比滑块，看能量在两摆间往复传递",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/oscillators.js（kc 耦合/k 刚度/mass 质量比）；本机 livebook src/lessons/kit/coupledPendulums.js",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "两摆经弹簧耦合，拖动耦合强度、刚度与质量比，观察振幅在两摆之间周期性转移",
+      "widget": "new:coupled_pendulum",
+      "params": [
+        "k",
+        "kc",
+        "massRatio"
+      ],
+      "skill_text": "讲耦合振动与能量传递时挂载；耦合越强能量往复越快，质量比影响分配。",
+      "example": {
+        "prompt": "解释为什么一个摆先停下、另一个摆摆起来，随后又互换。",
+        "widget_json": {
+          "type": "new:coupled_pendulum",
+          "title": "耦合摆",
+          "k": 1,
+          "kc": 0.18,
+          "massRatio": 1
+        }
+      },
+      "test": "单测：耦合=0 时两摆独立振动；截图 snapshots/phy_coupled.png"
+    },
+    {
+      "id": "PHY-008",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "力的平行四边形合成：拖两力箭头，看合力对角线",
+      "source": {
+        "project": "jsxgraph",
+        "url": "https://github.com/jsxgraph/jsxgraph",
+        "ref": "jsxgraph/src/base/line.js（JXG.Line 力矢量箭头）；JXG.Polygon 平行四边形构造",
+        "license": "LGPL-3.0 或 MIT 双许可（本机 LICENSE.LGPL / LICENSE.MIT）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动两个分力的大小与方向，实时画出平行四边形，对角线即合力，附合力大小读数",
+      "widget": "new:vector_force",
+      "params": [
+        "f1",
+        "f1Angle",
+        "f2",
+        "f2Angle"
+      ],
+      "skill_text": "讲力的合成与分解时挂载；两分力为邻边，对角线为合力，可切到三角形法则。",
+      "example": {
+        "prompt": "两力 6 N 与 8 N 互相垂直，用作图法求合力大小与方向。",
+        "widget_json": {
+          "type": "new:vector_force",
+          "title": "力的合成",
+          "f1": 6,
+          "f1Angle": 0,
+          "f2": 8,
+          "f2Angle": 90,
+          "rule": "parallelogram"
+        }
+      },
+      "test": "单测：两分力同向时合力为二者之和；截图 snapshots/phy_vector_force.png"
+    },
+    {
+      "id": "PHY-009",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "滑轮组：绳子拖动看承担物重的绳段数与省力比",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/pulleys.js；定滑轮/动滑轮组绕绳与省力比模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动绳端提升重物，动滑轮上承担物重的绳段数 n 决定拉力 G/n，可切换滑轮个数",
+      "widget": "new:pulley_system",
+      "params": [
+        "pulleyCount",
+        "load"
+      ],
+      "skill_text": "讲滑轮组省力原理时挂载；数承担物重的绳段数 n，拉力=物重/n，绳端移动距离对应放大。",
+      "example": {
+        "prompt": "要把 60 N 重物提起、拉力不超过 20 N，至少需要几段绳、几个动滑轮？",
+        "widget_json": {
+          "type": "new:pulley_system",
+          "title": "滑轮组",
+          "pulleyCount": 3,
+          "load": 60
+        }
+      },
+      "test": "单测：n=2 时拉力=物重/2；截图 snapshots/phy_pulley.png"
+    },
+    {
+      "id": "PHY-010",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "连接体/传送带：两物块经绳连接，看张力与共同加速度",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/distanceRail.js；belts.js（皮带连接体）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "两物块经不可伸长绳/皮带连接，拖动外力与质量，显示绳中张力与整体共同加速度",
+      "widget": "new:connected_body",
+      "params": [
+        "m1",
+        "m2",
+        "pull",
+        "friction"
+      ],
+      "skill_text": "讲连接体牛顿第二定律时挂载；先整体求加速度，再隔离单个物体求绳张力。",
+      "example": {
+        "prompt": "两物块质量 1 kg、2 kg 受 6 N 水平拉力，求加速度与绳中张力。",
+        "widget_json": {
+          "type": "new:connected_body",
+          "title": "连接体",
+          "m1": 1,
+          "m2": 2,
+          "pull": 6,
+          "friction": 0
+        }
+      },
+      "test": "单测：绳张力介于 0 与外力之间；截图 snapshots/phy_connected.png"
+    },
+    {
+      "id": "PHY-011",
+      "subject": "物理",
+      "subcategory": "运动学与抛体",
+      "title": "平抛/斜抛：初速度/抛射角滑块，看轨迹、落点与最大高度",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/projectile-motion-page.tsx（velocity/angle/mass/gravity/airResistance/dragCoefficient/targetDistance；showTrail/showPrediction/showVelocityVector/showGhostMarkers）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动初速度与抛射角，抛体实时画出轨迹、最大高度与落点，可叠加预测轨迹与速度矢量",
+      "widget": "new:projectile",
+      "params": [
+        "v0",
+        "angle",
+        "g",
+        "airResistance"
+      ],
+      "skill_text": "讲抛体运动分解时挂载；v0/角度控轨迹，水平匀速、竖直匀加速，看落点与射程。",
+      "example": {
+        "prompt": "抛射角 45° 时射程为何最大？改变初速度看最大高度如何变化。",
+        "widget_json": {
+          "type": "new:projectile",
+          "title": "抛体运动",
+          "v0": 30,
+          "angle": 45,
+          "g": 9.81,
+          "airResistance": false,
+          "showTrail": true,
+          "showVelocityVector": true
+        }
+      },
+      "test": "单测：v0=0 时轨迹为竖直下落；截图 snapshots/phy_projectile.png"
+    },
+    {
+      "id": "PHY-012",
+      "subject": "物理",
+      "subcategory": "运动学与抛体",
+      "title": "重力场预设：地球/月球/火星/木星，看同一抛体落点变化",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/projectile-motion-page.tsx（gravity 预设 Earth 9.81 / Moon 1.62 / Mars 3.72 / Jupiter 24.79）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换不同天体重力加速度，同一初速度/角度下抛体轨迹、飞行时间与落点随之改变",
+      "widget": "new:projectile",
+      "params": [
+        "g",
+        "v0",
+        "angle"
+      ],
+      "skill_text": "讲重力加速度影响抛体时挂载；切天体预设 g，对比飞行时间与射程差异。",
+      "example": {
+        "prompt": "在月球上以相同速度抛射，落点比地球更远还是更近？为什么？",
+        "widget_json": {
+          "type": "new:projectile",
+          "title": "不同重力场抛体",
+          "v0": 30,
+          "angle": 45,
+          "gravityPreset": "Moon"
+        }
+      },
+      "test": "单测：g 越小飞行时间越长；截图 snapshots/phy_gravity_field.png"
+    },
+    {
+      "id": "PHY-013",
+      "subject": "物理",
+      "subcategory": "运动学与抛体",
+      "title": "空气阻力/拖曳系数开关，看有/无阻力轨迹与落地时间差",
+      "source": {
+        "project": "phet-projectile",
+        "url": "https://phet.colorado.edu/sims/html/projectile-motion/latest/projectile-motion_en.html",
+        "ref": "doc/model.md（二次阻力 Fdrag∝v²，空气密度随高度；dragCoefficient）；本机 sciencelab3d projectile-motion-scene.tsx",
+        "license": "PhET，本地无 LICENSE，未核实（按 PhET CC-BY-NC）"
+      },
+      "origin": "new_learned",
+      "interaction": "开关空气阻力并拖动拖曳系数，对比无阻力抛物线与有阻力的弯曲轨迹、落点与落地时间",
+      "widget": "new:projectile",
+      "params": [
+        "dragCoefficient",
+        "airResistance"
+      ],
+      "skill_text": "讲阻力对抛体影响时挂载；开阻力后轨迹更陡、射程减小，看落地时间变化。",
+      "example": {
+        "prompt": "有空气阻力时抛体落地点比无阻力时更近，从能量角度解释。",
+        "widget_json": {
+          "type": "new:projectile",
+          "title": "阻力对比",
+          "v0": 40,
+          "angle": 50,
+          "airResistance": true,
+          "dragCoefficient": 0.05
+        }
+      },
+      "test": "单测：阻力系数=0 时轨迹退化为理想抛物线；截图 snapshots/phy_drag.png"
+    },
+    {
+      "id": "PHY-014",
+      "subject": "物理",
+      "subcategory": "运动学与抛体",
+      "title": "速度/加速度矢量分量开关：合速度与水平/竖直分量并列显示",
+      "source": {
+        "project": "phet-projectile",
+        "url": "https://phet.colorado.edu/sims/html/projectile-motion/latest/projectile-motion_en.html",
+        "ref": "doc/model.md（总/分量速度、加速度、力矢量；drag 与 gravity 分量）",
+        "license": "PhET，本地无 LICENSE，未核实（按 PhET CC-BY-NC）"
+      },
+      "origin": "new_learned",
+      "interaction": "开关总速度、水平/竖直分量速度与加速度矢量，矢量随飞行时刻实时更新并按可见性缩放",
+      "widget": "new:projectile",
+      "params": [
+        "showVelocityVector",
+        "showComponents",
+        "showAcceleration"
+      ],
+      "skill_text": "讲抛体矢量分解时挂载；水平分量恒定、竖直分量随时间变，加速度恒向下。",
+      "example": {
+        "prompt": "指出抛体运动中哪一个速度分量保持不变，加速度矢量指向哪里。",
+        "widget_json": {
+          "type": "new:projectile",
+          "title": "抛体矢量",
+          "showVelocityVector": true,
+          "showComponents": true,
+          "showAcceleration": true
+        }
+      },
+      "test": "单测：竖直加速度矢量恒向下；截图 snapshots/phy_vector_projectile.png"
+    },
+    {
+      "id": "PHY-015",
+      "subject": "物理",
+      "subcategory": "运动学与抛体",
+      "title": "匀速/匀加速直线运动 x-t、v-t 图：初速度/加速度滑块同步曲线",
+      "source": {
+        "project": "mathplotter",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "plotter.js（多曲线坐标绘制）；src/lessons/kit/distanceRail.js（纸带与计时模型，本机 livebook）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2024 Matěj Štágl）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动初速度与加速度，x-t 与 v-t 曲线实时重绘，纸带点间距与运动快慢同步",
+      "widget": "function_graph",
+      "params": [
+        "v0",
+        "a",
+        "duration"
+      ],
+      "skill_text": "讲直线运动图像时挂载；v-t 斜率为加速度，面积为位移，对照 x-t 曲线拐点。",
+      "example": {
+        "prompt": "由 v-t 图求 5 s 内位移，并说明加速度在图上对应哪一段斜率。",
+        "widget_json": {
+          "type": "function_graph",
+          "title": "直线运动图像",
+          "exprs": [
+            "v0+a*t",
+            "v0*t+0.5*a*t^2"
+          ],
+          "params": [
+            {
+              "name": "v0",
+              "min": 0,
+              "max": 20,
+              "step": 0.5,
+              "value": 2
+            },
+            {
+              "name": "a",
+              "min": -2,
+              "max": 4,
+              "step": 0.1,
+              "value": 1
+            }
+          ],
+          "xrange": [
+            0,
+            10
+          ],
+          "yrange": [
+            0,
+            60
+          ]
+        }
+      },
+      "test": "单测：a=0 时 v-t 为水平线；截图 snapshots/phy_linear_motion.png"
+    },
+    {
+      "id": "PHY-016",
+      "subject": "物理",
+      "subcategory": "运动学与抛体",
+      "title": "竖直上抛：初速度滑块，看高度-时间曲线与落地时刻",
+      "source": {
+        "project": "phet-projectile",
+        "url": "https://phet.colorado.edu/sims/html/projectile-motion/latest/projectile-motion_en.html",
+        "ref": "doc/model.md（竖直方向匀加速运动；顶点速度为零）",
+        "license": "PhET，本地无 LICENSE，未核实（按 PhET CC-BY-NC）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动上抛初速度，质点竖直上升后落回，h-t 曲线呈抛物线，标注最高点与落地时刻",
+      "widget": "new:vertical_throw",
+      "params": [
+        "v0",
+        "g"
+      ],
+      "skill_text": "讲竖直上抛时挂载；初速度控最大高度与飞行时间，最高点速度为零、加速度仍向下。",
+      "example": {
+        "prompt": "以 20 m/s 竖直上抛，求最大高度与落回抛出点的时间（g 取 10）。",
+        "widget_json": {
+          "type": "new:vertical_throw",
+          "title": "竖直上抛",
+          "v0": 20,
+          "g": 10
+        }
+      },
+      "test": "单测：顶点处速度为 0；截图 snapshots/phy_vertical.png"
+    },
+    {
+      "id": "PHY-017",
+      "subject": "物理",
+      "subcategory": "碰撞与动量",
+      "title": "一维弹性碰撞：质量/初速度/弹性系数滑块，碰后速度与动量、动能条形图",
+      "source": {
+        "project": "phet-collision",
+        "url": "https://phet.colorado.edu/sims/html/collision-lab/latest/collision-lab_en.html",
+        "ref": "Explore 1D 屏；Mass/Velocity/Elasticity(0–100%)；Momentum/Kinetic Energy 表与 Momenta Diagram",
+        "license": "PhET，本地无 LICENSE，未核实（按 PhET CC-BY-NC）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动两球质量、初速度与弹性系数，碰撞后速度更新，动量/动能条形图与动量矢量图并列显示",
+      "widget": "new:collision",
+      "params": [
+        "m1",
+        "m2",
+        "u1",
+        "u2",
+        "elasticity"
+      ],
+      "skill_text": "讲一维碰撞与动量守恒时挂载；弹性系数控恢复程度，看碰后动量总和与动能变化。",
+      "example": {
+        "prompt": "两球质量相等、等速对碰，弹性系数 100%，碰后速度如何交换？",
+        "widget_json": {
+          "type": "new:collision",
+          "title": "一维碰撞",
+          "m1": 1,
+          "m2": 1,
+          "u1": 3,
+          "u2": 0,
+          "elasticity": 1.0,
+          "showMomentumBars": true,
+          "showKineticBars": true
+        }
+      },
+      "test": "单测：弹性碰撞总动量前后相等；截图 snapshots/phy_collision.png"
+    },
+    {
+      "id": "PHY-018",
+      "subject": "物理",
+      "subcategory": "碰撞与动量",
+      "title": "完全非弹性碰撞（Stick）：碰后共速，看动量守恒与动能损失",
+      "source": {
+        "project": "phet-collision",
+        "url": "https://phet.colorado.edu/sims/html/collision-lab/latest/collision-lab_en.html",
+        "ref": "Inelastic 屏；Stick 模式碰后粘连并转动；动量守恒、动能不守恒",
+        "license": "PhET，本地无 LICENSE，未核实（按 PhET CC-BY-NC）"
+      },
+      "origin": "new_learned",
+      "interaction": "弹性系数调至 0，两球碰后粘连共速，动量条形图守恒，动能条形图明显下降并给出损失值",
+      "widget": "new:collision",
+      "params": [
+        "m1",
+        "m2",
+        "u1",
+        "u2"
+      ],
+      "skill_text": "讲完全非弹性碰撞时挂载；碰后共速，动量仍守恒，动能转化为内能/形变能。",
+      "example": {
+        "prompt": "0.5 kg 球以 4 m/s 撞上静止 1.5 kg 球并粘连，求共速与动能损失。",
+        "widget_json": {
+          "type": "new:collision",
+          "title": "完全非弹性碰撞",
+          "m1": 0.5,
+          "m2": 1.5,
+          "u1": 4,
+          "u2": 0,
+          "elasticity": 0.0,
+          "stick": true
+        }
+      },
+      "test": "单测：碰后两球速度相同；截图 snapshots/phy_inelastic.png"
+    },
+    {
+      "id": "PHY-019",
+      "subject": "物理",
+      "subcategory": "碰撞与动量",
+      "title": "不等质量弹性碰撞：入射/靶质量拖动，验证碰后动量守恒",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/momentum.js（gliderTrial/impactSpeeds/collisionMeasurements，restitution）；tests/momentum.test.js",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动入射滑块与靶滑块质量、恢复系数，光电门给出碰前/碰后速度，逐条核算总动量与总动能",
+      "widget": "new:collision",
+      "params": [
+        "m1",
+        "m2",
+        "u",
+        "restitution"
+      ],
+      "skill_text": "讲气垫导轨碰撞实验时挂载；质量配重拖动，用光电门速度验证动量与动能守恒。",
+      "example": {
+        "prompt": "入射滑块 200 g、靶 300 g，入射速度 0.6 m/s，求弹性碰后两滑块速度。",
+        "widget_json": {
+          "type": "new:collision",
+          "title": "不等质量碰撞",
+          "m1": 0.2,
+          "m2": 0.3,
+          "u": 0.6,
+          "restitution": 1.0,
+          "track": "air-track"
+        }
+      },
+      "test": "单测：碰前总动量=碰后总动量（误差内）；截图 snapshots/phy_momentum_track.png"
+    },
+    {
+      "id": "PHY-020",
+      "subject": "物理",
+      "subcategory": "碰撞与动量",
+      "title": "两球落点法验证动量守恒：读碰前/碰后射程换算速度",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ballRange.js；momentum 实验图 1.4-5（铅垂线定原点，水平射程换算速度）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "重球/轻球从槽口滚下碰撞，纸上落点印迹给出碰前、碰后水平射程，换算速度后核对动量",
+      "widget": "new:ball_range",
+      "params": [
+        "m1",
+        "m2",
+        "rangeSingle",
+        "range1",
+        "range2"
+      ],
+      "skill_text": "讲平抛落点验证动量时挂载；落差相同则水平射程正比于水平速度，用射程代替速度。",
+      "example": {
+        "prompt": "单球射程 196 mm，碰后两球 105、266 mm，质量 32 g、11 g，核对动量是否守恒。",
+        "widget_json": {
+          "type": "new:ball_range",
+          "title": "落点法验证动量",
+          "m1": 32,
+          "m2": 11,
+          "rangeSingle": 196,
+          "range1": 105,
+          "range2": 266
+        }
+      },
+      "test": "单测：m·射程 前后两组在误差内相等；截图 snapshots/phy_ball_range.png"
+    },
+    {
+      "id": "PHY-021",
+      "subject": "物理",
+      "subcategory": "碰撞与动量",
+      "title": "二维碰撞：拖动入射方向，看动量矢量首尾相接与守恒",
+      "source": {
+        "project": "phet-collision",
+        "url": "https://phet.colorado.edu/sims/html/collision-lab/latest/collision-lab_en.html",
+        "ref": "Explore 2D 屏；最多四物体，动量矢量首尾相接表示总动量守恒",
+        "license": "PhET，本地无 LICENSE，未核实（按 PhET CC-BY-NC）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动入射球方向与速度，二维碰撞后各球动量矢量首尾相接闭合，合矢量前后保持不变",
+      "widget": "new:collision",
+      "params": [
+        "angle",
+        "u1",
+        "u2"
+      ],
+      "skill_text": "讲二维动量守恒时挂载；动量按矢量分解，碰后各矢量首尾相接、合矢量不变。",
+      "example": {
+        "prompt": "二维碰撞后两球动量矢量首尾相接，说明系统总动量在哪个方向守恒。",
+        "widget_json": {
+          "type": "new:collision",
+          "title": "二维碰撞",
+          "dimension": 2,
+          "u1": 3,
+          "u2": 0,
+          "angle": 30
+        }
+      },
+      "test": "单测：碰后动量矢量首尾相接闭合；截图 snapshots/phy_2d_collision.png"
+    },
+    {
+      "id": "PHY-022",
+      "subject": "物理",
+      "subcategory": "碰撞与动量",
+      "title": "冲量-动量：力-时间曲线下面积等于动量变化",
+      "source": {
+        "project": "phet-collision",
+        "url": "https://phet.colorado.edu/sims/html/collision-lab/latest/collision-lab_en.html",
+        "ref": "Impulse 概念；Momentum Change 与接触力时间曲线",
+        "license": "PhET，本地无 LICENSE，未核实（按 PhET CC-BY-NC）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动碰撞接触力大小与作用时间，F-t 曲线下面积实时标注为冲量，等于动量变化量",
+      "widget": "new:impulse_graph",
+      "params": [
+        "force",
+        "duration",
+        "mass"
+      ],
+      "skill_text": "讲冲量定理时挂载；F-t 面积=冲量=Δ(mv)，延长作用时间可减小平均力。",
+      "example": {
+        "prompt": "质量 1 kg 物体在 0.2 s 内受变力冲量 4 N·s，求速度变化量。",
+        "widget_json": {
+          "type": "new:impulse_graph",
+          "title": "冲量-动量",
+          "force": 20,
+          "duration": 0.2,
+          "mass": 1
+        }
+      },
+      "test": "单测：面积数值等于动量变化；截图 snapshots/phy_impulse.png"
+    },
+    {
+      "id": "PHY-023",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "搭电路：拖入电阻/电池/开关，电流表电压表随接法读数",
+      "source": {
+        "project": "phet-cck-dc",
+        "url": "https://phet.colorado.edu/",
+        "ref": "doc/model.md（circuit-construction-kit-common 元件模型；电阻/电池/灯泡/开关/电表）",
+        "license": "PhET 设计文档，本地无 LICENSE，未核实（按 PhET CC-BY-NC）"
+      },
+      "origin": "new_learned",
+      "interaction": "从元件架拖入电池、电阻、灯泡、开关并连线，支路电流表、节点电压表随通断与接法实时读数",
+      "widget": "new:circuit_builder",
+      "params": [
+        "components",
+        "wires"
+      ],
+      "skill_text": "讲串并联电路搭建时挂载；拖元件连线，看电流路径与电表读数，断开开关观察支路变化。",
+      "example": {
+        "prompt": "搭一个两灯泡并联电路，开关只控制其中一盏灯，读出干路与支路电流。",
+        "widget_json": {
+          "type": "new:circuit_builder",
+          "title": "搭电路",
+          "components": [
+            "battery",
+            "resistor",
+            "lamp",
+            "switch"
+          ],
+          "meters": [
+            "ammeter",
+            "voltmeter"
+          ]
+        }
+      },
+      "test": "单测：开关断开时对应支路电流为 0；截图 snapshots/phy_circuit_build.png"
+    },
+    {
+      "id": "PHY-024",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "欧姆定律：电压/电阻滑块，电流与灯泡亮度同步",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/ohms-law-page.tsx；ohms-law-scene.tsx（current、electronSize、glowIntensity、bulb brightness、VOLTMETER、burned smoke）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动电源电压与电阻，电子流速、灯泡亮度与电流读数同步变化，电阻过大/过载可烧断灯泡",
+      "widget": "new:ohms_law",
+      "params": [
+        "voltage",
+        "resistance"
+      ],
+      "skill_text": "讲欧姆定律 I=U/R 时挂载；电压升电流增、电阻升电流减，灯泡亮度反映功率。",
+      "example": {
+        "prompt": "电压 6 V、电阻 3 Ω，求电流；若电阻减半，灯泡亮度如何变？",
+        "widget_json": {
+          "type": "new:ohms_law",
+          "title": "欧姆定律",
+          "voltage": 6,
+          "resistance": 3,
+          "showElectrons": true,
+          "showVoltmeter": true
+        }
+      },
+      "test": "单测：电流=电压/电阻（误差内）；截图 snapshots/phy_ohm.png"
+    },
+    {
+      "id": "PHY-025",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "串联电阻：拖入多电阻，看总电阻与分压",
+      "source": {
+        "project": "circuit-simulator",
+        "url": "https://github.com/circuitsim/circuit-simulator",
+        "ref": "src/circuit/models/Resistor.js；src/circuit/Solver.js（支路求解）",
+        "license": "EPL-1.0（本机 LICENSE）"
+      },
+      "origin": "new_learned",
+      "interaction": "多个电阻串联接入，拖动各电阻值，总电阻为各值之和，电压表显示每个电阻上的分压",
+      "widget": "new:series_resistor",
+      "params": [
+        "resistances"
+      ],
+      "skill_text": "讲串联分压时挂载；总电阻=ΣR，电压按电阻成正比分配，电流处处相等。",
+      "example": {
+        "prompt": "两电阻 4 Ω、6 Ω 串联接 10 V，求各电阻两端电压。",
+        "widget_json": {
+          "type": "new:series_resistor",
+          "title": "串联分压",
+          "resistances": [
+            4,
+            6
+          ],
+          "voltage": 10
+        }
+      },
+      "test": "单测：总电阻=电阻之和；截图 snapshots/phy_series.png"
+    },
+    {
+      "id": "PHY-026",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "并联电阻：支路电阻拖动，看支路/干路电流分配",
+      "source": {
+        "project": "circuit-simulator",
+        "url": "https://github.com/circuitsim/circuit-simulator",
+        "ref": "src/circuit/Paths.js（支路路径）；Solver.js（节点电流求解）；models/Resistor.js",
+        "license": "EPL-1.0（本机 LICENSE）"
+      },
+      "origin": "new_learned",
+      "interaction": "多电阻并联，拖动各支路电阻，支路电流按电阻反比分配，干路电流等于各支路电流之和",
+      "widget": "new:parallel_resistor",
+      "params": [
+        "resistances",
+        "voltage"
+      ],
+      "skill_text": "讲并联分流时挂载；电压相等，支路电流反比于电阻，干路电流为各支路之和。",
+      "example": {
+        "prompt": "两电阻 6 Ω、3 Ω 并联接 6 V，求两支路电流与干路电流。",
+        "widget_json": {
+          "type": "new:parallel_resistor",
+          "title": "并联分流",
+          "resistances": [
+            6,
+            3
+          ],
+          "voltage": 6
+        }
+      },
+      "test": "单测：干路电流=支路电流之和；截图 snapshots/phy_parallel.png"
+    },
+    {
+      "id": "PHY-027",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "开关通断/短路：切换开关看电流路径与灯泡亮灭",
+      "source": {
+        "project": "circuitjs1",
+        "url": "http://www.falstad.com/circuit/",
+        "ref": "src/com/lushprojects/circuitjs1/client/SwitchElm.java；MBBSwitchElm.java；WireElm.java",
+        "license": "GPL-2.0（本机 COPYING.txt；只借思路，不拷代码）"
+      },
+      "origin": "new_learned",
+      "interaction": "拨动开关接通/断开电路，或用导线短接某元件，高亮电流路径并观察灯泡亮灭与电表跳变",
+      "widget": "new:circuit_switch",
+      "params": [
+        "switchState",
+        "shorted"
+      ],
+      "skill_text": "讲开关与短路时挂载；断开处无电流，短路元件被旁路，看电流路径高亮变化。",
+      "example": {
+        "prompt": "解释导线直接并联在灯泡两端时灯泡为何不亮，电流走哪条路径。",
+        "widget_json": {
+          "type": "new:circuit_switch",
+          "title": "开关与短路",
+          "switchState": "closed",
+          "shorted": false
+        }
+      },
+      "test": "单测：开关断开时回路电流为 0；截图 snapshots/phy_switch.png"
+    },
+    {
+      "id": "PHY-028",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "电容充放电：电容/电阻/电压滑块，看电流电压曲线与极板电荷",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/capacitor.js；capacitorSharing.js；本机 circuitjs1 CapacitorElm.java/PolarCapacitorElm.java",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动电容容量、串联电阻与电源电压，充放电过程中极板电荷、回路电流与端电压曲线同步变化",
+      "widget": "new:capacitor",
+      "params": [
+        "capacitance",
+        "resistance",
+        "voltage"
+      ],
+      "skill_text": "讲电容充放电时挂载；RC 时间常数控充放快慢，电压渐升/渐降，电流随充电衰减。",
+      "example": {
+        "prompt": "电容 100 μF、电阻 10 kΩ，估计充电时间常数并说明充电电流如何变化。",
+        "widget_json": {
+          "type": "new:capacitor",
+          "title": "电容充放电",
+          "capacitance": 100,
+          "resistance": 10,
+          "voltage": 12
+        }
+      },
+      "test": "单测：充满后回路电流为 0；截图 snapshots/phy_capacitor.png"
+    },
+    {
+      "id": "PHY-029",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "自感/断电自感：开关断开看线圈电流连续与灯泡延迟亮灭",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/selfInduction.js；通电/断电自感暂态与磁能模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "开关接通与断开瞬间，线圈电流不能突变，旁侧灯泡出现延迟亮起/闪亮后熄灭，电流曲线连续",
+      "widget": "new:self_induction",
+      "params": [
+        "inductance",
+        "resistance"
+      ],
+      "skill_text": "讲自感现象时挂载；断开瞬间线圈维持电流使灯泡闪亮，电流曲线在断点连续。",
+      "example": {
+        "prompt": "解释断电自感时灯泡为什么会闪亮一下，能量来自哪里。",
+        "widget_json": {
+          "type": "new:self_induction",
+          "title": "断电自感",
+          "inductance": 1,
+          "resistance": 5
+        }
+      },
+      "test": "单测：电流在开关断开时刻连续；截图 snapshots/phy_self_induction.png"
+    },
+    {
+      "id": "PHY-030",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "通电导线在磁场中受力（安培力）：电流/磁场/长度滑块看受力方向",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ampereRod.js；ampereRig.js；ampereFactors.js",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动电流大小、磁感应强度与导线长度，导体棒在磁场中受力箭头按左手定则指向对应方向",
+      "widget": "new:ampere_rod",
+      "params": [
+        "current",
+        "b",
+        "length"
+      ],
+      "skill_text": "讲安培力 F=BIL 时挂载；三参数拖动看受力大小，左手定则判定方向。",
+      "example": {
+        "prompt": "电流方向反向时导体棒受力方向如何变？B 加倍时受力变为几倍？",
+        "widget_json": {
+          "type": "new:ampere_rod",
+          "title": "安培力",
+          "current": 2,
+          "b": 0.5,
+          "length": 0.4
+        }
+      },
+      "test": "单测：电流=0 时受力为 0；截图 snapshots/phy_ampere.png"
+    },
+    {
+      "id": "PHY-031",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "电磁感应：磁体插入/拔出线圈，看感应电流波形与楞次定律",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/faradayDrop.js（E=−dΨ/dt，磁链梯度与电动势）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "磁体以不同速度插入/拔出线圈，检流计显示感应电流正负与波形，楞次定律标注阻碍相对运动方向",
+      "widget": "new:faraday",
+      "params": [
+        "speed",
+        "magnetStrength",
+        "turns"
+      ],
+      "skill_text": "讲电磁感应与楞次定律时挂载；磁通量变化越快感应电动势越大，方向阻碍变化。",
+      "example": {
+        "prompt": "磁体快速插入与缓慢拔出，感应电流方向是否相同？为什么？",
+        "widget_json": {
+          "type": "new:faraday",
+          "title": "电磁感应",
+          "speed": 1,
+          "magnetStrength": 1,
+          "turns": 100
+        }
+      },
+      "test": "单测：运动方向反向时电流反向；截图 snapshots/phy_faraday.png"
+    },
+    {
+      "id": "PHY-032",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "交流电发电机：线圈转角滑块，看电动势/电流正弦波形",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/acGenerator.js；acGeneratorPlot.js；acGeneratorRig.js",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动线圈转角或转速，磁极间线圈转动，电动势与电流按正弦曲线随转角变化，标注峰值与周期",
+      "widget": "new:ac_generator",
+      "params": [
+        "rpm",
+        "turns",
+        "b"
+      ],
+      "skill_text": "讲交流发电机时挂载；线圈转角对应正弦相位，转速控频率与电动势峰值。",
+      "example": {
+        "prompt": "说明发电机线圈转过中性面时感应电流方向为何改变，正弦曲线哪点为零。",
+        "widget_json": {
+          "type": "new:ac_generator",
+          "title": "交流发电机",
+          "rpm": 30,
+          "turns": 50,
+          "b": 0.5
+        }
+      },
+      "test": "单测：转角 90° 时电动势达峰值；截图 snapshots/phy_ac_gen.png"
+    },
+    {
+      "id": "PHY-033",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "电子束在电场/磁场中偏转：电压/磁场滑块看电子径迹",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/electronBeam.js；electronBeamRig.js；electronBeamDiagram.js",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动偏转电压或磁感应强度，电子束径迹在电场/磁场中弯曲，标注电子受力方向与偏转量",
+      "widget": "new:electron_beam",
+      "params": [
+        "deflectionVoltage",
+        "b"
+      ],
+      "skill_text": "讲带电粒子在场中偏转时挂载；电压/磁场拖动看径迹弯曲程度，电场与磁场偏转区分。",
+      "example": {
+        "prompt": "电子束在匀强电场中向哪板偏转？增大偏转电压径迹弯曲如何变？",
+        "widget_json": {
+          "type": "new:electron_beam",
+          "title": "电子束偏转",
+          "deflectionVoltage": 100,
+          "b": 0
+        }
+      },
+      "test": "单测：电压/磁场均为零时径迹为直线；截图 snapshots/phy_ebeam.png"
+    },
+    {
+      "id": "PHY-034",
+      "subject": "物理",
+      "subcategory": "光学",
+      "title": "光的折射：入射角/两侧折射率滑块，看折射角与光路",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/refraction.js（n1/n2/ang）；本机 livebook src/lessons/kit/optics.js",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动入射角与上下两种介质折射率，入射/折射光线与法线实时画出，标注折射角随折射率变化",
+      "widget": "new:refraction",
+      "params": [
+        "n1",
+        "n2",
+        "angle"
+      ],
+      "skill_text": "讲折射定律 n1sinθ1=n2sinθ2 时挂载；折射率差越大折射偏折越明显。",
+      "example": {
+        "prompt": "光由空气进入水，入射角 30°，折射角比入射角大还是小？为什么？",
+        "widget_json": {
+          "type": "new:refraction",
+          "title": "光的折射",
+          "n1": 1.0,
+          "n2": 1.5,
+          "angle": 30
+        }
+      },
+      "test": "单测：n1=n2 时光线不偏折；截图 snapshots/phy_refraction.png"
+    },
+    {
+      "id": "PHY-035",
+      "subject": "物理",
+      "subcategory": "光学",
+      "title": "全反射：入射角增大到临界角，看光线折回原介质",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/criticalAngle.js；临界角与全反射光路模型",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动入射角从光密介质射向光疏介质，达到临界角后折射光消失，光线全部反射回原介质",
+      "widget": "new:refraction",
+      "params": [
+        "n1",
+        "n2",
+        "angle"
+      ],
+      "skill_text": "讲全反射时挂载；入射角超临界角即无折射光，可读出临界角 arcsin(n2/n1)。",
+      "example": {
+        "prompt": "光从水（n=1.33）射向空气，临界角多大？超过临界角发生什么？",
+        "widget_json": {
+          "type": "new:refraction",
+          "title": "全反射",
+          "n1": 1.33,
+          "n2": 1.0,
+          "angle": 50,
+          "totalReflection": true
+        }
+      },
+      "test": "单测：入射角>临界角时折射光线消失；截图 snapshots/phy_total_reflection.png"
+    },
+    {
+      "id": "PHY-036",
+      "subject": "物理",
+      "subcategory": "光学",
+      "title": "透镜成像：焦距/物距滑块，看像距、虚实与放大缩小",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/lens.js；lensbench.js（透镜成像光路与物距/像距）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动焦距与物距，平行/过光心光线会聚成像，像距、像的虚实、正倒与放大倍数实时更新",
+      "widget": "new:lens",
+      "params": [
+        "focalLength",
+        "objectDistance"
+      ],
+      "skill_text": "讲凸透镜成像规律时挂载；物距分区对应实像/虚像/放大缩小，光路标出三条特殊光线。",
+      "example": {
+        "prompt": "物距在一倍焦距与二倍焦距之间时，成什么样的像？应用于什么光学仪器？",
+        "widget_json": {
+          "type": "new:lens",
+          "title": "透镜成像",
+          "focalLength": 10,
+          "objectDistance": 15
+        }
+      },
+      "test": "单测：物距>2f 时成倒立缩小实像；截图 snapshots/phy_lens.png"
+    },
+    {
+      "id": "PHY-037",
+      "subject": "物理",
+      "subcategory": "光学",
+      "title": "双缝干涉：缝距/波长滑块，看条纹间距与中央亮纹",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/doubleSlit.js；doubleSlitRig.js；本机 bn-lab src/experiments/doubleslit.js（sep/lam/watch/eff）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动缝间距与入射光波长，屏上干涉条纹实时生成，条纹间距随波长增大、随缝距减小而变宽",
+      "widget": "new:double_slit",
+      "params": [
+        "slitSeparation",
+        "wavelength"
+      ],
+      "skill_text": "讲双缝干涉时挂载；Δx=Lλ/d，波长/缝距拖动看条纹间距，标注中央亮纹与明暗条件。",
+      "example": {
+        "prompt": "换用红光比黄光条纹间距更宽还是更窄？缝距减小条纹如何变？",
+        "widget_json": {
+          "type": "new:double_slit",
+          "title": "双缝干涉",
+          "slitSeparation": 62,
+          "wavelength": 18,
+          "screenDistance": 1
+        }
+      },
+      "test": "单测：波长增大条纹间距增大；截图 snapshots/phy_double_slit.png"
+    },
+    {
+      "id": "PHY-038",
+      "subject": "物理",
+      "subcategory": "光学",
+      "title": "水波干涉：两波源位置/波长滑块，看干涉强弱区",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/interference.js（lambda/sources/speed）；本机 livebook interferenceTank.js/rippleTank.js",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动波源个数、位置与波长，两列波叠加形成相长/相消干涉区，亮纹与暗区随参数重绘",
+      "widget": "new:wave_interference",
+      "params": [
+        "wavelength",
+        "sources",
+        "speed"
+      ],
+      "skill_text": "讲波的干涉条件时挂载；两同频波源叠加，峰峰/谷峰相遇分别为加强/减弱区。",
+      "example": {
+        "prompt": "干涉加强处两波路程差满足什么条件？减弱处呢？",
+        "widget_json": {
+          "type": "new:wave_interference",
+          "title": "水波干涉",
+          "wavelength": 34,
+          "sources": 2,
+          "speed": 2.2
+        }
+      },
+      "test": "单测：波源重合时干涉条纹消失；截图 snapshots/phy_wave_interference.png"
+    },
+    {
+      "id": "PHY-039",
+      "subject": "物理",
+      "subcategory": "光学",
+      "title": "光的反射：入射角拖动，看等角反射与法线",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/reflectionRig.js；reflectionTank.js（反射定律光路）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动入射光线角度，镜面反射光线关于法线对称，入射角等于反射角，法线与镜面垂直标注",
+      "widget": "new:reflection",
+      "params": [
+        "angle",
+        "mirrorTilt"
+      ],
+      "skill_text": "讲反射定律时挂载；入射光线、法线、反射光线共面，两角相等，镜面倾斜可同步转动。",
+      "example": {
+        "prompt": "入射光线与镜面成 30°，入射角与反射角各是多少？",
+        "widget_json": {
+          "type": "new:reflection",
+          "title": "光的反射",
+          "angle": 30,
+          "mirrorTilt": 0
+        }
+      },
+      "test": "单测：反射角=入射角；截图 snapshots/phy_reflection.png"
+    },
+    {
+      "id": "PHY-040",
+      "subject": "物理",
+      "subcategory": "光学",
+      "title": "薄膜/肥皂膜干涉：膜厚拖动，看彩色条纹随厚度变化",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/soapFilm.js；oilFilm.js（薄膜干涉色带）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动薄膜厚度，前后表面反射光干涉形成彩色条纹，膜厚变化时条纹移动并标注半波损失",
+      "widget": "new:thin_film",
+      "params": [
+        "thickness",
+        "wavelength"
+      ],
+      "skill_text": "讲薄膜干涉时挂载；膜厚改变光程差，色带移动，可联系肥皂泡/油膜彩色现象。",
+      "example": {
+        "prompt": "肥皂膜上彩色条纹随膜厚变薄如何移动？说明哪一表面反射有半波损失。",
+        "widget_json": {
+          "type": "new:thin_film",
+          "title": "薄膜干涉",
+          "thickness": 500,
+          "wavelength": 550
+        }
+      },
+      "test": "单测：膜厚为零时干涉相消（计入半波损失）；截图 snapshots/phy_thin_film.png"
+    },
+    {
+      "id": "PHY-041",
+      "subject": "物理",
+      "subcategory": "光学",
+      "title": "多普勒效应：源/观察者相对速度滑块，看接收频率频移",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/doppler-page.tsx；doppler-scene.tsx（波源移动与接收频率）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动波源与观察者相对速度，波前疏密变化，接收端频率读数升高/降低，标注靠近/远离方向",
+      "widget": "new:doppler",
+      "params": [
+        "sourceSpeed",
+        "observerSpeed",
+        "freq0"
+      ],
+      "skill_text": "讲多普勒效应时挂载；靠近频率升高、远离降低，速度拖动看波前疏密与频移。",
+      "example": {
+        "prompt": "救护车朝你驶来与驶离时警笛音调如何变化？用波前疏密解释。",
+        "widget_json": {
+          "type": "new:doppler",
+          "title": "多普勒效应",
+          "sourceSpeed": 0.3,
+          "observerSpeed": 0,
+          "freq0": 440
+        }
+      },
+      "test": "单测：源与观察者相对静止时频率不变；截图 snapshots/phy_doppler.png"
+    },
+    {
+      "id": "PHY-042",
+      "subject": "物理",
+      "subcategory": "声学与波",
+      "title": "声波：频率/振幅滑块，看波形、音高与响度",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/fourier.js（谐波合成与波形）；本机 sciencelab3d wave-interference-scene.tsx",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动频率与振幅，正弦声波波形实时重绘，频率对应音高、振幅对应响度，可叠加谐波",
+      "widget": "new:sound_wave",
+      "params": [
+        "frequency",
+        "amplitude"
+      ],
+      "skill_text": "讲声波三要素时挂载；频率控音高，振幅控响度，波形可对比纯音与谐波音色。",
+      "example": {
+        "prompt": "频率加倍音高如何变？振幅减小波形高度如何变？",
+        "widget_json": {
+          "type": "new:sound_wave",
+          "title": "声波",
+          "frequency": 440,
+          "amplitude": 0.8
+        }
+      },
+      "test": "单测：频率=0 时波形为直线；截图 snapshots/phy_sound.png"
+    },
+    {
+      "id": "PHY-043",
+      "subject": "物理",
+      "subcategory": "声学与波",
+      "title": "绳上驻波：张力/长度/谐波阶数滑块，看驻波波形",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ropeWave.js；ropeWaveRig.js（横波与驻波）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动绳长、张力与谐波阶数，绳上形成 n 个半波的驻波，波节/波腹位置随阶数标注",
+      "widget": "new:standing_wave",
+      "params": [
+        "length",
+        "tension",
+        "harmonic"
+      ],
+      "skill_text": "讲驻波与弦振动时挂载；谐波阶数控波腹个数，张力/绳长控基频与波长。",
+      "example": {
+        "prompt": "弦上出现 3 个波腹时是第几谐波？相邻波节间距等于多少波长？",
+        "widget_json": {
+          "type": "new:standing_wave",
+          "title": "绳上驻波",
+          "length": 1,
+          "tension": 1,
+          "harmonic": 3
+        }
+      },
+      "test": "单测：谐波=1 时两端为波节；截图 snapshots/phy_standing.png"
+    },
+    {
+      "id": "PHY-044",
+      "subject": "物理",
+      "subcategory": "声学与波",
+      "title": "傅里叶合成：谐波项数/系数滑块，看方波等合成波形",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/fourier.js（terms 谐波项数/speed）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动叠加的谐波项数与各次谐波系数，合成波形由正弦渐变逼近方波/锯齿波，旁侧显示频谱",
+      "widget": "new:fourier",
+      "params": [
+        "terms",
+        "speed"
+      ],
+      "skill_text": "讲波的叠加与傅里叶分解时挂载；项数越多波形越接近目标方波，高频谐波影响边沿。",
+      "example": {
+        "prompt": "为什么方波需要大量高次谐波才能合成？减少谐波项数波形哪里变圆滑？",
+        "widget_json": {
+          "type": "new:fourier",
+          "title": "傅里叶合成",
+          "terms": 6,
+          "speed": 0.6,
+          "target": "square"
+        }
+      },
+      "test": "单测：项数=1 时为单正弦波；截图 snapshots/phy_fourier.png"
+    },
+    {
+      "id": "PHY-045",
+      "subject": "物理",
+      "subcategory": "声学与波",
+      "title": "克拉尼图形：模式 m/n 滑块，看砂粒聚集的节点条纹",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/chladni.js（m/n 模态/grain 砂粒数）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动振板模态阶数 m、n 与砂粒数量，砂粒在振动节点聚集形成对称条纹，节线图案随阶数变化",
+      "widget": "new:chladni",
+      "params": [
+        "m",
+        "n",
+        "grain"
+      ],
+      "skill_text": "讲板振动模态时挂载；砂粒离开波腹、聚于波节，m/n 决定节线数目与形状。",
+      "example": {
+        "prompt": "砂粒为什么聚在节线而不是波腹？增大 m 时节线数量如何变化？",
+        "widget_json": {
+          "type": "new:chladni",
+          "title": "克拉尼图形",
+          "m": 3,
+          "n": 5,
+          "grain": 2600
+        }
+      },
+      "test": "单测：砂粒分布关于板中心对称；截图 snapshots/phy_chladni.png"
+    },
+    {
+      "id": "PHY-046",
+      "subject": "物理",
+      "subcategory": "声学与波",
+      "title": "横波/纵波传播：质点振动方向与波传播方向对照",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ropeWave.js（横波）；gasColumn.js（纵波疏密）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "切换横波/纵波模式，质点在原地振动，波形沿传播方向平移，对照振动方向与传播方向关系",
+      "widget": "new:wave_propagation",
+      "params": [
+        "waveType",
+        "speed"
+      ],
+      "skill_text": "讲横波纵波区别时挂载；横波振动垂直传播方向，纵波振动平行并形成疏密相间。",
+      "example": {
+        "prompt": "声波在空气中是横波还是纵波？横波能否在气体中传播？",
+        "widget_json": {
+          "type": "new:wave_propagation",
+          "title": "波的传播",
+          "waveType": "transverse",
+          "speed": 1
+        }
+      },
+      "test": "单测：质点不随波迁移；截图 snapshots/phy_wave_prop.png"
+    },
+    {
+      "id": "PHY-047",
+      "subject": "物理",
+      "subcategory": "声学与波",
+      "title": "两列波相向叠加：拖动波列，看峰谷叠加与平移",
+      "source": {
+        "project": "livebook",
+        "url": "未核实（本机仓库未附远端链接）",
+        "ref": "src/lessons/kit/ropeSuperposition.js（波的叠加原理）",
+        "license": "CC BY-NC-SA 4.0（本机 LICENSE，NC/SA：只借思路）"
+      },
+      "origin": "new_learned",
+      "interaction": "两列波沿绳相向传播，拖动位置与波形，相遇时峰峰加强、峰谷抵消，过后各自原样继续传播",
+      "widget": "new:wave_superposition",
+      "params": [
+        "amplitude1",
+        "amplitude2"
+      ],
+      "skill_text": "讲波的叠加原理时挂载；相遇处位移矢量相加，分开后两列波保持原状不变。",
+      "example": {
+        "prompt": "两列等幅反相波相遇时中间位移如何？相遇过后波形是否改变？",
+        "widget_json": {
+          "type": "new:wave_superposition",
+          "title": "波的叠加",
+          "amplitude1": 1,
+          "amplitude2": 1
+        }
+      },
+      "test": "单测：反相等幅波叠加处位移为零；截图 snapshots/phy_superposition.png"
+    },
+    {
+      "id": "PHY-048",
+      "subject": "物理",
+      "subcategory": "热学",
+      "title": "理想气体 p-V 活塞：拖动体积/压强，看状态点与等温线",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/gas-laws-page.tsx；gas-laws-scene.tsx（压强/体积/温度状态与 p-V 曲线）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动活塞体积与气体压强，p-V 图上状态点移动并描出过程曲线，切换温度叠加等温线族",
+      "widget": "new:ideal_gas",
+      "params": [
+        "pressure",
+        "volume",
+        "temperature"
+      ],
+      "skill_text": "讲气体实验定律与 p-V 图时挂载；状态点沿等温线/等压线移动，PV=nRT 对照读数。",
+      "example": {
+        "prompt": "等温压缩时压强如何变化？在 p-V 图上过程曲线靠近哪条等温线？",
+        "widget_json": {
+          "type": "new:ideal_gas",
+          "title": "理想气体",
+          "pressure": 1,
+          "volume": 1,
+          "temperature": 300
+        }
+      },
+      "test": "单测：温度不变时 PV 近似为常数；截图 snapshots/phy_gas.png"
+    },
+    {
+      "id": "PHY-049",
+      "subject": "物理",
+      "subcategory": "热学",
+      "title": "布朗运动：粒子数/步长滑块，看无规行走轨迹",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/brownian.js（jump 步长/walkers 粒子/drift 漂移）；本机 livebook brownianSample.js",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动粒子个数与每步步长，悬浮粒子做无规折线运动，轨迹叠加显示扩散范围与平均漂移",
+      "widget": "new:brownian",
+      "params": [
+        "walkers",
+        "jump",
+        "drift"
+      ],
+      "skill_text": "讲布朗运动与分子热运动时挂载；步长/粒子数拖动看无规轨迹，轨迹越密扩散范围越大。",
+      "example": {
+        "prompt": "布朗运动说明液体分子处于什么状态？温度越高布朗运动越剧烈还是越弱？",
+        "widget_json": {
+          "type": "new:brownian",
+          "title": "布朗运动",
+          "walkers": 6,
+          "jump": 6,
+          "drift": 0.5
+        }
+      },
+      "test": "单测：每个粒子轨迹均为折线；截图 snapshots/phy_brownian.png"
+    },
+    {
+      "id": "PHY-050",
+      "subject": "物理",
+      "subcategory": "热学",
+      "title": "熵/分子无序度：粒子数/粗粒化滑块，看无序与时间反演",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/entropy.js（n 粒子/cells 粗粒化/rev 时间反演）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动粒子数与格子粗粒化程度，观察分子分布由有序趋向无序；可开启时间反演对比可逆/不可逆",
+      "widget": "new:entropy",
+      "params": [
+        "particles",
+        "cells",
+        "reverse"
+      ],
+      "skill_text": "讲熵增与不可逆过程时挂载；粗粒化看宏观无序度，反演开关对比自发回到有序的概率。",
+      "example": {
+        "prompt": "为什么气体自发扩散后不会自动缩回一角？从熵与概率角度解释。",
+        "widget_json": {
+          "type": "new:entropy",
+          "title": "熵与无序",
+          "particles": 240,
+          "cells": 8,
+          "reverse": 0
+        }
+      },
+      "test": "单测：粒子初始集中一侧后自发散开；截图 snapshots/phy_entropy.png"
+    },
+    {
+      "id": "PHY-051",
+      "subject": "物理",
+      "subcategory": "热学",
+      "title": "跨膜扩散：温度/孔径/粒子数滑块，看扩散速率",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/diffusion-page.tsx（temperature/poreSize/particleCount）；diffusion-scene.tsx",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动温度、膜孔径与粒子数，粒子穿过膜扩散，两侧浓度差与扩散速率随参数实时变化",
+      "widget": "new:diffusion",
+      "params": [
+        "temperature",
+        "poreSize",
+        "particleCount"
+      ],
+      "skill_text": "讲扩散速率影响因素时挂载；温度高、孔径大、粒子多扩散更快，对照两侧浓度均衡过程。",
+      "example": {
+        "prompt": "升温后扩散速率为何加快？膜孔径增大对扩散有什么影响？",
+        "widget_json": {
+          "type": "new:diffusion",
+          "title": "跨膜扩散",
+          "temperature": 1,
+          "poreSize": 1,
+          "particleCount": 1
+        }
+      },
+      "test": "单测：足够长时间后两侧浓度趋于均衡；截图 snapshots/phy_diffusion.png"
+    },
+    {
+      "id": "PHY-052",
+      "subject": "物理",
+      "subcategory": "其他",
+      "title": "开普勒轨道：偏心率/行星数滑块，看椭圆轨道与周期",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/kepler.js（ecc 偏心率/planets 行星数/perturb  cursor 质量）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动轨道偏心率与行星个数，天体沿椭圆轨道绕行，中心天体位于焦点，轨道周期按开普勒第三定律变化",
+      "widget": "new:kepler_orbit",
+      "params": [
+        "ecc",
+        "planets"
+      ],
+      "skill_text": "讲开普勒定律时挂载；偏心率控椭圆扁率，行星公转周期与半长轴满足 T²∝a³。",
+      "example": {
+        "prompt": "偏心率趋近 0 时轨道变成什么形状？离中心天体越远公转周期越长还是越短？",
+        "widget_json": {
+          "type": "new:kepler_orbit",
+          "title": "开普勒轨道",
+          "ecc": 0.55,
+          "planets": 3
+        }
+      },
+      "test": "单测：偏心率=0 时轨道为圆；截图 snapshots/phy_kepler.png"
+    },
+    {
+      "id": "PHY-053",
+      "subject": "物理",
+      "subcategory": "其他",
+      "title": "引力多体轨道：天体拖动，看绕行轨道与相互绕转",
+      "source": {
+        "project": "sciencelab3d",
+        "url": "https://github.com/rudra496/sciencelab3d",
+        "ref": "src/experiments/gravitational-orbits-page.tsx；gravitational-orbits-scene.tsx（多体引力轨道）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 Rudra Sarker）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖入多个天体并调整质量/位置，引力作用下天体沿轨道绕行，轨迹尾迹随运动更新",
+      "widget": "new:grav_orbit",
+      "params": [
+        "bodies"
+      ],
+      "skill_text": "讲万有引力与天体系统时挂载；质量拖动看轨道弯曲，多体情况下轨道相互扰动。",
+      "example": {
+        "prompt": "行星质量增大时其环绕天体轨道如何变化？双星系统绕共同质心如何运动？",
+        "widget_json": {
+          "type": "new:grav_orbit",
+          "title": "引力轨道",
+          "bodies": [
+            {
+              "mass": 1,
+              "orbit": 1
+            },
+            {
+              "mass": 0.1,
+              "orbit": 2
+            }
+          ]
+        }
+      },
+      "test": "单测：中心天体质量为零时无闭合轨道；截图 snapshots/phy_grav_orbit.png"
+    },
+    {
+      "id": "PHY-054",
+      "subject": "物理",
+      "subcategory": "其他",
+      "title": "狭义相对论：速度 β 滑块，看钟慢/尺缩双参照系",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/relativity.js（beta=v/c/vista 双参照系/rate 钟率/trail 轨迹记忆）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动相对速度 β，切换两个参照系对照钟慢与尺缩，时钟读数与长度标注随 β 增大而变化",
+      "widget": "new:relativity",
+      "params": [
+        "beta",
+        "view"
+      ],
+      "skill_text": "讲狭义相对论时空效应时挂载；β 越接近 1 钟慢尺缩越明显，双参照系对照读数。",
+      "example": {
+        "prompt": "速度接近光速时运动时钟变快还是变慢？沿运动方向的长度如何变化？",
+        "widget_json": {
+          "type": "new:relativity",
+          "title": "狭义相对论",
+          "beta": 0.6,
+          "view": "two-frames"
+        }
+      },
+      "test": "单测：β=0 时两参照系时钟一致；截图 snapshots/phy_relativity.png"
+    },
+    {
+      "id": "PHY-057",
+      "subject": "物理",
+      "subcategory": "其他",
+      "title": "时空弯曲/引力阱：史瓦西半径/视角滑块，看天体下陷与轨道",
+      "source": {
+        "project": "bn-lab",
+        "url": "https://github.com/4mser/bn-lectures",
+        "ref": "src/experiments/spacetime.js（rs 史瓦西半径/tilt 视角/orbit 轨道粒子）",
+        "license": "MIT（本机 LICENSE，Copyright (c) 2026 B&N Solutions）"
+      },
+      "origin": "new_learned",
+      "interaction": "拖动引力阱凹陷深度与观察视角，质点沿下陷时空曲面绕行，轨道随阱深弯曲程度变化",
+      "widget": "new:gravity_well",
+      "params": [
+        "rs",
+        "tilt",
+        "orbit"
+      ],
+      "skill_text": "讲引力的时空弯曲图像时挂载；阱深对应引力强弱，轨道在曲面上弯曲绕行。",
+      "example": {
+        "prompt": "引力阱越深，绕行轨道越容易被吸入还是越稳定？视角如何切换？",
+        "widget_json": {
+          "type": "new:gravity_well",
+          "title": "时空弯曲",
+          "rs": 16,
+          "tilt": 0.42,
+          "orbit": 3
+        }
+      },
+      "test": "单测：rs 增大阱面凹陷加深；截图 snapshots/phy_gravity_well.png"
+    },
+    {
+      "id": "PHY-055",
+      "subject": "物理",
+      "subcategory": "电路与电磁",
+      "title": "继承：现有 circuit 组件——直流电路连线、电表读数",
+      "source": {
+        "project": "ATA",
+        "url": "本地仓库 AITutorAir/tutor/board.html",
+        "ref": "tutor/widgets/circuit.js（注册名 circuit）；board.html WIDGET_TYPES",
+        "license": "项目自有（本地既有离线组件，非外部开源）"
+      },
+      "origin": "inherited",
+      "interaction": "复用既有直流电路组件连线与读数，不新建电路搭建组件",
+      "widget": "circuit",
+      "params": [
+        "components"
+      ],
+      "skill_text": "既有电路组件直接复用；本条目为继承能力，不计新学点数。",
+      "example": {
+        "prompt": "用现有电路组件搭一个简单串并联电路并读取电表。",
+        "widget_json": {
+          "type": "circuit",
+          "title": "直流电路（继承）"
+        }
+      },
+      "test": "回归测试：tutor/test_board_circuit.py 通过"
+    },
+    {
+      "id": "PHY-056",
+      "subject": "物理",
+      "subcategory": "力学/受力分析",
+      "title": "继承：现有 geometry3d 组件——三维几何与受力空间示意",
+      "source": {
+        "project": "ATA",
+        "url": "本地仓库 AITutorAir/tutor/board.html",
+        "ref": "tutor/widgets/geometry3d.js（注册名 geometry3d）",
+        "license": "项目自有（本地既有离线组件，非外部开源）"
+      },
+      "origin": "inherited",
+      "interaction": "复用既有三维组件做受力/运动空间示意，不新建 3D 力学组件",
+      "widget": "geometry3d",
+      "params": [
+        "vertices"
+      ],
+      "skill_text": "既有三维组件直接复用；本条目为继承能力，不计新学点数。",
+      "example": {
+        "prompt": "用现有三维组件示意斜面上物体的受力空间方向。",
+        "widget_json": {
+          "type": "geometry3d",
+          "title": "三维受力示意（继承）"
+        }
+      },
+      "test": "回归测试：tutor/test_board_geometry3d.py 通过"
+    }
+  ]
+}

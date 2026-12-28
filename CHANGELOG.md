@@ -2,6 +2,121 @@
 
 本项目的正式版本记录。版本号与 Git tag / GitHub Release 一一对应。
 
+## v0.1.0-r9 — 2026-12-28 · 2.6.0 (build 26)
+
+> Tag: `v0.1.0-r9` · 定位：always-on / standby 静默陪教系统（本地优先、纯离线）。
+
+### Added
+
+- **Always-on / standby silent companion.** The application keeps a silent standby
+  state: it listens and watches the workbook locally, observes the page and prepares
+  ideas ahead of time, and answers the moment the pupil addresses it by wake word or
+  hotkey. In standby, no data leaves the machine: the idle path runs only a local
+  energy gate, VAD and wake-word check.
+- **Dual-line state machine UI.** A combined foreground interaction line and silent
+  background line, **10 nodes in total** (within the 10-node ceiling): standby,
+  listening, recognising, solving, whiteboard, done; watching silently, idea prepared;
+  paused, error. Each node has one local vector SVG icon (no bitmap, no pixel-generated
+  art). Transitions are driven by real engine events (`stage`, `state`, `hotkey`,
+  `prethink_hit`, `study_progress`).
+- **Real per-edge latency.** Every transition edge shows real ms computed from engine
+  event timestamps: latest reading plus a mean (5-minute window with ≥3 samples;
+  falls back to the last five readings when the window is too thin). A transition
+  highlights for about 1.5 s, then settles into an afterglow. Readings persist to
+  `stateflow_stats.json`.
+- **Configurable hotkey.** Eight selectable keys (left/right Ctrl, Shift, Option,
+  Command); default left Ctrl. Hold to listen, release to sleep. Real key events were
+  verified through CGEvent taps. Two listen modes: standby wake-word mode and hotkey
+  mode (on release, standby VAD/ASR and the energy gate sleep completely).
+- **Early snapshot ASR.** A first transcription begins after a 350 ms pause once at
+  least 700 ms of speech has been heard; a completed intent shortens the endpoint
+  hangover (1400 → 600 ms). If the pupil speaks again, the early result is dropped
+  and the utterance is re-transcribed from scratch — no word is lost.
+- **23 new offline interactive widgets**, 32 kinds in total:
+  - Mathematics (8): unit circle, sequence board, distribution histogram, scatter
+    regression, vector board, complex plane, feasible region, Venn diagram.
+  - Physics & Chemistry (9): mechanics slope, projectile, optics ray, wave, collision,
+    atom structure, equilibrium, electrochemistry, titration curve.
+  - Chinese & English (6): poetry timeline, classical word, literary tags, tense
+    switch, word root, role-play dialogue.
+  Each widget is a genuine Canvas 2D / DOM interaction, zero CDN, offline, with an
+  offline test and a proof screenshot.
+- **Interaction-knowledge ledger.** `knowledge/interaction_skills/`: mathematics 112
+  (106 new_learned), physics 57 (55), chemistry 56 (54), Chinese 36 (34), English 36
+  (35); **284 newly learned** entries in total.
+- **One-screen whiteboard layout.** When an answer is long, the board steps down
+  through compact → tight typography and, on wide screens, a two-column body with the
+  question block spanning both columns; short answers keep the normal size. Limited
+  scrolling remains only when even the tightest level cannot fit.
+- **Standby pre-thought extended to interaction.** When a background pre-thought hit
+  matches the question, the subject's prepared interaction plan (preferred widget,
+  alternatives and parameter hints) is injected together with the cached ideas, so a
+  pupil's "I don't get this part" can be answered with an interactive widget at once.
+
+### Changed
+
+- **Lighter vision upload.** Model vision input capped at **1440 px** long side, JPEG
+  quality **82** (previous baseline 1800 px / q88). Measured against that baseline:
+  bytes **−48 %**, vision tokens **−36 %** (3442 → 2192), SSIM **0.984**, ink recall
+  **0.995**. The local display crop keeps the full-resolution frame.
+
+### Performance
+
+- Measured on the four-core Intel i7 Mac (macOS 15.7.9): ASR warm median about
+  **1.2 s** (range 0.56–2.7 s); VAD endpoint wait about **1.38 s**; engine routing /
+  pre-think lookup **< 1 ms** (median 0.3 ms); ASR cold start a one-off about **14 s**.
+- The early snapshot moves "speech end → ASR start" from 1.4 s to 0.35 s, saving about
+  **1.0 s** per utterance in expectation.
+- The retained local first-response baseline remains **324.9 ms median** on the local
+  chain (energy gate 60.2 ms + capture request 264.6 ms + stage update 0.1 ms). The
+  cloud model's first token is additional: typically about 1–2 s with DeepSeek, up to
+  roughly 2.5–6.4 s on a low-cost flash tier.
+
+### Tests
+
+- `tutor/test_early_stop.py` — early-stop snapshot endpointing.
+- `tutor/test_one_screen_layout.py` — one-screen layout levels (normal → compact → tight → two columns).
+- `tutor/test_interaction_skills.py` — ledger injection, subject routing, fallback widget and pre-thought interaction plan.
+- `tutor/test_hotkey_real.py`, `tutor/test_hotkey_background.py` — real CGEvent hotkey
+  events and background hotkey mode.
+- `tutor/test_stateflow_dual.py` — **156 PASS**; dual-line state machine flow.
+- `tutor/test_stageflow_visual.py` — **65 PASS**; stage-flow visuals and vector icons.
+- `tutor/test_stateflow_wiring.py` — **14 PASS**; engine-event wiring to the flow UI.
+- `tutor/test_widgets_math_ext.py`, `tutor/test_widgets_physchem_ext.py`,
+  `tutor/test_widgets_lang_ext.py` — new widget suites.
+- `tutor/test_asr_queue.py` — ASR queue and re-transcription order.
+
+### Fixed
+
+- Hotkey and standby wiring verified end-to-end with real CGEvent events; the background
+  observer stops cleanly on pause or close, with no zombie thread or duplicate scan.
+
+### Documentation
+
+- README (English and Chinese) rewritten for r9: always-on standby positioning, dual-line
+  state machine, early-stop ASR, configurable hotkeys, 32 offline widgets, ledger
+  scale, compression figures, measurement boundary, acknowledgements with licences and
+  links, and the Fudan University High School author note.
+- Bilingual r9 release notes: `docs/release_notes/v0.1.0-r9.md`.
+- r9 launch kit: `docs/launch/r9_launch_kit.md`; GitHub About and topics:
+  `docs/launch/github_about.md`.
+
+### Upgrade notes
+
+- Reopen AITutorAir after updating so the new board and hotkey arguments take effect;
+  existing `.env.local`, keys and session history remain untouched.
+- Optional: merge new tuning keys from `tutor/board_config.example.json` into
+  `tutor/board_config.json`.
+- **Rollback switches:** set `vision_model_max_side` back to `1800` and
+  `vision_model_jpeg_quality` back to `88` to restore the previous upload baseline;
+  set `asr_early_stop_enabled = false` to return to the previous endpointing behaviour.
+
+### Known limitations
+
+- Sideways-lying (landscape) pages remain a known weak spot in orientation detection:
+  a page lying on its side may be judged 0°. Carried over to r9; improvements are on
+  the roadmap.
+
 ## v0.1.0-r8 — 2026-12-27
 
 ### Performance and local responsiveness

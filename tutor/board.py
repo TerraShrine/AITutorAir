@@ -38,7 +38,9 @@ import httpx
 import numpy as np
 
 import app as legacy
+import background_observer as background_study
 import edu_skills
+import interaction_skills
 import kb
 import qtypes
 import socratic
@@ -83,6 +85,20 @@ REQUESTS_LOG_PATH = APPDIR / "requests.log"
 CROPS_DIR = APPDIR / "crops"
 MEMORY_PATH = Path(os.environ.get("SKYDIVE_MEMORY_PATH") or (APPDIR / "memory.json"))
 MEMORY_MD_PATH = MEMORY_PATH.with_suffix(".md")
+BACKGROUND_STUDY_PATH = APPDIR / "background_study.json"
+
+# 全局热键只能监听修饰键（macOS keycode 左/右严格区分）
+HOTKEY_SPECS: dict[str, dict[str, Any]] = {
+    "left_ctrl": {"label": "左 Ctrl", "keycode": 59, "mask": "kCGEventFlagMaskControl"},
+    "right_ctrl": {"label": "右 Ctrl", "keycode": 62, "mask": "kCGEventFlagMaskControl"},
+    "left_shift": {"label": "左 Shift", "keycode": 56, "mask": "kCGEventFlagMaskShift"},
+    "right_shift": {"label": "右 Shift", "keycode": 60, "mask": "kCGEventFlagMaskShift"},
+    "left_option": {"label": "左 Option", "keycode": 58, "mask": "kCGEventFlagMaskAlternate"},
+    "right_option": {"label": "右 Option", "keycode": 61, "mask": "kCGEventFlagMaskAlternate"},
+    "left_command": {"label": "左 Command", "keycode": 55, "mask": "kCGEventFlagMaskCommand"},
+    "right_command": {"label": "右 Command", "keycode": 54, "mask": "kCGEventFlagMaskCommand"},
+}
+WAKE_LISTEN_MODES = ("standby", "hotkey")
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "model": "deepseek-flash",
@@ -97,7 +113,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "camera_preview_fps": 2,      # 预览 2 fps（原 4 fps）
     "camera_preview_width": 800,  # 预览宽 800（原 1024）
     "camera_preview_quality": 0.72,
-    "vision_model_max_side": 1800,  # 上传模型长边 1800（原 2200），右侧显示仍用原 4K 裁剪
+    "vision_model_max_side": 1440,  # r9 压缩实验：1440/q82 为主用档（字节 −48%、token −36%、墨迹召回 0.995 vs 0.997）；回退设 1800 即旧档
+    "vision_model_jpeg_quality": 82,  # 弱网可降 1280/q72（img token −50%）；保底回退 1800/q88
     "vision_model_max_bytes": 1_800_000,
     "audio_gate_rms": 55,
     "audio_gate_peak": 220,
@@ -106,6 +123,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "audio_gate_preroll_ms": 300,    # 唤醒预卷 300 ms，防丢首字
     "asr_partial_enabled": False,    # 默认关闭 partial ASR，避免与 final 抢 asr_lock
     "asr_partial_interval_s": 1.8,
+    # r9 低延迟（吸收 Freefall / OpenSkydive / StarDive 做法）：
+    # 说完出现 ~350ms 停顿就先转写已说内容；随后彻底没再开口 → speech_end 直接复用结果（跳过 final ASR 等待）；
+    # 转写文本像完整意图 → 把端点 hangover 从 1400ms 收到 endpoint_intent_hangover_ms 提前收尾；又开口则丢弃重转。
+    "asr_early_stop_enabled": True,
+    "asr_early_pause_ms": 350,
+    "asr_early_min_ms": 700,
+    "endpoint_intent_hangover_ms": 600,
     "camera_device_id": "",      # 空=自动（外置/朝下优先，不选内建自拍）；否则用 uniqueID 指定摄像头
     "camera_device_name": "",
     # 麦克风路由：默认跟随当前摄像头的自带麦克风（如 UGREEN FineCam 音频），没有/打不开则自动回退系统默认/内建麦克风
@@ -140,6 +164,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "edu_skills_enabled": True,
     "edu_skill_max_chars": 900,
     "wake_mode": True,
+    # 唤醒监听模式：standby=长时间待命，随时说「加特林」；hotkey=按住热键才监听，松开即休眠（不跑 VAD/ASR）
+    "wake_listen_mode": "standby",
+    "wake_hotkey": "left_ctrl",
     "wake_words": ["加特林", "加特林机枪"],
     "end_words": ["结束"],
     "voice_reply": False,  # 第三轮：按用户要求彻底关闭语音输出（麦克风输入/ASR 保留）
@@ -165,6 +192,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "silent_upload_timeout_s": 20,
     # 会话/回溯：每个「加特林」开始一个 session，下一个「加特林」前结束；安静几秒后自动把整段会话再问一遍 DeepSeek 做通
     "session_enabled": True,
+    # 后台陪学观察：无语音指令时也持续看卷，记录题目/停留时间/草稿/思路并预备多条方法
+    "background_tutor_enabled": True,
+    "background_observe_min_interval_s": 8.0,
+    "background_observe_heartbeat_s": 60.0,
+    "background_analysis_max_tokens": 1000,
+    "background_context_ttl_s": 300.0,
     "session_synthesis_delay_s": 6.0,
     "session_synthesis_max_tokens": 2200,
     "voice_reply_on_synthesis": False,
@@ -174,6 +207,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
 WIDGET_TYPES: tuple[str, ...] = (
     "geometry", "function_slider", "function_graph", "number_line", "flowchart",
     "geometry3d", "circuit", "chemistry_lab", "periodic_table",
+    "unit_circle", "sequence_board", "dist_histogram", "scatter_regression", "vector_board", "complex_plane", "feasible_region", "venn_diagram",
+    "mechanics_slope", "projectile", "optics_ray", "wave", "collision", "atom_structure", "equilibrium", "electrochem", "titration_curve",
+    "poetry_timeline", "classical_word", "literary_tags", "tense_switch", "word_root", "roleplay_dialog",
 )
 
 BOARD_SYSTEM = """你是一位严谨、速度优先的高中全科辅导老师，正在通过摄像头看学生的纸质试卷/作业。你会收到两张图：图1是摄像头原始画面，图2是自动摆正放大的纸面区域（可能没有）。只依据图片中真实可见的内容作答，绝不能编造看不到的题干、选项或数据。
@@ -197,7 +233,7 @@ BOARD_SYSTEM = """你是一位严谨、速度优先的高中全科辅导老师�
 - 先暴露直觉：如果学生最容易在这里想错/误判，用一句话点出这个直觉陷阱，再让思路或互动图来检验它。
 - 让图会说话：能动手拖的优先做互动图；图里每个点/线/滑块都要有存在理由，拖动时读数/图形实时变化，而不是摆一张静态图。
 - 颜色只用来区分概念（同一个概念同一种颜色），不堆装饰；最后用一句“改变哪个条件会怎样”引导学生自己做变式检验。
-- 适合时给出多媒体/互动图（白板内置 9 种本地组件）：数学立体几何/正方体/棱柱/棱锥/二面角/线面角→geometry3d（可拖拽旋转、滚轮缩放）；物理电路/电表/滑动变阻器/伏安法/测电动势内阻/小灯泡→circuit（拖滑片、点开关，读数与亮度实时变）；化学实验/试剂/滴定/制气/放热/沉淀→chemistry_lab（烧杯/试管/锥形瓶/滴定管/胶头滴管/酒精灯，颜色/沉淀/气泡/放热动画）；元素周期表/周期律→periodic_table（可点元素看详情）；平面几何/受力/向量→geometry（可带 aux 辅助线、连辅助线、中点）；任意函数图像/曲线/描点/渐近线/学生要求“画图、画函数图”→function_graph；含参数函数/最值/零点/图像变换→function_slider；不等式解集/区间→number_line；思路步骤/分类讨论/知识结构→flowchart（步骤图）。图要服务于思路，不要为了炫技硬加。
+- 适合时给出多媒体/互动图（白板内置 32 种本地组件；下列为通用 9 种，另 23 种按学科列在下方互动技能块与台账里）：数学立体几何/正方体/棱柱/棱锥/二面角/线面角→geometry3d（可拖拽旋转、滚轮缩放）；物理电路/电表/滑动变阻器/伏安法/测电动势内阻/小灯泡→circuit（拖滑片、点开关，读数与亮度实时变）；化学实验/试剂/滴定/制气/放热/沉淀→chemistry_lab（烧杯/试管/锥形瓶/滴定管/胶头滴管/酒精灯，颜色/沉淀/气泡/放热动画）；元素周期表/周期律→periodic_table（可点元素看详情）；平面几何/受力/向量→geometry（可带 aux 辅助线、连辅助线、中点）；任意函数图像/曲线/描点/渐近线/学生要求“画图、画函数图”→function_graph；含参数函数/最值/零点/图像变换→function_slider；不等式解集/区间→number_line；思路步骤/分类讨论/知识结构→flowchart（步骤图）。图要服务于思路，不要为了炫技硬加。
 - 【必须能画图】你完全可以在白板上直接画函数图像：白板自带本地 function_graph 组件，会真实画出曲线并支持平移、缩放、拖动曲线上的点。学生只要说“画图/画函数图/画个图像/把图像画出来/作图/曲线长什么样”，你就必须输出 function_graph，绝不能回答“我无法画图/无法直接生成图片”，也不能让学生“自己在草稿纸上画”。学生没给解析式时，从图片题目里读出函数式；只给文字描述时，按描述写出表达式（如 y=1+2^(x-1)、y=x^2-2x-3、y=sin(x)、y=ln(x)）。
 
 【互动图 JSON 规范（```widget 代码块内只能放一个合法 JSON，不能有注释或多余文字）】
@@ -755,6 +791,45 @@ class BoardEngine:
         self._partial_busy = False
         self._partial_last_at = 0.0
         self._partial_last_text = ""
+        # r9 early-stop ASR（提前转写 + 自适应端点）状态
+        self._early_lock = threading.Lock()
+        self._early_busy = False
+        self._early_taken = False
+        self._early_text = ""
+        self._early_gen = -1
+        self._early_at = 0.0
+        self._early_loud_after_ms = 0
+        self._early_count = 0
+        self._early_snap_ms = 0
+        self._await_early_route = False
+        self._utt_buf = bytearray()
+        self._utt_ms = 0
+        self._quiet_run_ms = 0
+        self._base_hangover_ms = int(cfg.get("vad_hangover_ms", 1400) or 1400)
+
+        # 热键唤醒：全局监听修饰键；未按住热键时音频回调直接返回，主循环也跳过能量门/VAD/ASR
+        self._hotkey_mode_evt = threading.Event()
+        self._hotkey_down = threading.Event()
+        self._hotkey_lock = threading.RLock()
+        self._hotkey_monitor_thread: threading.Thread | None = None
+        self._hotkey_stop_evt: threading.Event | None = None
+        self._hotkey_cb: Any = None
+        self._hotkey_monitor_key = ""
+        self._hotkey_last_error = ""
+        self._hotkey_poll_only = False
+        if self._hotkey_gate_enabled():
+            self._hotkey_mode_evt.set()
+
+        # 后台陪学观察：本地跟踪题目/停留/草稿/预测状态，并把预备思路注入下次提问
+        self.study_tracker: background_study.StudyTracker | None = None
+        if bool(cfg.get("background_tutor_enabled", True)):
+            try:
+                self.study_tracker = background_study.StudyTracker(
+                    BACKGROUND_STUDY_PATH,
+                    ttl_s=float(cfg.get("background_context_ttl_s", 300.0)),
+                )
+            except Exception as exc:
+                log(f"后台陪学观察初始化失败（忽略）：{exc}")
 
         self._ask_gen = 0
         self._last_visual: dict[str, str] = {}   # 会话 -> 上次发给模型的题图指纹（同图追问不再重复发图）
@@ -1222,11 +1297,16 @@ class BoardEngine:
                 time.sleep(0.1)
         if audio:
             self._spawn(self._audio_loop, "audio-loop")
+            try:
+                self._sync_hotkey_settings()
+            except Exception as exc:
+                log(f"启动热键监听失败（忽略）：{exc}")
         if camera and self.enable_idle:
             self._spawn(self._idle_loop, "idle-watch")
         if camera and bool(self.cfg.get("silent_upload_enabled", False)):
             self._spawn(self._silent_loop, "silent-context")
-        self.set_state("paused" if self.paused else "idle", "待机中 · 纸面变化时自动看卷")
+        self.set_state("paused" if self.paused else "idle",
+                       "已暂停" if self.paused else self._idle_wait_detail())
 
     def _spawn(self, fn: Callable[..., Any], name: str) -> None:
         t = threading.Thread(target=fn, name=name, daemon=True)
@@ -1235,6 +1315,10 @@ class BoardEngine:
 
     def shutdown(self) -> None:
         self.stop_evt.set()
+        try:
+            self._stop_hotkey_monitor()
+        except Exception:
+            pass
         self._cancel_session_timer()
         sid = getattr(self, "_current_session_id", None)
         if sid and self.store:
@@ -1562,12 +1646,14 @@ class BoardEngine:
             crop_b64 = None
         return full_b64, crop_b64, img_info
 
-    def _fit_model_b64(self, b64: str, max_side: int | None = None, quality: int = 88) -> str:
+    def _fit_model_b64(self, b64: str, max_side: int | None = None, quality: int | None = None) -> str:
         """给模型上传前自适应缩小到合理长边/字节（本地区域裁剪仍用原始 4K 高分辨率）。"""
         if not b64:
             return b64
         try:
-            max_side = int(max_side or self.cfg.get("vision_model_max_side", 1800))
+            max_side = int(max_side or self.cfg.get("vision_model_max_side", 1440))
+            if quality is None:
+                quality = int(self.cfg.get("vision_model_jpeg_quality", 82))
             raw = base64.b64decode(b64)
             arr = np.frombuffer(raw, np.uint8)
             im = cv2.imdecode(arr, cv2.IMREAD_COLOR)
@@ -1657,6 +1743,9 @@ class BoardEngine:
         first_delay = float(self.cfg.get("idle_motion_first_delay_s", 0.8))
         final_gap = float(self.cfg.get("idle_final_min_gap_s", 1.5))
         static_hb = float(self.cfg.get("idle_static_heartbeat_s", 0))
+        # 后台陪学开启后，即使画面静止也按心跳持续观察（默认每 60 秒上传一次；运动时按 min_interval）
+        if self.study_tracker is not None:
+            static_hb = max(static_hb, float(self.cfg.get("background_observe_heartbeat_s", 60.0)))
         if moved:
             if not self._idle_motion_active:
                 self._idle_motion_active = True
@@ -1697,6 +1786,11 @@ class BoardEngine:
                 continue
             if not self._page_likely_present(fr):
                 self._idle_motion_active = False
+                if self.study_tracker is not None:
+                    try:
+                        self.study_tracker.mark_page_absent(now)
+                    except Exception:
+                        pass
                 if self.page_summary != "未看到试卷":
                     self.page_summary = "未看到试卷"
                     self._idle_anchor = fr.small.copy()
@@ -1722,10 +1816,126 @@ class BoardEngine:
             finally:
                 self.idle_busy = False
 
+    # ---- background study observer --------------------------------------
+    def _study_status_text(self) -> str:
+        tr = getattr(self, "study_tracker", None)
+        if tr is None:
+            return ""
+        try:
+            return tr.status_text()
+        except Exception:
+            return ""
+
+    def _study_detail_text(self) -> str:
+        tr = getattr(self, "study_tracker", None)
+        if tr is None:
+            return ""
+        try:
+            return tr.detail_text()
+        except Exception:
+            return ""
+
+    def _study_prethink_block(self, question: str) -> str:
+        tr = getattr(self, "study_tracker", None)
+        if tr is None:
+            return ""
+        try:
+            return tr.prompt_block(
+                question,
+                max_chars=int(self.cfg.get("background_prethink_max_chars", 1400)),
+            )
+        except Exception:
+            return ""
+
+    def _study_analysis_scan(self, fr: Frame, reason: str = "scan_motion") -> None:
+        if not self.api_key or self.study_tracker is None:
+            return
+        full_b64, crop_b64, _img_info = self._frame_images(fr)
+        prompt = (
+            "你是 AITutorAir 的后台陪学观察器。请观察摄像头里的纸质试卷/书桌画面，"
+            "持续记录学生正在做的题目、停留状态、草稿和下一步可用的解题思路。只返回一个合法 JSON 对象，"
+            "不要 Markdown 代码围栏，不要额外解释。格式：\n"
+            "{\"page_visible\":true,\"page_title\":\"...\",\"focus_question\":\"18\","
+            "\"progress_note\":\"...\",\"questions\":[{\"id\":\"18\","
+            "\"status\":\"observing|thinking|writing|stuck|no_idea|solved|unknown\","
+            "\"scratch\":\"草稿内容简述；没有写无\",\"thought\":\"推测学生当前思路\","
+            "\"stuck\":\"可能卡点；没思路写似乎没有思路\",\"quick_hint\":\"若马上提问的第一句苏格拉底式提示，<=60字，不直接给最终答案\","
+            "\"angles\":[\"方法一的关键步骤\",\"方法二的关键步骤\"],\"confidence\":0.7}]}\n"
+            "要求：\n"
+            "1. 把画面里所有可辨认的题目都收进 questions（通常 1–6 道）；题号照抄（如 18 / 第18题 / 三、2）。\n"
+            "2. focus_question 是孩子当前最可能正在看/写的那一道（依据笔尖位置、草稿、页面中心或最靠上的未完成题）。\n"
+            "3. scratch 描述这道题附近可见的草稿/演算/圈画痕迹；没有草稿写“无”。不要凭空编造。\n"
+            "4. thought 推测孩子当前思路（基于草稿与题目）；stuck 判断可能卡在哪一步，若看起来完全没动笔写“似乎没有思路”。\n"
+            "5. 每道题给 2–4 条 angles，每条<=50字，是不同解题思路/方法的关键步骤，供稍后快速调用；"
+            "quick_hint 只要第一小步提示，不要写最终答案。\n"
+            "6. 如果没看到试卷/题目：page_visible=false，questions=[]，不要编题。\n"
+            "7. 只写观察到的题目与教学准备，不评价学生人格。"
+        )
+        content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+        if full_b64:
+            content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + full_b64}})
+        if crop_b64:
+            content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + crop_b64}})
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": "你负责持续、安静地观察纸质试卷并提前准备教学思路；只输出 JSON。"},
+                         {"role": "user", "content": content}],
+            "max_tokens": int(self.cfg.get("background_analysis_max_tokens", 1000)),
+            "temperature": 0.1,
+            "stream": False,
+            "thinking": {"type": "disabled"},
+        }
+        t0 = time.time()
+        last_err = ""
+        for _ in range(2):
+            try:
+                r = self._http().post(self.api_url, headers={"Authorization": "Bearer " + self.api_key},
+                                      json=payload, timeout=httpx.Timeout(45.0, connect=8.0))
+                if r.status_code == 200:
+                    data = r.json()
+                    raw_text = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+                    parsed = background_study.parse_analysis(raw_text)
+                    if parsed.get("parse_error"):
+                        last_err = f"返回不是合法 JSON：{raw_text[:120]!r}"
+                    else:
+                        parsed["observed_at"] = time.time()
+                        self.study_tracker.observe(parsed, time.time())
+                        title = str(parsed.get("page_title") or "").strip()
+                        focus = str(parsed.get("focus_question") or "").strip()
+                        summary = ("已看卷：" + (title or (f"第{focus}题" if focus else "已识别题目")))
+                        self.page_summary = summary
+                        self._idle_anchor = fr.small.copy()
+                        self._save_idle_state(fr.small)
+                        base_cd = float(self.cfg.get("background_observe_min_interval_s",
+                                                       self.cfg.get("idle_min_interval_s", 30)))
+                        self._idle_cooldown_s = max(2.0, base_cd)
+                        self._next_idle_due = time.time() + self._idle_cooldown_s
+                        self._record_usage("study_observe", data.get("usage") or {}, time.time() - t0)
+                        self._emit("page_summary", text=title or summary)
+                        self._emit("study_progress", status=self._study_status_text(),
+                                   detail=self._study_detail_text())
+                        log(f"study observe ok [{reason}] ({time.time()-t0:.1f}s): {summary} · "
+                            f"{self._study_status_text()}")
+                        return
+                last_err = f"HTTP {r.status_code}: {r.text[:180]}"
+            except Exception as exc:
+                last_err = str(exc)[:180]
+            payload.pop("thinking", None)
+            payload["max_tokens"] = max(int(payload.get("max_tokens", 800)), 1400)
+        self._idle_anchor = fr.small.copy()
+        self._next_idle_due = time.time() + 60
+        log(f"study observe 未成功（稍后重试）: {last_err}")
+
     def _idle_scan(self, fr: Frame, reason: str = "scan_motion") -> None:
         if not self.api_key:
             self._emit("error", message="未找到 DeepSeek API Key")
             self._next_idle_due = time.time() + 60
+            return
+        if self.study_tracker is not None:
+            try:
+                self._study_analysis_scan(fr, reason)
+            except Exception as exc:
+                log(f"后台陪学观察失败（忽略）：{exc}")
             return
         full_b64, crop_b64, _img_info = self._frame_images(fr)
         content: list[dict[str, Any]] = [
@@ -1870,6 +2080,24 @@ class BoardEngine:
             self.api_key = api_key.strip()
             self._save_api_key(self.api_key)
         self._persist_settings()
+        # 热键/唤醒监听模式立即生效（无需重启）
+        try:
+            self._sync_hotkey_settings()
+        except Exception as exc:
+            log(f"同步热键设置失败（忽略）：{exc}")
+        # 后台陪学开关：允许在配置对话框里即时开关
+        try:
+            if bool(self.cfg.get("background_tutor_enabled", True)):
+                if self.study_tracker is None:
+                    self.study_tracker = background_study.StudyTracker(
+                        BACKGROUND_STUDY_PATH,
+                        ttl_s=float(self.cfg.get("background_context_ttl_s", 300.0)),
+                    )
+                self.study_tracker.ttl_s = float(self.cfg.get("background_context_ttl_s", 300.0))
+            else:
+                self.study_tracker = None
+        except Exception:
+            pass
 
     def _persist_settings(self) -> None:
         try:
@@ -1877,6 +2105,9 @@ class BoardEngine:
             if BOARD_CONFIG_PATH.exists():
                 cur = json.loads(BOARD_CONFIG_PATH.read_text(encoding="utf-8"))
             for k in ("model", "api_base_url", "provider", "language", "wake_mode", "always_on_top",
+                      "wake_listen_mode", "wake_hotkey", "background_tutor_enabled",
+                      "background_observe_min_interval_s", "background_observe_heartbeat_s",
+                      "background_analysis_max_tokens", "background_context_ttl_s",
                       "voice_reply", "tts_engine", "silent_upload_enabled", "silent_upload_interval_s",
                       "camera_device_id", "camera_device_name"):
                 if k in self.cfg:
@@ -2019,6 +2250,190 @@ class BoardEngine:
         cands = self.resolve_mic_candidates(devices, default_input)
         return cands[0] if cands else (None, "系统默认输入", "系统默认")
 
+    # ---- hotkey-gated wake listening -------------------------------------
+    def _wake_listen_mode(self) -> str:
+        mode = str(self.cfg.get("wake_listen_mode", "standby") or "standby").strip().lower()
+        return mode if mode in WAKE_LISTEN_MODES else "standby"
+
+    def _hotkey_spec(self) -> dict[str, Any]:
+        key = str(self.cfg.get("wake_hotkey", "left_ctrl") or "left_ctrl").strip()
+        return HOTKEY_SPECS.get(key) or HOTKEY_SPECS["left_ctrl"]
+
+    def _hotkey_label(self) -> str:
+        return str(self._hotkey_spec().get("label") or "左 Ctrl")
+
+    def _hotkey_gate_enabled(self) -> bool:
+        return bool(self.cfg.get("wake_mode", True)) and self._wake_listen_mode() == "hotkey"
+
+    def _idle_wait_detail(self, active: bool | None = None) -> str:
+        active = bool(self.session_active) if active is None else bool(active)
+        if not bool(self.cfg.get("wake_mode", True)):
+            return "待机中 · 纸面变化时自动看卷"
+        if self._hotkey_gate_enabled():
+            label = self._hotkey_label()
+            if active:
+                if self._hotkey_down.is_set():
+                    return f"已唤醒 · 按住 {label} 正在听，或说「结束」收尾"
+                return f"已唤醒 · 按住 {label} 继续说，或说「结束」收尾"
+            if self._hotkey_down.is_set():
+                return f"已按住 {label} · 说「加特林」唤醒"
+            return f"热键待命 · 按住 {label} 后说「加特林」"
+        if active:
+            return "已唤醒 · 直接说问题，停顿约 1.5 秒自动解答"
+        return "待命中 · 说「加特林」唤醒"
+
+    def _sync_hotkey_settings(self) -> None:
+        """在模式/热键/唤醒开关变化时同步音频门控与全局热键监听。"""
+        want = self._hotkey_gate_enabled()
+        if want:
+            self._hotkey_mode_evt.set()
+            key = str(self.cfg.get("wake_hotkey", "left_ctrl") or "left_ctrl").strip()
+            alive = bool(self._hotkey_monitor_thread and self._hotkey_monitor_thread.is_alive())
+            if (not alive) or self._hotkey_monitor_key != key:
+                if self._hotkey_monitor_key and self._hotkey_monitor_key != key:
+                    self._stop_hotkey_monitor()
+                self._hotkey_monitor_key = key
+                self._start_hotkey_monitor()
+        else:
+            self._hotkey_mode_evt.clear()
+            self._hotkey_down.clear()
+            self._stop_hotkey_monitor()
+
+    def _stop_hotkey_monitor(self) -> None:
+        ev = getattr(self, "_hotkey_stop_evt", None)
+        th = getattr(self, "_hotkey_monitor_thread", None)
+        if ev is not None:
+            ev.set()
+        if th is not None and th.is_alive() and th is not threading.current_thread():
+            try:
+                th.join(timeout=1.2)
+            except Exception:
+                pass
+        self._hotkey_monitor_thread = None
+        self._hotkey_stop_evt = None
+        self._hotkey_monitor_key = ""
+        self._hotkey_poll_only = False
+
+    def _start_hotkey_monitor(self) -> None:
+        self._stop_hotkey_monitor()
+        if not self._hotkey_gate_enabled():
+            return
+        key = str(self.cfg.get("wake_hotkey", "left_ctrl") or "left_ctrl").strip()
+        if key not in HOTKEY_SPECS:
+            key = "left_ctrl"
+        self._hotkey_monitor_key = key
+        stop_evt = threading.Event()
+        self._hotkey_stop_evt = stop_evt
+        self._hotkey_down.clear()
+        self._hotkey_last_error = ""
+        th = threading.Thread(target=self._hotkey_monitor_run, args=(key, stop_evt),
+                              daemon=True, name="hotkey-monitor")
+        self._hotkey_monitor_thread = th
+        th.start()
+        log(f"热键唤醒已启动：按住 {self._hotkey_label()} 才监听（松开休眠，不跑 VAD/ASR）")
+
+    def _hotkey_monitor_run(self, key: str, stop_evt: threading.Event) -> None:
+        spec = HOTKEY_SPECS.get(key) or HOTKEY_SPECS["left_ctrl"]
+        keycode = int(spec["keycode"])
+        if sys.platform != "darwin":
+            self._hotkey_last_error = "全局热键目前仅支持 macOS"
+            log(self._hotkey_last_error)
+            return
+        try:
+            import Quartz  # type: ignore
+        except Exception as exc:
+            self._hotkey_last_error = f"缺少 Quartz，无法监听全局热键：{exc}"
+            log(self._hotkey_last_error)
+            return
+
+        mask = getattr(Quartz, str(spec["mask"]), 0)
+
+        def _callback(proxy, etype, event, refcon):
+            try:
+                if etype == Quartz.kCGEventFlagsChanged:
+                    ev_key = int(Quartz.CGEventGetIntegerValueField(event, Quartz.kCGKeyboardEventKeycode))
+                    if ev_key == keycode:
+                        # 以事件自带 flags 为准（真实按键与 Quartz 投递的 flagsChanged 事件都带正确 flags）；
+                        # 不要再用 CGEventSourceKeyState 覆盖：它在事件投递瞬间可能尚未更新，也会让合成事件测不了
+                        down = bool(int(Quartz.CGEventGetFlags(event) or 0) & int(mask))
+                        self._on_hotkey_state_changed(down, source="event-tap")
+            except Exception:
+                pass
+            return event
+
+        self._hotkey_cb = _callback
+        tap = None
+        try:
+            tap = Quartz.CGEventTapCreate(
+                Quartz.kCGSessionEventTap,
+                Quartz.kCGHeadInsertEventTap,
+                Quartz.kCGEventTapOptionListenOnly,
+                Quartz.CGEventMaskBit(Quartz.kCGEventFlagsChanged),
+                _callback,
+                None,
+            )
+        except Exception as exc:
+            self._hotkey_last_error = f"创建热键监听失败：{exc}"
+            log(self._hotkey_last_error)
+            tap = None
+        if tap is not None:
+            try:
+                src = Quartz.CFMachPortCreateRunLoopSource(Quartz.kCFAllocatorDefault, tap, 0)
+                loop = Quartz.CFRunLoopGetCurrent()
+                Quartz.CFRunLoopAddSource(loop, src, Quartz.kCFRunLoopDefaultMode)
+                Quartz.CGEventTapEnable(tap, True)
+                log(f"全局热键事件监听已就绪：{self._hotkey_label()}（仅 listen-only）")
+                while not stop_evt.is_set() and not self.stop_evt.is_set():
+                    Quartz.CFRunLoopRunInMode(Quartz.kCFRunLoopDefaultMode, 0.12, False)
+                try:
+                    Quartz.CGEventTapEnable(tap, False)
+                    Quartz.CFRunLoopRemoveSource(loop, src, Quartz.kCFRunLoopDefaultMode)
+                except Exception:
+                    pass
+                return
+            except Exception as exc:
+                self._hotkey_last_error = f"热键监听运行异常：{exc}"
+                log(self._hotkey_last_error)
+        else:
+            self._hotkey_last_error = "全局热键监听不可用（请在系统设置→隐私与安全性→输入监控/辅助功能中允许 AITutorAir）"
+            log(self._hotkey_last_error)
+
+        # 兜底：事件监听不可用时，用 12Hz 的按键状态轮询（CPU 开销极低，未按热键时仍不进入音频链路）
+        self._hotkey_poll_only = True
+        log("热键监听回退为低频按键状态轮询（80ms）")
+        while not stop_evt.is_set() and not self.stop_evt.is_set():
+            try:
+                down = bool(Quartz.CGEventSourceKeyState(Quartz.kCGEventSourceStateHIDSystemState, keycode))
+            except Exception:
+                down = False
+            self._on_hotkey_state_changed(down, source="poll")
+            stop_evt.wait(0.08)
+
+    def _on_hotkey_state_changed(self, down: bool, source: str = "") -> None:
+        if not self._hotkey_gate_enabled():
+            return
+        down = bool(down)
+        was = self._hotkey_down.is_set()
+        if down == was:
+            return
+        if down:
+            self._hotkey_down.set()
+            self._emit("hotkey_state", down=True, source=source)
+            log(f"热键按下：{self._hotkey_label()}（{source}）→ 开始监听")
+        else:
+            self._hotkey_down.clear()
+            self._emit("hotkey_state", down=False, source=source)
+            log(f"热键松开：{self._hotkey_label()}（{source}）→ 音频休眠，跳过能量门/VAD/ASR")
+            # 若还在“正在听”，松开热键即回到待命；仍在识别/解题中的结果不取消
+            if not self.paused and self.state == "listening":
+                self.set_state("idle", self._idle_wait_detail())
+                return
+        if not self.paused and self.state == "idle":
+            try:
+                self.set_state("idle", self._idle_wait_detail())
+            except Exception:
+                pass
+
     def _audio_loop(self) -> None:
         try:
             import sounddevice as sd
@@ -2040,6 +2455,9 @@ class BoardEngine:
 
         def _cb(indata, frames, t, status):
             if self.stop_evt.is_set():
+                return
+            # 热键模式下未按住热键：音频回调直接返回，连 bytes 转换都不做，不进入能量门/VAD/ASR
+            if self._hotkey_mode_evt.is_set() and not self._hotkey_down.is_set():
                 return
             try:
                 raw = bytes(indata)
@@ -2064,6 +2482,7 @@ class BoardEngine:
         gate_active = False
         preroll: deque[bytes] = deque(maxlen=gate_preroll_n)
         gate_stat = {"blocks": 0, "skipped": 0, "fed": 0, "activations": 0}
+        hotkey_sleeping = False
 
         first_open = True
         while not self.stop_evt.is_set():
@@ -2111,6 +2530,22 @@ class BoardEngine:
                         pcm = self.audio_q.get(timeout=0.2)
                     except queue.Empty:
                         pcm = None
+                    # 热键模式：没按住热键时整个音频链路休眠（不跑能量门、不喂 VAD、不做 ASR）
+                    if self._hotkey_mode_evt.is_set() and not self._hotkey_down.is_set():
+                        self._flush_audio()
+                        if not hotkey_sleeping:
+                            hotkey_sleeping = True
+                            gate_active = False
+                            loud_ms = 0
+                            quiet_ms = 0
+                            preroll.clear()
+                            try:
+                                if self.vad is not None:
+                                    self.vad.reset()
+                            except Exception:
+                                pass
+                        continue
+                    hotkey_sleeping = False
                     if pcm is not None:
                         if self.paused or self.tts_active:
                             self._flush_audio()
@@ -2149,6 +2584,20 @@ class BoardEngine:
                                     gate_stat["activations"] += 1
                                     feed_list = list(preroll)
                                     preroll.clear()
+                                    # r9：本次语音的能量门激活 — 重置提前转写状态并把预卷计入本句音频缓冲
+                                    self._quiet_run_ms = 0
+                                    self._utt_buf = bytearray()
+                                    for _pf in feed_list:
+                                        self._utt_buf.extend(_pf)
+                                    self._utt_ms = len(feed_list) * 30
+                                    with self._early_lock:
+                                        self._early_taken = False
+                                        self._early_text = ""
+                                        self._early_loud_after_ms = 0
+                                        self._early_count = 0
+                                        self._early_snap_ms = 0
+                                        self._await_early_route = False
+                                    self._set_hangover(self._base_hangover_ms)
                                     events = []
                                     for fp in feed_list:
                                         try:
@@ -2159,19 +2608,11 @@ class BoardEngine:
                                     if events:
                                         for ev in events:
                                             if ev.kind == "speech_start":
-                                                self._utterance_gen += 1
-                                                self._speech_t0 = time.time()
-                                                self._partial_last_text = ""
-                                                if self.session_active or not bool(self.cfg.get("wake_mode", True)):
-                                                    self._begin_listening_reply()
+                                                self._on_speech_start()
                                             elif ev.kind == "speech_partial":
                                                 self._maybe_partial_asr(ev.pcm, self._utterance_gen)
                                             elif ev.kind == "speech_end":
-                                                gen = self._utterance_gen
-                                                if self.session_active or not bool(self.cfg.get("wake_mode", True)):
-                                                    self.set_state("recognizing", "正在识别语音…")
-                                                    self._stage("convert", "把声音转成文字")
-                                                self._enqueue_final_asr(ev.pcm, gen, self._speech_t0)
+                                                self._on_speech_end(ev.pcm, self._utterance_gen, self._speech_t0)
                                     continue
                             else:
                                 loud_ms = 0
@@ -2181,20 +2622,37 @@ class BoardEngine:
                         else:
                             if _is_loud:
                                 quiet_ms = 0
+                                self._quiet_run_ms = 0
                             else:
                                 quiet_ms += 30
+                                self._quiet_run_ms += 30
+                            # r9：累积本句音频（供提前转写快照）；已拍过快照后又开口则记账（≥90ms 即视为「又说了话」，丢弃快照重转）
+                            try:
+                                self._utt_buf.extend(pcm)
+                                self._utt_ms += 30
+                                if self._early_taken and _is_loud and len(self._utt_buf) > 0:
+                                    self._early_loud_after_ms += 30
+                                    if self._early_loud_after_ms == 30:
+                                        self._set_hangover(self._base_hangover_ms)
+                            except Exception:
+                                pass
                             try:
                                 events = self.vad.feed(pcm)
                                 gate_stat["fed"] += 1
                             except Exception as exc:
                                 log(f"vad.feed 异常: {exc}")
                             events = events or []
+                            self._maybe_start_early_asr(_is_loud)
                             if quiet_ms >= gate_hang_ms and not any(ev.kind in ("speech_start", "speech_partial") for ev in events):
                                 # 持续静音：退出活跃态并 reset VAD（释放内部状态、避免每帧继续推理）
                                 gate_active = False
                                 loud_ms = 0
                                 quiet_ms = 0
                                 preroll.clear()
+                                self._utt_buf = bytearray()
+                                self._utt_ms = 0
+                                self._quiet_run_ms = 0
+                                self._set_hangover(self._base_hangover_ms)
                                 try:
                                     self.vad.reset()
                                 except Exception:
@@ -2203,20 +2661,11 @@ class BoardEngine:
                                 log(f"能量门统计：{gate_stat}（静音跳过 {gate_stat['skipped']}/{gate_stat['blocks']} 块）")
                         for ev in events:
                             if ev.kind == "speech_start":
-                                self._utterance_gen += 1
-                                self._speech_t0 = time.time()
-                                self._partial_last_text = ""
-                                # 待命区间（未唤醒）不闪状态、不显示旁听到的话
-                                if self.session_active or not bool(self.cfg.get("wake_mode", True)):
-                                    self._begin_listening_reply()
+                                self._on_speech_start()
                             elif ev.kind == "speech_partial":
                                 self._maybe_partial_asr(ev.pcm, self._utterance_gen)
                             elif ev.kind == "speech_end":
-                                gen = self._utterance_gen
-                                if self.session_active or not bool(self.cfg.get("wake_mode", True)):
-                                    self.set_state("recognizing", "正在识别语音…")
-                                    self._stage("convert", "把声音转成文字")
-                                self._enqueue_final_asr(ev.pcm, gen, self._speech_t0)
+                                self._on_speech_end(ev.pcm, self._utterance_gen, self._speech_t0)
                     # 输入无声诊断：若连续 N 秒一个非零采样都没有，日志明确提示（而不是让“加特林”静默失效）
                     now = time.time()
                     warn_s = float(self.cfg.get("mic_silence_warn_s", 10.0))
@@ -2314,6 +2763,157 @@ class BoardEngine:
 
         self.partial_exec.submit(_run)
 
+    # ---- r9 early-stop ASR（提前转写 + 自适应端点；吸收 Freefall / OpenSkydive / StarDive 做法）----
+    _INTENT_RE = re.compile(
+        r"(第?\s*[0-9一二三四五六七八九十]+\s*(题|小题|问)|这题|这道|那题|哪一?步|哪[里儿]?|怎么|怎样|为什么|为啥|"
+        r"思路|提示|讲讲|讲一下|讲一讲|分析|帮我|看看|求|解一下|等于|多少|是什么|什么意思|不懂|看不懂|不会|不明白|"
+        r"步骤|下一步|答案|检查|对不对)"
+    )
+
+    def _intent_complete(self, text: str) -> bool:
+        """粗判「这句话已经像完整请求」：问号/语气词结尾，或含题号/请求词。纯本地规则（fail-safe 只影响 hangover 长短）。"""
+        t = (text or "").strip()
+        if len(t) < 4:
+            return False
+        if t[-1] in "?？":
+            return True
+        if t[-1] in "吗呢吧啊呀嘛":
+            return True
+        return bool(self._INTENT_RE.search(t))
+
+    def _set_hangover(self, ms: int) -> None:
+        """运行时调整 VAD hangover（SileroVAD 每帧读 cfg.hangover_ms，可直接改）。"""
+        try:
+            v = self.vad
+            if v is not None and abs(int(getattr(v.cfg, "hangover_ms", 0)) - int(ms)) >= 50:
+                v.cfg.hangover_ms = int(ms)
+                log(f"自适应端点：hangover={int(ms)}ms")
+        except Exception:
+            pass
+
+    def _maybe_start_early_asr(self, is_loud: bool) -> None:
+        """停顿约 asr_early_pause_ms 就先转写已说内容（不阻塞音频回调）。
+
+        - 每次能量门激活最多 2 次快照；上一次快照后须又说了 ≥270ms 才允许第二次；
+        - 转写文本像完整意图 → 把 hangover 从 1400ms 降到 endpoint_intent_hangover_ms（默认 600ms）提前收端点；
+        - 若之后彻底没再开口（early_loud_after_ms < 90）→ speech_end 直接复用结果（跳过 final ASR 等待）；
+          又开口则丢弃快照，等 speech_end 走原来的 final ASR 重转。
+        """
+        if not bool(self.cfg.get("asr_early_stop_enabled", True)):
+            return
+        if self.paused or self.tts_active:
+            return
+        if self.asr is None and not self.asr_ready:
+            return
+        pause_ms = int(self.cfg.get("asr_early_pause_ms", 350))
+        min_ms = int(self.cfg.get("asr_early_min_ms", 700))
+        if is_loud or self._quiet_run_ms < pause_ms or self._utt_ms < min_ms:
+            return
+        if self._early_busy or self._early_count >= 2:
+            return
+        if self._early_taken and self._early_loud_after_ms < 270:
+            return
+        if self._early_count > 0 and (self._utt_ms - self._early_snap_ms) < 400:
+            return
+        pcm = bytes(self._utt_buf)
+        if len(pcm) < 16000:  # 至少 0.5s（16k*2B）
+            return
+        with self._early_lock:
+            self._early_taken = True
+            self._early_busy = True
+            self._early_count += 1
+            self._early_snap_ms = self._utt_ms
+            self._early_loud_after_ms = 0
+            gen = self._utterance_gen
+            self._early_gen = gen
+        t0 = time.time()
+
+        def _run() -> None:
+            text = ""
+            try:
+                self._load_asr()
+                with self.asr_lock:
+                    text = self.asr._transcribe_sync(pcm, 16000).strip()
+            except Exception as exc:
+                log(f"提前转写失败（忽略，等 final 重转）：{exc}")
+            dt = time.time() - t0
+            route_text = ""
+            with self._early_lock:
+                self._early_text = text
+                self._early_at = time.time()
+                self._early_busy = False
+                if (self._await_early_route and self._early_gen == gen
+                        and self._early_loud_after_ms < 90 and text):
+                    self._await_early_route = False
+                    route_text = text
+                    self._early_text = ""
+                    self._early_taken = False
+            if text:
+                log(f"提前转写 {dt:.2f}s -> {text!r}（未再开口则直接采用）")
+                if self._intent_complete(text):
+                    self._set_hangover(int(self.cfg.get("endpoint_intent_hangover_ms", 600)))
+            if route_text:
+                self._route_utterance(route_text)
+
+        try:
+            self.partial_exec.submit(_run)
+        except Exception:
+            with self._early_lock:
+                self._early_busy = False
+
+    def _on_speech_start(self) -> None:
+        """VAD speech_start：递增代数、重置提前转写状态、恢复基础 hangover。"""
+        self._utterance_gen += 1
+        self._speech_t0 = time.time()
+        self._partial_last_text = ""
+        with self._early_lock:
+            self._early_text = ""
+            self._early_taken = False
+            self._early_loud_after_ms = 0
+            self._await_early_route = False
+            self._early_count = 0
+            self._early_snap_ms = 0
+        self._set_hangover(self._base_hangover_ms)
+        # 待命区间（未唤醒）不闪状态、不显示旁听到的话
+        if self.session_active or not bool(self.cfg.get("wake_mode", True)):
+            self._begin_listening_reply()
+
+    def _on_speech_end(self, pcm: bytes, gen: int, speech_t0: float) -> None:
+        """VAD speech_end：优先复用提前转写结果（没再开口），否则照旧走 final ASR。"""
+        info = self.session_active or not bool(self.cfg.get("wake_mode", True))
+        early_text = ""
+        awaiting = False
+        with self._early_lock:
+            if self._early_taken and self._early_gen == gen and self._early_loud_after_ms < 90:
+                if not self._early_busy and self._early_text:
+                    early_text = self._early_text
+                    self._early_text = ""
+                    self._early_taken = False
+                    self._await_early_route = False
+                elif self._early_busy:
+                    self._await_early_route = True
+                    awaiting = True
+        self._set_hangover(self._base_hangover_ms)
+        if early_text:
+            log(f"复用提前转写结果（未再开口，跳过 final ASR）：{early_text!r}")
+            if info:
+                self.set_state("recognizing", "正在识别语音…")
+                self._stage("convert", "语音转文字完成（提前转写）")
+            try:
+                self.asr_exec.submit(self._route_utterance, early_text)
+            except Exception:
+                self._route_utterance(early_text)
+            return
+        if awaiting:
+            if info:
+                self.set_state("recognizing", "正在识别语音…")
+                self._stage("convert", "把声音转成文字（提前转写已起跑）")
+            return
+        if info:
+            self.set_state("recognizing", "正在识别语音…")
+            self._stage("convert", "把声音转成文字")
+        self._enqueue_final_asr(pcm, gen, speech_t0)
+
     def _final_asr_job(self, pcm: bytes, gen: int, speech_t0: float, enq_at: float | None = None) -> None:
         t0 = time.time()
         wait_s = max(0.0, t0 - (enq_at or t0))
@@ -2326,7 +2926,7 @@ class BoardEngine:
             if gen == self._utterance_gen:
                 self._emit("error", message=f"语音识别失败：{exc}")
                 if self.state in ("listening", "recognizing"):
-                    self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+                    self.set_state("idle", self._idle_wait_detail())
             return
         log(f"ASR 队列等待 {wait_s:.2f}s + 识别 {time.time()-t0:.2f}s -> {text!r}")
         if self.stop_evt.is_set() or self.paused:
@@ -2584,8 +3184,7 @@ class BoardEngine:
         if not text:
             self._emit("transcript", text="", final=True)
             if self.state in ("listening", "recognizing"):
-                self.set_state("idle", "待命中 · 说「加特林」唤醒" if not self.session_active
-                               else "已唤醒 · 直接说问题，停顿约 1.5 秒自动解答")
+                self.set_state("idle", self._idle_wait_detail())
             return
         wake_mode = bool(self.cfg.get("wake_mode", True))
         if wake_mode:
@@ -2629,7 +3228,7 @@ class BoardEngine:
                 log(f"待命中（未唤醒），忽略：{text!r}")
                 self._emit("transcript", text="", final=True)
                 if self.state in ("listening", "recognizing"):
-                    self.set_state("idle", "待命中 · 说「加特林」唤醒")
+                    self.set_state("idle", self._idle_wait_detail())
                 return
             # 2) 提问区间内：一旦听到“结束”立即收尾；它后面的话一律不再响应，直到下一次“加特林”
             #    （若一句里是“问题+结束”，只处理“结束”之前的内容，再把整段会话打通）
@@ -2693,7 +3292,7 @@ class BoardEngine:
                                    seconds=0, usage={}, kind="session_synthesis", session_id=sid)
                     else:
                         self._submit_session_synthesis(sid, display=True, reason="end")
-                self.set_state("idle", "待命中 · 说「加特林」唤醒")
+                self.set_state("idle", self._idle_wait_detail())
                 return
             if legacy.is_filler(text):
                 self._emit("transcript", text="", final=True)
@@ -2749,7 +3348,7 @@ class BoardEngine:
         if legacy.is_filler(text):
             self._emit("transcript", text="", final=True)
             if self.state in ("listening", "recognizing"):
-                self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+                self.set_state("idle", self._idle_wait_detail())
             return
         is_mem_cmd = self._parse_memory_command(text) is not None
         if not is_mem_cmd and not looks_like_request(text):
@@ -2757,7 +3356,7 @@ class BoardEngine:
             log(f"忽略（背景声/半句话/系统反馈，不解题）：{text!r}")
             self._emit("transcript", text="", final=True)
             if self.state in ("listening", "recognizing"):
-                self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+                self.set_state("idle", self._idle_wait_detail())
             return
         self._emit("transcript", text=text, final=True)
         self.ask_async(text)
@@ -2782,7 +3381,7 @@ class BoardEngine:
                 rec = self.store.get(sid)
                 if rec and rec.get("base_question") and not (rec.get("final_answer") and rec.get("synthesis_revision") == rec.get("revision")):
                     self._schedule_session_synthesis(sid)
-            self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+            self.set_state("idle", self._idle_wait_detail())
 
     def set_wake_mode(self, on: bool) -> None:
         """界面「唤醒词」勾选框：开=说「加特林」才提问；关=回到旧版直接按提问过滤。"""
@@ -2804,10 +3403,14 @@ class BoardEngine:
         except Exception:
             pass
         self._flush_audio()
+        try:
+            self._sync_hotkey_settings()
+        except Exception as exc:
+            log(f"同步热键设置失败（忽略）：{exc}")
         self._emit("transcript", text="", final=True)
         log(f"唤醒词开关：{'开（句中有「加特林」才进入提问）' if on else '关（直接开口按提问过滤）'}")
         if not self.paused:
-            self.set_state("idle", "待命中 · 说「加特林」唤醒" if on else "待机中 · 纸面变化时自动看卷")
+            self.set_state("idle", self._idle_wait_detail() if on else "待机中 · 纸面变化时自动看卷")
 
     # ---- 语音讲解（TTS）：白板先出，再让 DeepSeek 把解答改写成 60~110 字老师口吻的提示，用内置扬声器念出来
     def _spoken_script(self, question: str, answer: str) -> tuple[str, dict[str, Any], float]:
@@ -3188,9 +3791,39 @@ class BoardEngine:
         meta: dict[str, Any] = {"qtype": "", "visual": "", "kb_hits": 0, "edu_skill": ""}
         if synthesis:
             meta["synthesis"] = True
+        # 后台陪学预思考：命中了同一张卷面上已观察的题目时，把停留时间/草稿/卡点/预备方法注入本次提示
+        study_block = self._study_prethink_block(question)
+        if study_block:
+            system_prompt += "\n\n" + study_block
+            hit = self.study_tracker.match(question) if self.study_tracker is not None else None
+            if hit:
+                meta["study_prethink"] = str(hit.get("id") or "1")
+                # r9 H13：后台预思考延伸到互动——命中预思考时把该题的互动方案一并注入
+                _pt_int = ""
+                try:
+                    _pt_int = interaction_skills.prethink_block(question)
+                    if _pt_int:
+                        system_prompt += "\n\n" + _pt_int
+                        meta["prethink_interaction"] = str(interaction_skills.subject_of(question) or "")
+                except Exception as exc:
+                    log(f"预思考互动方案注入失败（忽略，不影响解题）：{exc}")
+                self._emit("prethink_hit", qid=str(hit.get("id") or ""),
+                           angles=len(hit.get("angles") or []), dwell=float(hit.get("dwell_s") or 0.0),
+                           interaction=bool(_pt_int))
+                log(f"后台预思考命中：第{hit.get('id')}题 · 已备{len(hit.get('angles') or [])}条思路 · "
+                    f"停留{float(hit.get('dwell_s') or 0):.0f}s · 状态={hit.get('behavior')}")
         if soc_on:
             system_prompt += soc_block
             meta.update(soc_meta)
+        # 3) r9 互动技能（H11/H12）：按学科注入「本题最相关的本地互动组件 + 参数速查 + 台账技能一句话」
+        try:
+            _isk = interaction_skills.prompt_block(
+                question, subject=(str(soc_meta.get("socratic") or "") or None) if soc_on else None)
+            if _isk:
+                system_prompt += "\n\n" + _isk
+                meta["interaction_skill"] = str(interaction_skills.subject_of(question) or (soc_meta.get("socratic") if soc_on else "") or "")
+        except Exception as exc:
+            log(f"互动技能提示注入失败（忽略，不影响解题）：{exc}")
         # 1) 本地题型技能库：Socratic 模式下不再用旧的“题型必讲点/强制 widget”块，避免与
         #    “一次只给一层≤60字提示、绝不泄漏中间结论”冲突。图形需求由 Socratic 契约按学生要求放行。
         if bool(self.cfg.get("qtypes_enabled", True)) and not soc_on:
@@ -3279,9 +3912,21 @@ class BoardEngine:
         self._ask_gen += 1
         ag = self._ask_gen
         self._write_request_log({"event": "ask", "id": rid, "question": question})
-        self._emit("question", text=question)
-        self._stage("process", "把题目上传 DeepSeek 解读")
-        self.set_state("solving", "正在看卷并解题…")
+        study_hit = None
+        try:
+            if self.study_tracker is not None:
+                study_hit = self.study_tracker.match(question)
+        except Exception:
+            study_hit = None
+        if study_hit:
+            n = len(study_hit.get("angles") or [])
+            self._emit("question", text=question)
+            self._stage("process", f"命中后台预思考（第{study_hit.get('id')}题，已备{n}条思路），核对最新题面")
+            self.set_state("solving", f"后台已备第{study_hit.get('id')}题思路，正在核对最新题面…")
+        else:
+            self._emit("question", text=question)
+            self._stage("process", "把题目上传 DeepSeek 解读")
+            self.set_state("solving", "正在看卷并解题…")
         self.solver.submit(self._solve_worker, question, ag)
 
     def ask_sync(self, question: str) -> tuple[bool, str, dict[str, Any]]:
@@ -3637,7 +4282,7 @@ class BoardEngine:
                 self._stage("downlink", "本地长期记忆已更新")
                 self._emit("answer_done", text=mem_text, question=question, seconds=elapsed, usage={})
                 if ag == self._ask_gen and self.state == "solving":
-                    self.set_state("idle", "待机中 · 纸面变化时自动看卷")
+                    self.set_state("idle", self._idle_wait_detail())
                 return
             # 普通提问：统计是否属于反复提出的要求（同类 3 次自动沉淀）
             self._note_question_pattern(question)
@@ -3883,8 +4528,7 @@ class BoardEngine:
                        region_crop=region_data_url, region_note=region_note,
                        region_angle=round(region_angle_total, 2))
             if ag == self._ask_gen and self.state == "solving":
-                self.set_state("idle", "待命中 · 说「加特林」唤醒" if self.cfg.get("wake_mode", True)
-                               else "待机中 · 纸面变化时自动看卷")
+                self.set_state("idle", self._idle_wait_detail())
             # 白板先出；随后用老师口吻语音点拨（不逐句念白板）
             if self._voice_reply_enabled() and answer.strip():
                 self.solver.submit(self._voice_reply_job, question, voice_src if req_meta_now.get("socratic") else answer)
@@ -4031,6 +4675,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
         mic_ready = Signal()
         stage = Signal(str, str)
         silent = Signal(str, float)
+        study = Signal(dict)
+        hotkey = Signal(bool, str)
+        prethink = Signal(dict)
 
     def rounded_pixmap(pm: QPixmap, w: int, h: int, radius: int) -> QPixmap:
         src = pm.scaled(w, h, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
@@ -4198,6 +4845,37 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self.cmb_lang.setCurrentIndex(li if li >= 0 else 0)
             form.addRow("界面语言", self.cmb_lang)
 
+            # 唤醒监听模式：默认长时间待命；可选按住热键才监听（松开后音频链路完全休眠，省 CPU）
+            self.cmb_listen_mode = QComboBox()
+            self.cmb_listen_mode.addItem("长时间待命（默认：随时说「加特林」唤醒）", "standby")
+            self.cmb_listen_mode.addItem("按住热键才监听（松开即休眠，省 CPU）", "hotkey")
+            mode0 = str(cfg.get("wake_listen_mode") or "standby")
+            mi = self.cmb_listen_mode.findData(mode0)
+            self.cmb_listen_mode.setCurrentIndex(mi if mi >= 0 else 0)
+            form.addRow("语音唤醒模式", self.cmb_listen_mode)
+
+            self.cmb_hotkey = QComboBox()
+            for _key, _spec in HOTKEY_SPECS.items():
+                self.cmb_hotkey.addItem(str(_spec.get("label") or _key), _key)
+            hk0 = str(cfg.get("wake_hotkey") or "left_ctrl")
+            hi = self.cmb_hotkey.findData(hk0)
+            self.cmb_hotkey.setCurrentIndex(hi if hi >= 0 else 0)
+            form.addRow("唤醒热键", self.cmb_hotkey)
+            self.lbl_hotkey_hint = QLabel(
+                "热键模式：按住左 Ctrl 说「加特林」才开始，说「结束」收尾；松开热键后不跑待命监听/VAD/ASR。"
+                "默认左 Ctrl，可改成 Shift / Option / Command 等。")
+            self.lbl_hotkey_hint.setWordWrap(True)
+            form.addRow("", self.lbl_hotkey_hint)
+            self.cmb_listen_mode.currentIndexChanged.connect(self._on_listen_mode_changed)
+            self.cmb_hotkey.currentIndexChanged.connect(self._on_listen_mode_changed)
+            self._on_listen_mode_changed()
+
+            self.chk_background = QCheckBox("后台陪学观察（无语音时也持续看卷，记录题目/草稿/停留并预备多条思路）")
+            self.chk_background.setChecked(bool(cfg.get("background_tutor_enabled", True)))
+            self.chk_background.setToolTip(
+                "开启后后台会按画面变化与每分钟心跳观察卷面，提前准备解题思路；孩子开口时自动注入并加速响应。")
+            form.addRow("", self.chk_background)
+
             self.chk_silent = QCheckBox("后台静默上行（定时把卷面截图作上下文准备，不主动回答）")
             self.chk_silent.setChecked(bool(cfg.get("silent_upload_enabled", False)))
             form.addRow("", self.chk_silent)
@@ -4221,12 +4899,27 @@ def run_gui(cfg: dict[str, Any]) -> int:
             if url and not self.edit_base.text().strip():
                 self.edit_base.setText(url)
 
+        def _on_listen_mode_changed(self, *_args: Any) -> None:
+            hot = str(self.cmb_listen_mode.currentData() or "standby") == "hotkey"
+            self.cmb_hotkey.setEnabled(hot)
+            label = str(self.cmb_hotkey.currentText() or "左 Ctrl")
+            if hot:
+                self.lbl_hotkey_hint.setText(
+                    f"热键模式：按住 {label} 说「加特林」才开始，说「结束」收尾；松开 {label} 后不跑待命监听/VAD/ASR。"
+                    "默认左 Ctrl，可改成其他修饰键。")
+            else:
+                self.lbl_hotkey_hint.setText(
+                    f"长时间待命（默认）：不用按热键，随时说「加特林」唤醒。热键可预设为 {label}，切到热键模式后生效。")
+
         def collect(self) -> tuple[dict[str, Any], str]:
             updates: dict[str, Any] = {
                 "provider": str(self.cmb_provider.currentData() or "deepseek"),
                 "api_base_url": self.edit_base.text().strip(),
                 "model": self.edit_model.text().strip(),
                 "language": str(self.cmb_lang.currentData() or "zh"),
+                "wake_listen_mode": str(self.cmb_listen_mode.currentData() or "standby"),
+                "wake_hotkey": str(self.cmb_hotkey.currentData() or "left_ctrl"),
+                "background_tutor_enabled": self.chk_background.isChecked(),
                 "silent_upload_enabled": self.chk_silent.isChecked(),
                 "silent_upload_interval_s": int(self.spin_interval.value()),
             }
@@ -4286,6 +4979,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 "mic_ready": lambda: self.bridge.mic_ready.emit(),
                 "stage": lambda stage, detail="": self.bridge.stage.emit(stage, detail),
                 "silent": lambda status="", at=0.0: self.bridge.silent.emit(status, at),
+                "study_progress": lambda **kw: self.bridge.study.emit(kw),
+                "hotkey_state": lambda down=False, source="": self.bridge.hotkey.emit(bool(down), str(source)),
+                "prethink_hit": lambda **kw: self.bridge.prethink.emit(kw),
             })
             # 复用上次空闲看卷的纸面摘要：同一张试卷重启后不重复调用 API
             if self.engine.page_summary:
@@ -4663,6 +5359,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
             b.asr_ready.connect(lambda *_: self._refresh_header())
             b.stage.connect(self._on_stage)
             b.silent.connect(self._on_silent)
+            b.study.connect(self._on_study)
+            b.hotkey.connect(self._on_hotkey)
+            b.prethink.connect(self._on_prethink)
             self.btn_history.clicked.connect(self._open_history)
             self.btn_pause.clicked.connect(self._toggle_pause)
             self.cam_combo.currentIndexChanged.connect(self._on_camera_changed)
@@ -4733,6 +5432,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
 
         def _on_silent(self, status: str, at: float) -> None:
             self._refresh_silent_label(status, at)
+            self._flow_sub(silent_status=str(status or "off"))
 
         def _refresh_camera_ui(self, force: bool = False) -> None:
             """刷新“摄像头”选择键：列出所有摄像头；默认项显示当前自动选中的实际设备。"""
@@ -4836,8 +5536,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
             paused = not self.engine.paused
             self.engine.set_paused(paused)
             self.btn_pause.setText("继续" if paused else "暂停")
-            if paused:
-                self.stage_flow.set_stage("idle")
+            self._flow_node("paused" if paused else "standby", "语音 / 后台 / 静默上行一并挂起" if paused else "")
 
         def _open_config_dialog(self) -> None:
             dlg = ConfigDialog(self, self.engine.cfg, getattr(self.engine, "api_key", ""))
@@ -4903,7 +5602,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
             if payload.get("region_angle") is not None:
                 out["region_angle"] = float(payload.get("region_angle") or 0.0)
             self._update_region(out)
-            self.stage_flow.set_stage("idle")
+            self._flow_node("standby")
             self._push_board(out)
             self._refresh_header()
 
@@ -4925,7 +5624,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self._last_crop = ""
             self._timestamp = ""
             self._set_region_placeholder("把试卷放到镜头前 · 识别后会在这里放大显示这道题的区域", "等待识别")
-            self.stage_flow.set_stage("idle")
+            self._flow_node("standby")
             self._push_board({"status": "", "text": "", "final": True, "timestamp": "", "question": ""})
             self._refresh_header()
 
@@ -4967,29 +5666,120 @@ def run_gui(cfg: dict[str, Any]) -> int:
         def _now_str(self) -> str:
             return _dt.datetime.now().strftime("%H:%M:%S")
 
-        # ---- engine events
-        def _on_stage(self, stage: str, detail: str = "") -> None:
-            """五阶段状态流：只按引擎真实事件更新（接收→转换→处理→下发→执行）。"""
-            st = str(stage or "idle")
-            self.stage_flow.set_stage(st, detail)
+        # ---- engine events（G4：真实引擎事件 → 双线状态机节点）
+        _STAGE_NODE = {"receive": "listening", "convert": "recognizing", "process": "solving",
+                       "downlink": "solving", "execute": "board", "idle": "standby"}
+
+        def _flow_node(self, node: str, detail: str = "", **sub: Any) -> None:
+            """双线状态机唯一入口：节点迁移只由真实引擎事件触发，边耗时取事件真实时间戳差值。"""
             try:
-                self.stage_flow.setToolTip("上传下达状态流（真实事件驱动）：接收（听到声音）→ 转换（语音转文字）→ "
-                                           "处理（上传 DeepSeek 解读）→ 下发（解读完成下传）→ 执行（白板绘制并给出提示）"
-                                           + (f"\n当前：{detail}" if detail else ""))
+                if node != "error" and getattr(self.stage_flow, "failed_stage", None):
+                    self.stage_flow.failed_stage = None
+                self.stage_flow.set_node(node, detail, **sub)
+            except Exception as exc:
+                log(f"stageflow set_node 失败: {exc}")
+
+        def _flow_sub(self, **sub: Any) -> None:
+            try:
+                self.stage_flow.set_sub(**sub)
             except Exception:
                 pass
+
+        def _flow_hotkey_sub(self) -> dict[str, Any]:
+            hm = str(self.engine.cfg.get("wake_listen_mode", "standby") or "standby").strip().lower()
+            wake_on = bool(self.engine.cfg.get("wake_mode", True))
+            hk = getattr(self.engine, "_hotkey_down", None)
+            down = False
+            try:
+                down = bool(hk.is_set()) if hk is not None else False
+            except Exception:
+                down = False
+            return {"hotkey_mode": "hotkey" if (hm == "hotkey" and wake_on) else "standby",
+                    "session_active": bool(getattr(self.engine, "session_active", False)),
+                    "hotkey_down": down}
+
+        def _on_stage(self, stage: str, detail: str = "") -> None:
+            """五阶段引擎事件 → 双线节点（接收→收音 / 转换→转写 / 处理·下发→解答 / 执行→白板 / idle→待命）。"""
+            st = str(stage or "idle")
+            node = self._STAGE_NODE.get(st, "standby")
+            sub: dict[str, Any] = self._flow_hotkey_sub()
+            if st == "convert":
+                sub["partial"] = False
+            elif st == "process":
+                sub["streaming"] = "fast"
+            elif st == "downlink":
+                sub["streaming"] = "done"
+            if node != "solving":
+                sub["prethink_hit"] = False
+            self._flow_node(node, detail, **sub)
             if st == "execute":
-                # 执行完成后停留几秒展示“执行”完成态，再回到静止（不是假动画：空闲由真实计时收尾）
+                # 白板已渲染：停留几秒展示“白板”完成态，由真实计时收尾（完成→待命）
                 self._stage_reset.start(5000)
             elif st != "idle":
                 self._stage_reset.stop()
 
         def _stage_idle_timeout(self) -> None:
-            if self.stage_flow.failed_stage:
-                self.stage_flow.set_stage("idle")
+            node = self.stage_flow.node
+            if node == "board":
+                self._flow_node("idle_done", "本题完成")
+                self._stage_reset.start(4000)
+            elif node in ("idle_done", "error"):
+                self._flow_node("standby", **self._flow_hotkey_sub())
+
+        def _on_hotkey(self, down: bool, source: str = "") -> None:
+            """热键真实按下/松开事件（CGEventTap / 轮询）→ 待命 ↔ 收音。"""
+            sub = self._flow_hotkey_sub()
+            node = self.stage_flow.node
+            if down and node in ("standby", "idle_done", "prethink_ready", "bg_watch", "board"):
+                self._flow_node("listening", f"热键按住监听（{source or 'hotkey'}）", **sub)
+            elif (not down) and node == "listening" and self._state in ("idle", "listening"):
+                self._flow_node("standby", "热键松开 → 回到待命", **sub)
+            else:
+                self._flow_sub(**sub)
+
+        def _on_prethink(self, info: dict) -> None:
+            """后台预思考命中（同一张卷面已观察的题目）：解答节点打「预」角标，子态记录题号/思路数。"""
+            try:
+                qid = str(info.get("qid") or "")
+                n = int(info.get("angles") or 0)
+            except Exception:
+                qid, n = "", 0
+            self._flow_sub(prethink_hit=True, prethink_id=qid, prethink_angles=n)
+            if self.stage_flow.node == "solving":
+                self._flow_node("solving", f"命中预思考：第{qid}题 · 已备{n}条思路",
+                                prethink_hit=True, prethink_id=qid, prethink_angles=n)
+
+        def _on_study(self, info: dict) -> None:
+            """后台静默观察进度（真实 observe 结果）→ 后台线：静默准备 bg_watch / 已备思路 prethink_ready。"""
+            status = str(info.get("status") or "")
+            detail = str(info.get("detail") or "")
+            n_ready, qid = 0, ""
+            try:
+                tr = getattr(self.engine, "study_tracker", None)
+                if tr is not None:
+                    now = time.time()
+                    with tr._lock:
+                        qs = tr.state.get("questions") or {}
+                        for rec in qs.values():
+                            if not isinstance(rec, dict):
+                                continue
+                            last = float(rec.get("last_seen") or rec.get("first_seen") or 0.0)
+                            if rec.get("visible", True) and (now - last) <= tr.ttl_s and (rec.get("angles") or []):
+                                n_ready += 1
+                        qid = str(tr.state.get("focus_id") or "")
+            except Exception:
+                n_ready, qid = 0, ""
+            pv = "卷面暂离" not in status
+            node = self.stage_flow.node
+            if node in ("listening", "recognizing", "solving", "board", "paused", "error"):
+                self._flow_sub(prethink_count=n_ready, page_visible=pv)
                 return
-            if self._state in ("idle", "paused") and self.stage_flow.current == "execute":
-                self.stage_flow.set_stage("idle")
+            if n_ready > 0:
+                self._flow_node("prethink_ready", status or f"已备 {n_ready} 题思路",
+                                prethink_count=n_ready, prethink_id=qid, page_visible=pv, scan_reason=status)
+            else:
+                self._flow_node("bg_watch", status or detail, scan_reason=status or detail,
+                                prethink_count=0, page_visible=pv)
 
         def _on_state(self, state: str, detail: str) -> None:
             self._state = state
@@ -4997,18 +5787,25 @@ def run_gui(cfg: dict[str, Any]) -> int:
             colors = {"idle": "#34c759", "listening": "#ff9f0a", "recognizing": "#ff9f0a",
                       "solving": "#0071e3", "paused": "#8e8e93"}
             self.dot.setStyleSheet(f"color:{colors.get(state, '#34c759')}; font-size:12px;")
-            # 状态兜底：阶段事件偶发丢失时，用真实 state 把状态流带到正确阶段（不凭空前进）
-            cur = self.stage_flow.current
-            if state == "listening" and cur in ("idle", "execute"):
-                self.stage_flow.set_stage("receive")
-            elif state == "recognizing" and cur in ("idle", "execute", "receive"):
-                self.stage_flow.set_stage("convert")
-            elif state == "solving" and cur in ("idle", "execute", "receive", "convert"):
-                self.stage_flow.set_stage("process")
-            elif (state in ("idle", "paused") and cur in ("receive", "convert", "process", "downlink")
-                  and not self.stage_flow.failed_stage):
-                # 等 answer_done 推完“执行”后由定时器收尾；只有没进入执行态才直接归静止；失败红态保留数秒
-                self.stage_flow.set_stage("idle")
+            sub = self._flow_hotkey_sub()
+            node = self.stage_flow.node
+            # 状态兜底：阶段事件偶发丢失时，用真实 state 把状态流带到正确节点（不凭空前进）
+            front_idle = ("standby", "idle_done", "prethink_ready", "bg_watch", "board")
+            if state == "listening" and node in front_idle:
+                self._flow_node("listening", detail, partial=False, **sub)
+            elif state == "recognizing" and node in ("standby", "idle_done", "listening", "prethink_ready", "bg_watch", "board"):
+                self._flow_node("recognizing", detail, partial=False, **sub)
+            elif state == "solving" and node in ("standby", "idle_done", "listening", "recognizing", "prethink_ready", "bg_watch", "board"):
+                self._flow_node("solving", detail, streaming="fast", **sub)
+            elif state == "paused":
+                self._flow_node("paused", detail, **sub)
+            elif state == "idle":
+                if node in ("listening", "recognizing", "solving"):
+                    self._flow_node("idle_done", detail, **sub)
+                elif node not in ("error", "paused"):
+                    self._flow_sub(**sub)
+            else:
+                self._flow_sub(**sub)
             self._refresh_header()
 
         def _refresh_header(self) -> None:
@@ -5020,18 +5817,38 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 if mn:
                     self.mic_label.setToolTip(f"当前语音输入设备：{mn}（{ms or '自动'}）\n只用于听指令（不播报语音）；默认跟随所选摄像头自带麦克风。")
             ps = re.sub(r"^已看卷[：:]\s*", "", str(self._page_summary or "")).strip()
+            study_status = ""
+            try:
+                study_status = str(self.engine._study_status_text() or "")
+            except Exception:
+                study_status = ""
             if hasattr(self, "seen_label"):
-                self.seen_label.setText(("已看卷：" + ps) if ps else "")
+                self.seen_label.setText(study_status or (("已看卷：" + ps) if ps else ""))
+                try:
+                    self.seen_label.setToolTip(self.engine._study_detail_text() or "后台陪学观察：当前卷面与题目进度")
+                except Exception:
+                    pass
             st = self._state
             active = bool(getattr(self.engine, "session_active", False))
             wake_mode = bool(self.engine.cfg.get("wake_mode", True))
+            hotkey_mode = bool(wake_mode and getattr(self.engine, "_hotkey_gate_enabled", lambda: False)())
+            hk_down = bool(getattr(self.engine, "_hotkey_down").is_set()) if hasattr(getattr(self.engine, "_hotkey_down", None), "is_set") else False
+            hk_label = str(self.engine._hotkey_label() or "左 Ctrl") if hasattr(self.engine, "_hotkey_label") else "左 Ctrl"
             if st == "idle":
                 if wake_mode and not active:
-                    self.status.setText("待命中（未唤醒）")
-                    if not self.engine.asr_ready:
-                        self.detail.setText("语音识别模型加载中…")
+                    if hotkey_mode:
+                        self.status.setText(f"热键待命 · {hk_label}" + ("（已按住）" if hk_down else "（收音休眠）"))
+                        if not self.engine.asr_ready:
+                            self.detail.setText("语音识别模型加载中…")
+                        else:
+                            self.detail.setText((f"已按住 {hk_label} · 说「加特林」唤醒" if hk_down
+                                                 else f"按住 {hk_label} 后说「加特林」· 松开即休眠省 CPU"))
                     else:
-                        self.detail.setText("说「加特林」唤醒 · 给提示 / 下一步")
+                        self.status.setText("待命中（未唤醒）")
+                        if not self.engine.asr_ready:
+                            self.detail.setText("语音识别模型加载中…")
+                        else:
+                            self.detail.setText("说「加特林」唤醒 · 给提示 / 下一步")
                 elif wake_mode and active:
                     self.status.setText("已唤醒 · 等待提问")
                     rec = None
@@ -5045,7 +5862,12 @@ def run_gui(cfg: dict[str, Any]) -> int:
                         extra = f" · 本会话 {int(rec.get('revision') or 0)} 条要求"
                         if rec.get("final_answer") and rec.get("synthesis_revision") == rec.get("revision"):
                             extra += " · 已整段打通"
-                    self.detail.setText("直接说问题或补充；「加特林」或「结束」前都算同一会话" + extra)
+                    if hotkey_mode:
+                        self.detail.setText(
+                            (f"已唤醒 · 按住 {hk_label} 继续说，或说「结束」收尾" if hk_down
+                             else f"已唤醒 · 按住 {hk_label} 继续说，或说「结束」收尾") + extra)
+                    else:
+                        self.detail.setText("直接说问题或补充；「加特林」或「结束」前都算同一会话" + extra)
                 else:
                     self.status.setText("待机中")
                     if not self.engine.asr_ready:
@@ -5053,7 +5875,10 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     else:
                         self.detail.setText("把试卷放镜头前，直接开口问即可")
             elif st == "listening":
-                self.status.setText("已唤醒 · 正在听…" if wake_mode else "正在听…")
+                if wake_mode:
+                    self.status.setText("已唤醒 · 正在听…" if (not hotkey_mode or hk_down) else f"已唤醒 · 按住 {hk_label} 继续说")
+                else:
+                    self.status.setText("正在听…")
                 self.detail.setText(("你：" + self._transcript) if self._transcript else "请说你的问题（补充直接说；「加特林」或「结束」结束本会话）")
             elif st == "recognizing":
                 self.status.setText("正在识别语音…")
@@ -5223,6 +6048,16 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     "question": self._pretty_question(self._question), "text": text, "final": True,
                     "timestamp": ts, "note": note,
                 }
+                # H7 三层兜底之三：允许互动图、非 Socratic 首屏、且答案没有合法 widget → 按学科挂「示例互动」
+                try:
+                    _w_on = True if getattr(self, "chk_widgets", None) is None else self.chk_widgets.isChecked()
+                    if _w_on and "```widget" not in text and "【题干】" not in text:
+                        _fb = interaction_skills.fallback_widget(q or self._question)
+                        if _fb:
+                            text = text.rstrip() + "\n\n```widget\n" + json.dumps(_fb, ensure_ascii=False) + "\n```\n"
+                            log(f"互动兜底：模型未给 widget → 按学科挂示例互动 {_fb.get('type')}")
+                except Exception as exc:
+                    log(f"互动兜底失败（忽略，不影响正文）：{exc}")
                 text = self._filter_widgets(text)
                 payload["text"] = text
                 if self._last_crop and kind != "session_synthesis":
@@ -5241,8 +6076,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
                         payload["region_angle"] = float(info.get("region_angle") or 0.0)
                     self._update_region(payload)
                 self._push_board(payload)
-                # 白板已收到最终内容并开始绘制 → 状态流进入“执行”阶段（真实事件）
-                self.stage_flow.set_stage("execute", "绘制交互页面并给出提示")
+                # 白板已收到最终内容并开始绘制 → 状态流进入“白板”节点（真实事件）
+                self._flow_node("board", "白板已渲染交互页面并给出提示",
+                                streaming="done", prethink_hit=bool(self.stage_flow.sub.get("prethink_hit")))
                 self._stage_reset.start(5000)
             self._refresh_header()
 
@@ -5252,11 +6088,11 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self._refresh_header()
 
         def _on_error(self, message: str) -> None:
-            if self.stage_flow.current in self.stage_flow.ORDER:
+            try:
                 self.stage_flow.mark_failed(detail=message)
-                self._stage_reset.start(6000)
-            else:
-                self.stage_flow.set_stage("idle")
+            except Exception:
+                self._flow_node("error", message)
+            self._stage_reset.start(6000)
             self._push_board({
                 "question": self._pretty_question(self._question), "error": message, "final": True, "timestamp": self._timestamp,
             })
@@ -5362,6 +6198,29 @@ def run_gui(cfg: dict[str, Any]) -> int:
             mode = str(demo.get("mode") or "answered")
             stage = str(demo.get("stage") or "execute")
             detail = str(demo.get("detail") or "")
+            if mode == "flow":
+                # 仅离线自检用：按真实引擎事件顺序同步回放（全部走真实 _on_stage/_on_prethink/_on_done 处理函数；
+                # 事件间隔用真实 sleep，边耗时 = 引擎事件真实时间戳差值），回放完立即导出快照并退出进程
+                _t0 = time.monotonic()
+                _flow_steps = [
+                    ("receive", "听到声音，正在接收"),
+                    ("convert", "语音转文字完成"),
+                    ("process", "上传 DeepSeek 解读"),
+                ]
+                for _i, (_st, _dt) in enumerate(_flow_steps):
+                    win._on_stage(_st, _dt)
+                    time.sleep(0.09 if _i < 2 else 0.05)
+                win._on_prethink({"qid": "21", "angles": 3, "dwell": 8.0})
+                time.sleep(0.07)
+                win._on_stage("downlink", "解读完成，下传新内容")
+                time.sleep(0.12)
+                win._on_done({"text": "先看定义域。", "question": "第21题", "seconds": 1.2})
+                time.sleep(0.15)
+                try:
+                    _dump_ui()  # type: ignore[name-defined]
+                except Exception:
+                    pass
+                os._exit(0)
             if mode == "receive":
                 win._on_state("listening", "听到声音，正在接收")
                 win._on_stage("receive", detail or "听到声音，正在接收")
@@ -5502,6 +6361,11 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     "inline_checkbox_count": len(inline),
                     "always_on_top": bool(win.engine.cfg.get("always_on_top", False)),
                     "always_on_top_flag": bool(win.windowFlags() & Qt.WindowStaysOnTopHint),
+                    "wake_listen_mode": str(win.engine.cfg.get("wake_listen_mode", "standby")),
+                    "wake_hotkey": str(win.engine.cfg.get("wake_hotkey", "left_ctrl")),
+                    "background_tutor_enabled": bool(win.engine.cfg.get("background_tutor_enabled", True)),
+                    "hotkey_gate": bool(win.engine._hotkey_gate_enabled()),
+                    "study_status": str(win.engine._study_status_text() or ""),
                     "size": [win.width(), win.height()],
                     "header_height": header.height() if header else -1,
                     "whiteboard_height_ratio": round(win.view.height() / win_h, 3),
@@ -5513,6 +6377,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     "stage_reduced_motion": win.stage_flow.reduced_motion,
                     "stageflow_height": win.stage_flow.height(),
                     "stageflow_row_h": round(win.stage_flow._row_geometry(win.stage_flow.width(), win.stage_flow.height())[1], 2),
+                    "stageflow_node": str(getattr(win.stage_flow, "node", "")),
+                    "stageflow_state": {k: v for k, v in (win.stage_flow.export_state().items() if hasattr(win.stage_flow, "export_state") else []) if k in ("current", "nodes_count", "max_nodes", "sub", "edges", "icons", "vector_only")},
                     "stage_silent": {"enabled": win.stage_flow.silent_enabled,
                                      "status": win.stage_flow.silent_status,
                                      "interval_s": win.stage_flow.silent_interval_s,

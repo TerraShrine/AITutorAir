@@ -39,10 +39,12 @@ def check(cond: bool, msg: str) -> None:
 
 
 # ---------- 1. 白名单与 clean_answer ----------
-check(set(board.WIDGET_TYPES) == {
+_OLD9 = {
     "geometry", "function_slider", "function_graph", "number_line", "flowchart",
     "geometry3d", "circuit", "chemistry_lab", "periodic_table",
-}, "WIDGET_TYPES 含 9 种组件")
+}
+check(_OLD9.issubset(set(board.WIDGET_TYPES)) and len(board.WIDGET_TYPES) == 32,
+      f"WIDGET_TYPES 含原 9 种 + r9 新增 23 种 = 32（实际 {len(board.WIDGET_TYPES)}）")
 
 samples = {
     "geometry3d": {"type": "geometry3d", "preset": "cube", "title": "正方体"},

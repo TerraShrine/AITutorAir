@@ -67,7 +67,8 @@
   "camera_preview_width": 800,
   "camera_preview_quality": 0.72,
   "camera_quality": 0.92,
-  "vision_model_max_side": 1800,
+  "vision_model_max_side": 1440,
+  "vision_model_jpeg_quality": 82,
   "vision_model_max_bytes": 1800000,
   "audio_gate_rms": 55,
   "audio_gate_peak": 220,
@@ -75,5 +76,15 @@
   "audio_gate_wake_start_ms": 300,
   "audio_gate_preroll_ms": 300,
   "asr_partial_enabled": false,
-  "asr_partial_interval_s": 1.8
+  "asr_partial_interval_s": 1.8,
+  "asr_early_stop_enabled": true,
+  "asr_early_pause_ms": 350,
+  "asr_early_min_ms": 700,
+  "endpoint_intent_hangover_ms": 600,
+  "wake_listen_mode": "standby",
+  "wake_hotkey": "left_ctrl",
+  "background_tutor_enabled": true,
+  "background_observe_min_interval_s": 8.0,
+  "background_observe_heartbeat_s": 60.0,
+  "background_context_ttl_s": 300.0
 }
