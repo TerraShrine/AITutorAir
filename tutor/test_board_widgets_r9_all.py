@@ -2,9 +2,9 @@
 """r9 白板全量 widget 注册/挂载自检（离线 QWebEngine）。
 
 校验：
-- board.html 里 27 个 widgets/*.js 全部加载，SkydiveWidgets.order == 27 个可注册类型（4 原有扩展 + 23 新增）；
+- board.html 里 28 个 widgets/*.js 全部加载，SkydiveWidgets.order == 28 个可注册类型（4 原有扩展 + 23 r9 新增 + r10 quiz_card）；
   另有 5 个内置类型（geometry/function_slider/function_graph/number_line/flowchart）内联在 board.html；
-  合计 32 种，与 board.html 的 WIDGET_TYPES 白名单、board.py 的 WIDGET_TYPES 三方一致；
+  合计 33 种（r10 增加 quiz_card），与 board.html 的 WIDGET_TYPES 白名单、board.py 的 WIDGET_TYPES 三方一致；
 - 23 个新类型逐个通过常规 ```widget 代码块链路（extractWidgets → 白名单 → 工厂挂载）渲染成 1 个 widget，
   无 window.__widgetErrors、无控制台 JS 错误；
 - 页面内无外部 http(s) script/link / CDN（离线审计）。
@@ -34,7 +34,7 @@ NEW_WIDGETS = [
     "mechanics_slope", "projectile", "optics_ray", "wave", "collision",
     "atom_structure", "equilibrium", "electrochem", "titration_curve",
     "poetry_timeline", "classical_word", "literary_tags", "tense_switch",
-    "word_root", "roleplay_dialog",
+    "word_root", "roleplay_dialog", "quiz_card",
 ]
 EXT_OLD = ["geometry3d", "circuit", "chemistry_lab", "periodic_table"]
 
@@ -53,12 +53,12 @@ def main() -> int:
     html = (HERE / "board.html").read_text(encoding="utf-8")
     m = re.search(r"var WIDGET_TYPES = \[(.*?)\];", html, re.S)
     html_types = re.findall(r'"([a-z_0-9]+)"', m.group(1)) if m else []
-    check(len(html_types) == 32, f"board.html WIDGET_TYPES = 32（实际 {len(html_types)}）")
+    check(len(html_types) == 33, f"board.html WIDGET_TYPES = 33（实际 {len(html_types)}）")
     src_py = (HERE / "board.py").read_text(encoding="utf-8")
     m2 = re.search(r"WIDGET_TYPES: tuple\[str, \.\.\.\] = \((.*?)\n\)", src_py, re.S)
     py_types = re.findall(r'"([a-z_0-9]+)"', m2.group(1)) if m2 else []
-    check(len(py_types) == 32 and set(py_types) == set(html_types), f"board.py 与 board.html 白名单一致（{len(py_types)}）")
-    check(all(t in html_types for t in BUILTIN + EXT_OLD + NEW_WIDGETS), "32 种类型 = 5 内置 + 4 原有扩展 + 23 新增")
+    check(len(py_types) == 33 and set(py_types) == set(html_types), f"board.py 与 board.html 白名单一致（{len(py_types)}）")
+    check(all(t in html_types for t in BUILTIN + EXT_OLD + NEW_WIDGETS), "33 种类型 = 5 内置 + 4 原有扩展 + 24 新增（含 r10 quiz_card）")
     head = html.split("<style>")[0].replace("http://www.w3.org", "")
     check("http://" not in head and "https://" not in head, "头部脚本区无外部 http(s) 地址")
     check("cdn." not in html.lower() and "unpkg" not in html.lower() and "jsdelivr" not in html.lower(), "board.html 无 CDN 引用")
@@ -128,8 +128,8 @@ def main() -> int:
     def _poll() -> None:
         if st["ready"]:
             order = st["order"]
-            check(len(order) == 27, f"SkydiveWidgets.order == 27 个扩展类型（实际 {len(order)}）")
-            check(all(t in order for t in EXT_OLD + NEW_WIDGETS), "4 原有扩展 + 23 新增全部注册成功")
+            check(len(order) == 28, f"SkydiveWidgets.order == 28 个扩展类型（实际 {len(order)}）")
+            check(all(t in order for t in EXT_OLD + NEW_WIDGETS), "4 原有扩展 + 24 新增全部注册成功")
             check(len(set(order)) == len(order), "注册类型无重复")
             QTimer.singleShot(200, _mount_next)
             return

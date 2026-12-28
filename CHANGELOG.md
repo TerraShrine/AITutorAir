@@ -2,6 +2,112 @@
 
 本项目的正式版本记录。版本号与 Git tag / GitHub Release 一一对应。
 
+## v0.1.0-r10 — 2026-12-28 · 2.7.0 (build 27)
+
+> Tag: `v0.1.0-r10` · 定位：在 always-on 陪教之上补全「教 → 问 → 练 → 批」的课堂环路：当场批改 + 错因、可选的 AI 同学一句、`quiz_card` 当场判分、可检查的学习者记忆（L1/L2/L3 + 掌握度 + 简化间隔复习）。全部本地确定性逻辑，零新增依赖，零新增网络请求。
+
+### Added
+
+- **Classroom loop (`tutor/classroom_loop.py`).** A local, deterministic state machine
+  reads each pupil sentence and assigns the turn's role:
+  - **teach + ask** (default): one small hint, closed by a short answerable question;
+  - **grade on the spot** ("我写完了/帮我检查一下/对吗"): the board returns three fixed
+    parts — `【批改】` right / wrong / partly right / one step short · `【错因】`
+    concept / method / calculation / misread / expression · `【下一步】` one concrete
+    move. The prompt requires the key step to be re-computed independently before
+    judging, and the final answer is never written;
+  - **practise** ("再练一题/来一道类似的"): one same-topic variant as a `quiz_card`
+    widget spec, marked locally;
+  - **review** ("我懂了/做对了/我来讲一遍"): the pupil states the key idea in their own
+    words, then answers one transfer question.
+  - Phase labels (`PHASE_LABELS`) and per-turn prompt blocks; last 30 sessions kept in
+    `classroom_state.json` under the app data directory.
+- **AI classmate (optional).** Teach and review turns may add a single
+  `【同学·小π】…` line (≤40 characters): a plausible peer misconception for the pupil
+  to judge. Configurable name (`classroom_peer_name`), never shown on grading or
+  practise turns, designed to appear roughly every two to three turns.
+- **`quiz_card` widget — the 33rd offline widget (`tutor/widgets/quiz_card.js`).**
+  Multiple-choice practice card, pure DOM, zero CDN: tap an option and it is marked
+  locally (green right / red wrong), with explanation, next, summary and retry; KaTeX
+  typesetting via the existing local bundle.
+- **Inspectable learner memory (`tutor/learner_memory.py`).**
+  - L1 episode log (`learner_l1.jsonl`: ask / graded / practice / review, with id,
+    timestamp, subject, topic, verdict, error type);
+  - L2 per-topic mastery facts (`learner_l2.json`: counts, streak, interval, next due,
+    status new / review / weak / mastered, error-type counts, evidence ids);
+  - L3 profile (`learner_l3.json`: mastery by subject, weak topics, error-type counts,
+    due reviews);
+  - simplified spaced review: intervals 1 / 2 / 4 / 7 / 15 / 30 days on correct
+    streaks, 12 hours after a slip; three correct in a row marks a topic mastered;
+  - a deterministic 38-rule topic guesser across five subjects; a profile block of at
+    most 420 characters injected into the prompt;
+  - stored under `SKYDIVE_LEARNER_DIR` or
+    `~/Library/Application Support/SkydiveTutor/learner`; reset by deleting the folder.
+- **Five new config keys** (all in `tutor/board_config.example.json`):
+  `classroom_loop_enabled` (default true), `classroom_peer_enabled` (true),
+  `classroom_peer_name` ("小π"), `learner_memory_enabled` (true),
+  `learner_memory_max_chars` (420).
+
+### Changed
+
+- `WIDGET_TYPES` 32 → 33 (`quiz_card`), in both `tutor/board.py` and `tutor/board.html`;
+  widget tests updated to the 33-widget contract.
+- Board system prompt now states 33 widgets; during the classroom loop a phase block
+  and the learner profile block are appended to the system prompt, and the closing
+  instruction is phrase-tailored per phase.
+
+### Measured (real DeepSeek flash API, thinking disabled, temperature 0.1)
+
+Ten synthetic scenarios × two arms (r9 prompt vs r10 prompt), 20 calls; worksheets
+are self-written, not a pupil's work. Sample is small and indicative only.
+
+| Dimension | r9 arm | r10 arm |
+| :--- | ---: | ---: |
+| Grade verdict correct on 6 written attempts | 0/6 | 6/6 |
+| Three-part grade (批改 / 错因 / 下一步) complete | 0/6 | 6/6 |
+| Error cause plausible | — | 6/6 |
+| Final answer leaked on grade turns | 0 | 0 |
+| Unrelated widget attached on grade turns | 4/6 | 0/6 |
+| Mean latency on grade turns | 2.35 s | 1.53 s |
+| Mean output tokens on grade turns | 211 | 132 |
+| Practice `quiz_card` valid (4 options, answer index, explanation, closing line) | 0/2 | 2/2 |
+| Teach turn closed by a question | 0/2 | 2/2 |
+| Optional `【同学·小π】` line present | 0/2 | 1/2 (by design, occasional) |
+
+Two hardening rules came out of the experiment: an independent re-computation of the
+key step before grading (a wrong arithmetic line had been accepted), and verifying the
+`answer` index against the explanation when composing a `quiz_card`.
+
+### Known limitations
+
+- Grading is single-pass LLM judgement over a photographed page, not symbolic
+  verification; a clean photograph and legible final answers are assumed.
+- Topic tagging is a 38-rule deterministic guesser (no embeddings, no model call);
+  mis-tags land in a near-by topic but never lose the episode.
+- Simplified spaced review (fixed interval table), not a full FSRS scheduler.
+- The `quiz_card` answer key is model-authored; the prompt asks the model to compute
+  before fixing the index, and the widget marks locally, but a wrong key remains
+  possible.
+- The AI classmate line is a single optional peer remark, not a concurrent
+  multi-agent classroom.
+
+### Provenance
+
+The classroom loop, on-the-spot grading and inspectable learner memory were informed
+by the public designs of **OpenMAIC** (THU-MAIC) and **DeepTutor** (HKUDS) as
+comparison points. AITutorAir is an independent implementation containing no upstream
+code, and is not affiliated with, sponsored by, or endorsed by either project.
+
+### Tests
+
+- `tutor/test_classroom_r10.py` — 122 checks, PASS.
+- `tutor/test_quiz_card_r10.py` — offscreen Qt WebEngine interaction, PASS; proof
+  screenshot `docs/screenshots/aitutorair_r10_quiz_card_20261228.png`.
+- `tutor/test_board_widgets_r9_all.py` — 33 widgets consistent, PASS 11/11;
+  `tutor/test_widget_routing.py` — PASS.
+- Tutorial r9 self-checks (`test_interaction_skills.py` 49/49, `test_early_stop.py`,
+  `test_hotkey_background.py`) — PASS; `pytest tests -q` baseline unchanged (see log).
+
 ## v0.1.0-r9 — 2026-12-28 · 2.6.0 (build 26)
 
 > Tag: `v0.1.0-r9` · 定位：always-on / standby 静默陪教系统（本地优先、纯离线）。

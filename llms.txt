@@ -1,11 +1,11 @@
 # AITutorAir (AI 巡光伴学)
 
-> AITutorAir (ATA) is an open-source, local-first, always-on AI companion tutor for macOS. It keeps a silent standby: watching the workbook and preparing ideas ahead, then answering on wake word or hotkey. A vision model returns the question region and rotation angle, local computer vision straightens and crops the complete question, and an interactive whiteboard coaches mathematics, physics, chemistry, Chinese and English with Socratic hints. Local first response is 324.9 ms median on a four-core Intel i7 Mac; cloud model generation is additional (about 1–2 s typically with DeepSeek, up to 2.5–6.4 s on a low-cost flash tier). r9: dual-line 10-node state machine with real per-edge ms, early-stop ASR, configurable hotkey, 32 offline widgets, 1440 px / q82 vision upload.
+> AITutorAir (ATA) is an open-source, local-first, always-on AI companion tutor for macOS. It keeps a silent standby: watching the workbook and preparing ideas ahead, then answering on wake word or hotkey. A vision model returns the question region and rotation angle, local computer vision straightens and crops the complete question, and an interactive whiteboard coaches mathematics, physics, chemistry, Chinese and English with Socratic hints. Local first response is 324.9 ms median on a four-core Intel i7 Mac; cloud model generation is additional (about 1–2 s typically with DeepSeek, up to 2.5–6.4 s on a low-cost flash tier).  r9: dual-line 10-node state machine with real per-edge ms, early-stop ASR, configurable hotkey, 32 offline widgets, 1440 px / q82 vision upload. r10 adds the classroom loop (teach → ask → practise → grade), on-the-spot grading with an error cause and next step, an optional one-line AI classmate, the 33rd offline widget quiz_card marked locally on tap, and an inspectable local learner memory (L1 episode log, L2 mastery facts, L3 profile, simplified spaced review). Ideas compared with OpenMAIC (THU-MAIC) and DeepTutor (HKUDS); independent implementation, not affiliated.
 
 Key facts:
 - Full name: AITutorAir (short: ATA; Chinese: AI 巡光伴学)
 - Repository: https://github.com/TerraShrine/AITutorAir
-- Latest release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r9
+- Latest release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10
 - Licence: Apache-2.0
 - Platform: macOS (Intel x86_64 tested), Python 3.11+, PySide6
 - Models: DeepSeek or any OpenAI-compatible `/v1/chat/completions` endpoint; bring your own key
@@ -26,6 +26,7 @@ Key facts:
 - [Local first response under 500 ms](docs/launch/blog_01_local_first_tutor_under_500ms.md)
 - [4K any-angle deskew](docs/launch/blog_02_4k_any_angle_deskew.md)
 - [Local benchmark data](docs/launch/local_500ms_benchmark.json)
+- [r10 release notes](docs/release_notes/v0.1.0-r10.md)
 - [r9 release notes](docs/release_notes/v0.1.0-r9.md)
 - [r9 launch kit](docs/launch/r9_launch_kit.md)
 - [Changelog](CHANGELOG.md)

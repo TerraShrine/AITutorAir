@@ -9,17 +9,17 @@
 **AI 巡光伴学 · 一款 always-on、standby 静默陪伴的 AI 家教：悄悄看着卷面、提前想好思路，一叫即答——本地优先、纯离线，本地链路反应迅速。**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r9"><img src="https://img.shields.io/badge/version-v0.1.0--r9-7c3aed?style=flat-square" alt="版本" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10"><img src="https://img.shields.io/badge/version-v0.1.0--r10-7c3aed?style=flat-square" alt="版本" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/更新日志-v0.1.0--r9-0ea5e9?style=flat-square" alt="更新日志" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/更新日志-v0.1.0--r10-0ea5e9?style=flat-square" alt="更新日志" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.md"><img src="https://img.shields.io/badge/English-README-0ea5e9?style=flat-square" alt="English" /></a>
   <br />
   <img src="https://img.shields.io/badge/本地高速响应-%3C500%20ms-10b981?style=flat-square" alt="本地高速响应低于 500 毫秒" />
   <img src="https://img.shields.io/badge/always-on-standby%20陪教-7c3aed?style=flat-square" alt="Always-on standby 陪教" />
-  <img src="https://img.shields.io/badge/互动组件-32%20种离线-0ea5e9?style=flat-square" alt="32 种离线互动组件" />
+  <img src="https://img.shields.io/badge/互动组件-33%20种离线-0ea5e9?style=flat-square" alt="33 种离线互动组件" />
   <img src="https://img.shields.io/badge/科目-5%20门%C2%B7K12%E2%86%92大学-f59e0b?style=flat-square" alt="五大学科，K12 到大学" />
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-0ea5e9?style=flat-square" alt="平台" />
 </p>
@@ -79,13 +79,28 @@
 - **实测（四核 Intel i7 Mac / macOS 15.7.9）：** ASR 热态中位约 **1.2 秒**（区间 0.56–2.7 秒）；VAD 端点等待约 **1.38 秒**；引擎路由 / 预思考查表 **< 1 ms**（中位 0.3 ms）；ASR 冷启动一次性约 **14 秒**。早期快照把「说完 → 开始转写」从 1.4 秒提前到 0.35 秒，每句预期省约 **1.0 秒**。
 - **可配置热键：** 可枚举 8 个键位（左/右 Ctrl、Shift、Option、Command），默认左 Ctrl；按住监听、松开休眠。真实按键事件已通过 CGEvent Tap 验证。支持两种监听模式：待命唤醒词模式（常开监听，由唤醒词唤起）与热键模式（按住监听；松开后备命 VAD/ASR 与能量门彻底休眠）。
 
+### 课堂环路：教 → 问 → 练 → 批（r10）
+
+安静的一对一陪学，也应该走完整的一堂课。r10 新增本地、确定性的课堂环路——**教 → 问 → 练 → 批**——先读孩子这句话，再决定这一轮做什么：
+
+| 轮次 | 触发（示例） | 白板给出什么 |
+| :--- | :--- | :--- |
+| 教 + 问 | 默认、"给点提示" | 一层小提示，并用一句可回答的小问收尾 |
+| 当场批改 | "我写完了，帮我检查一下" | 【批改】对 / 错 / 部分对 / 还差最后一步 · 【错因】概念 / 方法 / 计算 / 审题 / 表达 · 【下一步】一个具体动作；批改前先独立重算关键一步，且始终不写最终答案 |
+| 练 | "再练一题" | 同考点变式放进 `quiz_card` 组件，点选项当场本地判分（绿/红、解析、下一题、小结） |
+| 复盘 | "我懂了 / 做对了" | 孩子用自己的话说出关键思路，再做一道迁移小问 |
+
+- **AI 同学。** 教与复盘轮可插入一句可选的 `【同学·小π】…`（≤40 字）：同龄人一个看似合理的误解，请孩子来评判；批改与练习轮不出现。
+- **可检查的学习者记忆。** L1 事件日志（`learner_l1.jsonl`）→ L2 按知识点掌握事实（`learner_l2.json`，带证据 id）→ L3 画像（`learner_l3.json`：各科掌握度、薄弱知识点、错因计数、到期复习）。简化的复习表安排下次检查（连续答对按 1 / 2 / 4 / 7 / 15 / 30 天；出错 12 小时后再查）；最多 420 字的画像块注入提示词。全部是本地明文文件——无向量库、无账号、不上云。
+- **来源说明。** 课堂环路与学习者记忆的思路受 OpenMAIC（THU-MAIC）与 DeepTutor（HKUDS）公开设计启发。AITutorAir 为独立实现，不含上游代码，与两者无从属或背书关系。
+
 ### 后台静默观察与预思考
 
 空闲时，观察器静默注视桌面与卷面，识别题目块，记录题号、停留时间、草稿变化、状态与进度。已备思路按题号 / 指代词 / 最近焦点匹配，带 TTL 与过期清空，命中时作为参考注入下一次提问。命中时状态栏提示「后台已备第 N 题思路，正在核对最新题面…」；作答前始终用最新画面核对题面。未命中则走原有流程，保持不变。后台任务不拖慢主响应，暂停或关闭时观察器干净退出。
 
-### 32 种离线互动组件，覆盖五大学科
+### 33 种离线互动组件，覆盖五大学科
 
-r9 在原有 9 个组件基础上新增 **23** 个，合计 **32 种**。每个都是真交互 Canvas 2D / DOM 组件，零 CDN、纯离线，各配离线测试与截图证据。
+r9 在原有 9 个组件基础上新增 **23** 个，合计 32 种；r10 再加入第 33 种 **quiz_card**——点一下选项就在本地判分的单选题练习卡。每个都是真交互 Canvas 2D / DOM 组件，零 CDN、纯离线，各配离线测试与截图证据。
 
 | 学科 | r9 新增 | 组件 |
 | :--- | :--- | :--- |
@@ -119,6 +134,10 @@ r9 在原有 9 个组件基础上新增 **23** 个，合计 **32 种**。每个�
 *双线状态流（待命 / 收音 / 转写 / 解答 / 白板 / 完成、静默观察、已备思路、暂停、错误），各边显示真实 ms 耗时：*
 
 ![双线状态流](docs/screenshots/aitutorair_r9_stateflow_dual_20261228.png)
+
+*课堂环路练习——`quiz_card` 点选项后本地判分（合成示例）：*
+
+![quiz_card 组件](docs/screenshots/aitutorair_r10_quiz_card_20261228.png)
 
 *数学——单位圆与正余弦曲线联动：*
 
@@ -246,9 +265,13 @@ python tutor/app.py
 - 🧭 **双线状态机**：10 个矢量图标节点，真实引擎事件驱动，各边显示最近一次与均值 ms 并留余辉
 - ⌨️ **可配置热键**：8 个可选键位，按住监听、松开休眠；已用真实 CGEvent 事件验证
 - 💬 **苏格拉底式引导**：提示、下一步、替代解法；先不给答案
+- 🪄 **课堂环路**：教 → 问 → 练 → 批，按孩子的话决定这一轮角色
+- ✅ **当场批改**：对 / 错 / 部分对，一条错因（概念 / 方法 / 计算 / 审题 / 表达）与一个下一步；不写最终答案
+- 🧑‍🤝‍🧑 **AI 同学**：一句可选的同龄人误解，请孩子评判
+- 📈 **可检查的学习者记忆**：L1/L2/L3 本地文件、掌握度与简化复习表
 - 📓 **单滚动教学板**：历史记录、断点续看、答案 / 证明视图；长答案自动进入一面显示（紧凑 → 紧致 → 宽屏两栏，题干块通栏），目标一屏看完核心思路与互动区
 - 🧮 **公式渲染**（KaTeX）
-- 🧪 **32 种离线互动组件**：数学、物理、化学、语文、英语（纯 Canvas 2D / DOM，零 CDN）
+- 🧪 **33 种离线互动组件**：数学、物理、化学、语文、英语（纯 Canvas 2D / DOM，零 CDN）
 - 🎤 **本地唤醒 / 结束词识别**（SenseVoiceSmall + Silero VAD），支持早期快照转写
 - 🧠 **轻量本地知识检索**（自行构建离线知识库，见下文）
 - 🔁 **会话记忆**保留在本地；不上传本机数据，除非你主动发送
@@ -279,7 +302,8 @@ python tutor/app.py
 - [x] 离线互动组件（电路、化学、立体几何、元素周期表）
 - [x] 本地唤醒词识别与会话历史
 - [x] always-on 待命观察、后台预思考与双线状态机
-- [x] 早期快停 ASR、可配置热键；五大学科 32 种离线组件
+- [x] 早期快停 ASR、可配置热键；五大学科离线组件
+- [x] 课堂环路（教 → 问 → 练 → 批）、当场批改与错因、可选的 AI 同学一句、`quiz_card`（第 33 种组件）、可检查的学习者记忆（L1/L2/L3）
 - [ ] Windows / Linux 原生跨端打包
 - [ ] 更多科目与更丰富的公式 / 图形编辑
 - [ ] 可插拔的模型提供方适配，以及本地模型一等公民支持
@@ -360,6 +384,7 @@ AITutorAir 为原创实现；以下项目启发了其快速陪伴式交互、音
 - [一键分享链接](docs/launch/share_links.md)：X、LinkedIn、Hacker News、Reddit、Telegram、微博与邮件预填文案
 - [外联手册](docs/launch/outreach_playbook.md)：教师邮件、博主投稿与 awesome-list PR 草稿
 - [r9 发布文案包](docs/launch/r9_launch_kit.md)：r9 一句话介绍、社媒文案与 GitHub topics
+- [r10 发布说明](docs/release_notes/v0.1.0-r10.md)：课堂环路、当场批改、AI 同学、学习者记忆、`quiz_card`
 - 分享卡片：[横版 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [方版 1080](docs/launch/social_cards/card_square_1080.png) · [竖版 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
 - 技术文章：[本地首响 500 毫秒内](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [任意角度摆正](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md) · [English 1](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [English 2](docs/launch/blog_02_4k_any_angle_deskew.md)
 
@@ -377,7 +402,13 @@ AITutorAir 为原创实现；以下项目启发了其快速陪伴式交互、音
 DeepSeek 助教、OpenAI 兼容学习应用、大语言模型、macOS、Python、K12 教育、
 小学、初中、高中、大学、STEM 学习、开源教育、EdTech、教育辅助、
 中学数学辅导、物理辅导、化学辅导、语文辅导、英语辅导、作业本识别、
-实时 AI 辅导、500 毫秒本地响应、复旦附中。
+实时 AI 辅导、500 毫秒本地响应、复旦附中、课堂环路、教问练批、当场批改、
+错因反馈、quiz_card 当场判分、AI 同学、AI 老师 + AI 同学、多智能体课堂、
+互动课堂、学习者记忆、掌握度追踪、间隔复习、终身个性化辅导、
+lifelong personalized tutoring、OpenMAIC、DeepTutor、THU-MAIC、HKUDS。
+
+> 对标说明：OpenMAIC（THU-MAIC）与 DeepTutor（HKUDS）仅作为本项目的对照开源项目在此列出；
+> AITutorAir 与两者无隶属、合作或背书关系，未使用其代码，也未冒用其名义。
 
 **English:** AI Tutor, AI Tutoring, AI Agent, AI Study Companion, seamless always-on
 companion, standby proactive tutor, real-time local-fast-response, local-first,

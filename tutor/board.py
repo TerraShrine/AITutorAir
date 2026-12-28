@@ -39,8 +39,10 @@ import numpy as np
 
 import app as legacy
 import background_observer as background_study
+import classroom_loop
 import edu_skills
 import interaction_skills
+import learner_memory
 import kb
 import qtypes
 import socratic
@@ -163,6 +165,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # 教育方法技能包（skills/education-skills）：学生流露学习状态/方法需求时按关键词注入 1 个方法技能
     "edu_skills_enabled": True,
     "edu_skill_max_chars": 900,
+    # r10 课堂环路（吸收 OpenMAIC「教→问→练→批同一堂课」+「AI 老师 + AI 同学」思路）：
+    # 按学生这句话推进 讲解 / 当场批改 / 练习（quiz_card 本地判分）/ 复盘 四个环节；AI 同学只在讲解/复盘轮可选一行
+    "classroom_loop_enabled": True,
+    "classroom_peer_enabled": True,
+    "classroom_peer_name": "小π",
+    # r10 学习者记忆 L1/L2/L3（吸收 DeepTutor「可检视的个性化记忆」思路）：批改结果落本地 JSON/JSONL，提问时注入画像块
+    "learner_memory_enabled": True,
+    "learner_memory_max_chars": 420,
     "wake_mode": True,
     # 唤醒监听模式：standby=长时间待命，随时说「加特林」；hotkey=按住热键才监听，松开即休眠（不跑 VAD/ASR）
     "wake_listen_mode": "standby",
@@ -210,6 +220,7 @@ WIDGET_TYPES: tuple[str, ...] = (
     "unit_circle", "sequence_board", "dist_histogram", "scatter_regression", "vector_board", "complex_plane", "feasible_region", "venn_diagram",
     "mechanics_slope", "projectile", "optics_ray", "wave", "collision", "atom_structure", "equilibrium", "electrochem", "titration_curve",
     "poetry_timeline", "classical_word", "literary_tags", "tense_switch", "word_root", "roleplay_dialog",
+    "quiz_card",
 )
 
 BOARD_SYSTEM = """你是一位严谨、速度优先的高中全科辅导老师，正在通过摄像头看学生的纸质试卷/作业。你会收到两张图：图1是摄像头原始画面，图2是自动摆正放大的纸面区域（可能没有）。只依据图片中真实可见的内容作答，绝不能编造看不到的题干、选项或数据。
@@ -233,7 +244,7 @@ BOARD_SYSTEM = """你是一位严谨、速度优先的高中全科辅导老师�
 - 先暴露直觉：如果学生最容易在这里想错/误判，用一句话点出这个直觉陷阱，再让思路或互动图来检验它。
 - 让图会说话：能动手拖的优先做互动图；图里每个点/线/滑块都要有存在理由，拖动时读数/图形实时变化，而不是摆一张静态图。
 - 颜色只用来区分概念（同一个概念同一种颜色），不堆装饰；最后用一句“改变哪个条件会怎样”引导学生自己做变式检验。
-- 适合时给出多媒体/互动图（白板内置 32 种本地组件；下列为通用 9 种，另 23 种按学科列在下方互动技能块与台账里）：数学立体几何/正方体/棱柱/棱锥/二面角/线面角→geometry3d（可拖拽旋转、滚轮缩放）；物理电路/电表/滑动变阻器/伏安法/测电动势内阻/小灯泡→circuit（拖滑片、点开关，读数与亮度实时变）；化学实验/试剂/滴定/制气/放热/沉淀→chemistry_lab（烧杯/试管/锥形瓶/滴定管/胶头滴管/酒精灯，颜色/沉淀/气泡/放热动画）；元素周期表/周期律→periodic_table（可点元素看详情）；平面几何/受力/向量→geometry（可带 aux 辅助线、连辅助线、中点）；任意函数图像/曲线/描点/渐近线/学生要求“画图、画函数图”→function_graph；含参数函数/最值/零点/图像变换→function_slider；不等式解集/区间→number_line；思路步骤/分类讨论/知识结构→flowchart（步骤图）。图要服务于思路，不要为了炫技硬加。
+- 适合时给出多媒体/互动图（白板内置 33 种本地组件：下列为通用 9 种，23 种按学科列在下方互动技能块与台账里，另有练习卡 quiz_card 由课堂环路练习轮调用）：数学立体几何/正方体/棱柱/棱锥/二面角/线面角→geometry3d（可拖拽旋转、滚轮缩放）；物理电路/电表/滑动变阻器/伏安法/测电动势内阻/小灯泡→circuit（拖滑片、点开关，读数与亮度实时变）；化学实验/试剂/滴定/制气/放热/沉淀→chemistry_lab（烧杯/试管/锥形瓶/滴定管/胶头滴管/酒精灯，颜色/沉淀/气泡/放热动画）；元素周期表/周期律→periodic_table（可点元素看详情）；平面几何/受力/向量→geometry（可带 aux 辅助线、连辅助线、中点）；任意函数图像/曲线/描点/渐近线/学生要求“画图、画函数图”→function_graph；含参数函数/最值/零点/图像变换→function_slider；不等式解集/区间→number_line；思路步骤/分类讨论/知识结构→flowchart（步骤图）。图要服务于思路，不要为了炫技硬加。
 - 【必须能画图】你完全可以在白板上直接画函数图像：白板自带本地 function_graph 组件，会真实画出曲线并支持平移、缩放、拖动曲线上的点。学生只要说“画图/画函数图/画个图像/把图像画出来/作图/曲线长什么样”，你就必须输出 function_graph，绝不能回答“我无法画图/无法直接生成图片”，也不能让学生“自己在草稿纸上画”。学生没给解析式时，从图片题目里读出函数式；只给文字描述时，按描述写出表达式（如 y=1+2^(x-1)、y=x^2-2x-3、y=sin(x)、y=ln(x)）。
 
 【互动图 JSON 规范（```widget 代码块内只能放一个合法 JSON，不能有注释或多余文字）】
@@ -3815,6 +3826,22 @@ class BoardEngine:
         if soc_on:
             system_prompt += soc_block
             meta.update(soc_meta)
+        # 2.4) r10 课堂环路 + 学习者记忆（吸收 OpenMAIC 教→问→练→批 / AI 同学 与 DeepTutor 可检视个性化记忆 思路）
+        if soc_on and not synthesis:
+            try:
+                _cl_block, _cl_meta = classroom_loop.build_block(
+                    question, session_id=str(session_id or ""), cfg=self.cfg, wants_answer=want)
+                if _cl_block:
+                    system_prompt += _cl_block
+                    meta.update(_cl_meta)
+                if bool(self.cfg.get("learner_memory_enabled", True)):
+                    _lm_block = learner_memory.prompt_block(
+                        max_chars=int(self.cfg.get("learner_memory_max_chars", 420)))
+                    if _lm_block:
+                        system_prompt += "\n\n" + _lm_block
+                        meta["learner_memory"] = 1
+            except Exception as exc:
+                log(f"课堂环路/学习者记忆注入失败（忽略，不影响解题）：{exc}")
         # 3) r9 互动技能（H11/H12）：按学科注入「本题最相关的本地互动组件 + 参数速查 + 台账技能一句话」
         try:
             _isk = interaction_skills.prompt_block(
@@ -3875,6 +3902,10 @@ class BoardEngine:
                 "元素周期表→periodic_table、平面几何→geometry、函数图像→function_graph），"
                 "可在正文之后附最多 1 个 ```widget（只画题面结构，不标任何结论）。"
             )
+        # r10：本回合是「当场批改 / 练习 / 复盘」时，在最后压轴重申回合格式（避免被上面的“最终提醒”稀释）
+        _cl_phase = str(meta.get("classroom_phase") or "")
+        if soc_on and not synthesis and _cl_phase in ("grade", "practice", "review"):
+            system_prompt += classroom_loop.final_push(_cl_phase)
         target = meta_out if meta_out is not None else self._req_active
         if target is not None:
             target.update(meta)
@@ -4512,6 +4543,20 @@ class BoardEngine:
                     f"提问：{question}\n耗时：{elapsed:.2f}s\n\n{answer}\n", encoding="utf-8")
             except Exception:
                 pass
+            # r10：课堂环路结果落学习者记忆（批改判定/错因 → L2 掌握度；提问/练习/复盘 → L1 轨迹）
+            try:
+                _cl_out = classroom_loop.record_outcome(
+                    question, answer, req_meta_now, session_id=str(req.get("session_id") or ""), cfg=self.cfg)
+                if _cl_out:
+                    _cl_log = {k: v for k, v in _cl_out.items() if k != "fact"}
+                    _cl_log.update({"event": "classroom", "id": rid})
+                    try:
+                        self._write_request_log(_cl_log)
+                    except Exception:
+                        pass
+                    log(f"课堂落库：{_cl_log}")
+            except Exception as exc:
+                log(f"课堂结果落库失败（忽略，不影响解题）：{exc}")
             self._finish_request("ok", mode=mode, answer_chars=len(answer), latency_s=elapsed, usage=usage)
             try:
                 self._on_answer_recorded(

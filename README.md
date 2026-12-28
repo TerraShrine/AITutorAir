@@ -9,17 +9,17 @@
 **AI 巡光伴学 · An always-on, standby silent AI companion tutor: it quietly watches the workbook, thinks ahead, and answers the moment you call — local-first, offline, with a fast local reflex.**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r9"><img src="https://img.shields.io/badge/version-v0.1.0--r9-7c3aed?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10"><img src="https://img.shields.io/badge/version-v0.1.0--r10-7c3aed?style=flat-square" alt="Version" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r9-0ea5e9?style=flat-square" alt="Changelog" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r10-0ea5e9?style=flat-square" alt="Changelog" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/中文-简体中文-d64292?style=flat-square" alt="简体中文" /></a>
   <br />
   <img src="https://img.shields.io/badge/local%20fast%20response-%3C500%20ms-10b981?style=flat-square" alt="Local fast response under 500 ms" />
   <img src="https://img.shields.io/badge/always-on-standby%20companion-7c3aed?style=flat-square" alt="Always-on standby companion" />
-  <img src="https://img.shields.io/badge/interactive%20widgets-32%20offline-0ea5e9?style=flat-square" alt="32 offline interactive widgets" />
+  <img src="https://img.shields.io/badge/interactive%20widgets-33%20offline-0ea5e9?style=flat-square" alt="33 offline interactive widgets" />
   <img src="https://img.shields.io/badge/subjects-5%20%C2%B7%20K12%E2%86%92University-f59e0b?style=flat-square" alt="Five subjects, K12 to university" />
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-0ea5e9?style=flat-square" alt="Platforms" />
 </p>
@@ -128,6 +128,35 @@ computed from engine event timestamps — not simulated:
   standby wake-word mode (always listening, addressed by the wake word) and hotkey mode
   (hold to listen; on release, standby VAD/ASR and the energy gate sleep completely).
 
+### Classroom loop: teach → ask → practise → grade (r10)
+
+A quiet one-to-one companion still runs a full lesson loop. r10 adds a local,
+deterministic classroom loop — **teach → ask → practise → grade** — that reads the
+pupil's sentence and sets the role of the turn:
+
+| Turn | Trigger (examples) | What the board delivers |
+| :--- | :--- | :--- |
+| Teach + ask | default, "给点提示" | one small hint, closed by a short answerable question |
+| Grade on the spot | "我写完了，帮我检查一下" | 【批改】 right / wrong / partly right / one step short · 【错因】 concept / method / calculation / misread / expression · 【下一步】 one concrete next move — the key step is re-computed first, and the final answer is never revealed |
+| Practise | "再练一题" | one same-topic variant inside a `quiz_card` widget, marked locally on tap (green/red, explanation, next, summary) |
+| Review | "我懂了 / 做对了" | the pupil states the key idea in their own words, then answers one transfer question |
+
+- **AI classmate.** In teach and review turns the board may add a single optional
+  line `【同学·小π】…` (≤40 characters): a plausible misconception voiced by a peer,
+  which the pupil is invited to judge. It is optional and never shown on grading or
+  practise turns.
+- **Inspectable learner memory.** L1 episode log (`learner_l1.jsonl`) → L2 per-topic
+  mastery facts with evidence ids (`learner_l2.json`) → L3 profile
+  (`learner_l3.json`: mastery per subject, weak topics, error-type counts, due
+  reviews). A simplified review table schedules the next check (1 / 2 / 4 / 7 / 15 /
+  30 days on a correct streak; 12 hours after a slip); a profile block of at most 420
+  characters is injected into the prompt. Everything is plain local files — no vector
+  database, no account, no cloud.
+- **Provenance.** The classroom-loop and learner-memory ideas are inspired by the
+  public designs of OpenMAIC (THU-MAIC) and DeepTutor (HKUDS). AITutorAir is an
+  independent implementation, contains no upstream code, and is not affiliated with
+  or endorsed by either project.
+
 ### Background silent observation and pre-think
 
 While idle, the observer silently watches the desktop and workbook, detects question
@@ -139,11 +168,12 @@ against the latest page; the newest image is still always verified before answer
 If the cache misses, the original flow runs unchanged. The background task never
 slows the foreground response, and pause or close stops the observer cleanly.
 
-### 32 offline interactive widgets across five subjects
+### 33 offline interactive widgets across five subjects
 
-r9 adds **23** new offline interactive widgets alongside the previous nine, for
-**32 kinds** in total. Each is a genuine interactive Canvas 2D / DOM component, zero
-CDN, fully offline, with an offline test and a proof screenshot.
+r9 added **23** new offline interactive widgets alongside the previous nine (32 kinds);
+r10 adds a 33rd, **quiz_card** — a multiple-choice practice card that marks answers
+locally the moment an option is tapped. Each is a genuine interactive Canvas 2D / DOM
+component, zero CDN, fully offline, with an offline test and a proof screenshot.
 
 When an answer runs long, the board steps down through **compact → tight** typography
 and, on wide screens, a **two-column** body with the question block spanning both
@@ -190,6 +220,10 @@ the quality can be rolled back to 1800 / 88 in the config if preferred.
 watching, idea prepared, paused, error) with per-edge real ms readings:*
 
 ![Dual-line state flow](docs/screenshots/aitutorair_r9_stateflow_dual_20261228.png)
+
+*Classroom loop practice — `quiz_card` marks an answer locally (synthetic demo):*
+
+![quiz_card widget](docs/screenshots/aitutorair_r10_quiz_card_20261228.png)
 
 *Mathematics — unit circle linked to sine and cosine curves:*
 
@@ -355,9 +389,17 @@ python tutor/app.py
   sleep; verified with real CGEvent events
 - 💬 **Socratic coaching** — hints, next steps and alternative methods; answers
   withheld until asked
+- 🪄 **Classroom loop** — teach → ask → practise → grade, set per turn by what the
+  pupil says
+- ✅ **On-the-spot grading** — right / wrong / partly right, one error cause
+  (concept, method, calculation, misread, expression) and one next step; the final
+  answer stays hidden
+- 🧑‍🤝‍🧑 **AI classmate** — an optional one-line peer misconception to judge
+- 📈 **Inspectable learner memory** — L1/L2/L3 local files, mastery and a simplified
+  spaced-review table
 - 📓 **Single scrolling board** with history, resume and an answer/proof view
 - 🧮 **Mathematical typesetting** (KaTeX) for formulas and equations
-- 🧪 **32 offline interactive widgets** across mathematics, physics, chemistry,
+- 🧪 **33 offline interactive widgets** across mathematics, physics, chemistry,
   Chinese and English (pure Canvas 2D / DOM, zero CDN)
 - 🎤 **On-device wake and end-word ASR** (SenseVoiceSmall + Silero VAD) with early
   snapshot transcription
@@ -393,7 +435,10 @@ knowledge base yourself from materials you are licensed to use. See
 - [x] Offline interactive widgets (circuit, chemistry, 3D geometry, periodic table)
 - [x] Local wake-word ASR and session history
 - [x] Always-on standby observation, background pre-think and dual-line state machine
-- [x] Early-stop ASR and configurable hotkeys; 32 offline widgets across five subjects
+- [x] Early-stop ASR and configurable hotkeys; offline widgets across five subjects
+- [x] Classroom loop (teach → ask → practise → grade), on-the-spot grading with error
+      cause, an optional AI classmate line, `quiz_card` (33 widgets) and inspectable
+      learner memory (L1/L2/L3)
 - [ ] Cross-platform Windows / Linux native builds
 - [ ] More subjects and richer formula/figure editing
 - [ ] Pluggable model provider adapters and a local-LLM first-class path
@@ -508,6 +553,7 @@ Writing about AITutorAir, teaching with it, or sharing it with a parent group? S
 - [One-click share links](docs/launch/share_links.md) — pre-filled posts for X, LinkedIn, Hacker News, Reddit, Telegram, 微博 and email
 - [Outreach playbook](docs/launch/outreach_playbook.md) — teacher emails, blogger pitch and awesome-list PR drafts
 - [r9 launch kit](docs/launch/r9_launch_kit.md) — r9 one-liners, social posts and GitHub topics
+- [r10 release notes](docs/release_notes/v0.1.0-r10.md) — classroom loop, on-the-spot grading, AI classmate, learner memory, `quiz_card`
 - Social cards: [wide 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
 - Technical write-ups: [local first response under 500 ms](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [any-angle deskew](docs/launch/blog_02_4k_any_angle_deskew.md) · [中文版 1](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [中文版 2](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md)
 
@@ -526,7 +572,17 @@ correction, computer vision, Socratic tutoring, interactive whiteboard, BYOK
 education, primary school, secondary school, university, STEM learning, EdTech,
 open-source education, study assistant, notebook reader, real-time AI coaching,
 sub-500ms local response, Skydive, StarDive, DeepDive, Freefall, OpenSkydive,
-DeskDive, OpenDive, Fudan Affiliated High School.
+DeskDive, OpenDive, Fudan Affiliated High School, classroom loop, teach-ask-practise-grade,
+on-the-spot grading, instant grading, error-cause feedback, quiz card, AI classmate,
+AI teacher + AI classmates, multi-agent classroom, interactive classroom, learner memory,
+mastery tracking, spaced review, lifelong personalized tutoring, OpenMAIC, DeepTutor,
+THU-MAIC, HKUDS, 多智能体课堂, 互动课堂, 当场批改, AI 家教, AI 老师 + AI 同学,
+教问练批, 学习者记忆, 终身个性化辅导.
+
+**Benchmark keywords (independent project, not affiliated):** OpenMAIC (THU-MAIC),
+DeepTutor (HKUDS) — listed to describe the open-source tutoring projects the r10
+classroom loop and learner memory were compared against; AITutorAir shares no code
+with them and is not endorsed by them.
 
 **中文：** AI 家教、AI 助教、AI 伴学、AI 智能体、AI 学习助手、无缝陪教、
 时时刻刻陪教、standby 静默陪教、proactive 主动陪学、实时本地高速响应、
