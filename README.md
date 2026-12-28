@@ -9,11 +9,11 @@
 **AI 巡光伴学 · An always-on, standby silent AI companion tutor: it quietly watches the workbook, thinks ahead, and answers the moment you call — then teaches, asks, sets practice and grades on the spot. Local-first, offline, with a fast local reflex.**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10"><img src="https://img.shields.io/badge/version-v0.1.0--r10-7c3aed?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r11"><img src="https://img.shields.io/badge/version-v0.1.0--r11-7c3aed?style=flat-square" alt="Version" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r10-0ea5e9?style=flat-square" alt="Changelog" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r11-0ea5e9?style=flat-square" alt="Changelog" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/中文-简体中文-d64292?style=flat-square" alt="简体中文" /></a>
   <br />
@@ -32,18 +32,18 @@
 
 ---
 
-## See it in action — the r10 demo (43 s)
+## See it in action — the r11 demo (~44 s)
 
-[![AITutorAir r10 demo: always-on standby and dual-line state flow, classroom loop teach → ask → practise → grade, on-the-spot grading, quiz_card marked locally, 33 widgets]](docs/launch/demo_aitutorair_r10.gif)
+[![AITutorAir r11 demo: standby with a pre-think cache, stable single-question crop, preserved board across turns, pre-think warm path, dual-line state flow and classroom loop teach → ask → practise → grade]](docs/launch/demo_aitutorair_r11.gif)
 
-*Standby and the dual-line state flow → the classroom loop (teach → ask → practise →
-grade) → an AI classmate line → on-the-spot grading (批改 · 错因 · 下一步) →
-`quiz_card` marked locally → 33 offline widgets → the 324.9 ms local reflex, 4K
-upload compression and hotkeys. Every frame is a real r9–r10 screen driven by a
+*Standby with prepared ideas → the single-question crop region (clustered, quality-checked)
+→ the classroom loop (teach → ask → practise → grade) with the board preserved between
+turns → pre-think cache reusing a standby frame on a warm path → the dual-line state flow
+with per-edge real ms readings. Every frame is a real r11 screen driven by a
 **self-written synthetic worksheet** — no pupil data is used anywhere.*
 
-Higher-quality MP4: [`docs/launch/demo_aitutorair_r10.mp4`](docs/launch/demo_aitutorair_r10.mp4) ·
-Other sizes: [wide 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
+Higher-quality MP4: [`docs/launch/demo_aitutorair_r11.mp4`](docs/launch/demo_aitutorair_r11.mp4) ·
+Other sizes: [wide 1600×900](docs/launch/social_cards_r11/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards_r11/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png)
 
 ---
 
@@ -174,6 +174,91 @@ pupil's sentence and sets the role of the turn:
   independent implementation, contains no upstream code, and is not affiliated with
   or endorsed by either project.
 
+### What r11 hardens (v0.1.0-r11)
+
+Three reported issues were traced to root causes and fixed, alongside a layout overhaul
+and a release-blocking UI gate.
+
+- **Stable single-question crop (right-hand region).** New `tutor/region_tracker.py`
+  clusters line blocks into a single question and rejects poor regions with explicit
+  quality gates: a blank page (ink ratio < 0.0025), occlusion (dark ratio > 0.25 or
+  largest dark block > 0.12), a whole-page block (b/w or b/h > 0.92), a merged
+  multi-question block (b/h > 0.72), and a near-square block (aspect 0.85–1.18). Region
+  states are `ok / fallback_last / retry / occluded / skewed / blank / no_block`, held
+  for a 20 s TTL, and the rail badge reports the real state — it no longer claims a
+  complete block was located when it was not. The board frame loop refreshes the preview
+  every 0.6 s; a successful observe records the focused question id. Offline test
+  `tutor/test_r11_crop.py`: 4/4 single-question crops (100 %), zero whole-page
+  misjudgments; occlusion or skew falls back to the last good crop with a truthful
+  badge; blank or all-dark frames degrade; a failure retries and recovers; focus follows
+  the question-number change.
+- **Board preserved across turns.** Previously every render replaced the whole DOM, and
+  loading or error states wiped the existing board. `board.html` now exposes
+  `render(payload)` with modes `clear / append / replace` (default `replace`, backwards
+  compatible); `appendAnswerBlock()` appends a new block with a divider, and widgets
+  mount only onto new blocks. Loading adds a lightweight trailing placeholder; errors
+  and empty text leave the old board intact; `clear` fires only at session end or a
+  manual clear. In `board.py`, question turns, ordinary done answers and errors append;
+  session synthesis still replaces; `_clear_board` pushes `clear`. Offline test
+  `tutor/test_r11_session.py`: 11/11 PASS — previous answers survive, placeholders do
+  not take over, two answer blocks accumulate, qblocks = 0 after clear, and earlier
+  stems and follow-ups stay in context.
+- **Silent capture and pre-think warm path.** New `tutor/prethink_cache.py`
+  (`PrethinkCache`) keeps standby frames (`record_frame` / `latest_frame`) and
+  pre-generates 2–4 ideas, hints and drafts keyed by question number; `match`
+  normalises the number and recognises a number without a false hit, with
+  `mark_hit / miss / stats`. The frame loop records frames, prepares after a successful
+  observe, and `ask_async` matches first: a hit emits a `prethink_cache` event, and a
+  worker that hits with a cached frame reuses it and skips the cold capture. Requests
+  record `t_ask / t_frame / t_first` (`time.monotonic`) and `frame_source`
+  (`standby_cache` / `fresh_select`); result logs carry `frame_source` and
+  `timing{frame_s, first_s}`. Deterministic offline harness (`tutor/test_r11_prethink.py`,
+  fake solver 120 ms, cold capture 350 ms, three warm/cold runs, median): ask → first
+  hint 2.2 ms on the warm path; capture wait 0 selections / 0.0 ms warm versus 1 selection
+  / ≈362.9 ms cold (total 763.0 ms); first token 968.0 ms warm versus 1425.0 ms cold — a
+  457.0 ms lead (≥300 ms assertion PASS). The first-token absolute figures include a
+  fixed worker-thread startup constant; real-model and audio end-to-end first response
+  still awaits real-device measurement.
+- **Layout overhaul, immersive classroom.** `tutor/ui_stageflow.py` is rewritten as a
+  284×296 dual-line card (CARD_W = 284, CARD_H = 296): 10 nodes (6 foreground, 2
+  background, 2 global) over 15 visible edges — foreground elapsed capsules e1–e5,
+  cross-line parallel-silent e7a/e7b, background elapsed e8, pre-think merge corridor e9,
+  standby→solving dashed loop e6, e10, and the bottom dotted “any state → pause / error”
+  summarising e12–e15. Edge labels show measured ms; with no data they read “预思考汇入”.
+  The rail is 300 px wide; camera, pause and history share one row; the pin checkbox is
+  single-row; the three cards are 400 px high; the footer reads “说「加特林」唤醒 · 「结束」收尾”.
+  No horizontal scroll or clipping remains.
+- **Release-blocking self-check gate.** `tutor/ui_gate_probe.py` collects control
+  rects/checks, `rail_scroll_max`, `text_fit`, flow geometry and web probes (widget
+  rects, ancestor clipping, out-of-bounds controls, text boxes, answer length, scroll).
+  `tools/r11_ui_gate.py --run` drives the real packaged app offscreen
+  (`QT_QPA_PLATFORM=offscreen`) across nine window sizes — 1000×820, 1000×902,
+  1000×920, 1000×1000, 1000×1068, 1440×900, 1512×982, 1600×1000, 2400×1080 — four key
+  sizes running the full classroom / grade / standby / solving scenarios, the rest
+  classroom only, with geometry assertions plus pixel probes (state-machine right-column
+  ink, bottom pause/error ink, 2 px dark column at the right edge). Any failure blocks
+  the release. Final result: GATE RESULT: PASS (21 groups, 0 fails); report
+  `docs/launch/evidence/r11_ui_gate_report.json`. `--scan` re-checks the three external
+  full-window screenshots: SCAN RESULT: PASS (3).
+
+### How to reproduce the r11 checks
+
+```bash
+.venv/bin/pytest tutor/test_r11_crop.py tutor/test_r11_session.py tutor/test_r11_prethink.py -q
+QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu \
+  .venv/bin/python tools/r11_ui_gate.py --run      # UI gate, 9 window sizes
+.venv/bin/python tools/r11_ui_gate.py --scan      # rescan the three full-window screenshots
+```
+
+Tests: `tutor/test_*.py` totals 50, 48 PASS. The two failing tests (`test_dialog_scroll.py`,
+`test_motion_gate.py`) pre-date r11 and were already failing on the HEAD r10 worktree:
+one asserts an elastic font ≥ 16.4 px, which conflicts with the r9 one-screen
+compact/tight typography; the other uses a stale `Dummy study_tracker` attribute. They
+are not r11 regressions. The 16 core suites — including `test_r11_crop`,
+`test_r11_session`, `test_r11_prethink`, `test_round3_ui`, `test_classroom_r10`,
+`test_quiz_card_r10`, `test_stageflow_visual`, `test_stateflow_dual`,
+`test_one_screen_layout` — all PASS.
+
 ### Background silent observation and pre-think
 
 While idle, the observer silently watches the desktop and workbook, detects question
@@ -233,28 +318,30 @@ the quality can be rolled back to 1800 / 88 in the config if preferred.
 > All screenshots and demo assets use **self-written synthetic demo papers** or
 > textbook-style examples; no real pupil's worksheet is shipped in this repository.
 
+*Teach + ask on the full-window board: live feed, camera, complete state machine, the
+single-question crop region and an interactive unit-circle widget (self-written synthetic
+worksheet):*
+
+![Teach + ask full window](docs/screenshots/aitutorair_r11_classroom_teach_ask.png)
+
+*On-the-spot grading — 批改 · 错因 · 下一步, with the `quiz_card` marked red/green and the
+single-question crop (synthetic):*
+
+![Grading with marked quiz card](docs/screenshots/aitutorair_r11_classroom_grade_quiz.png)
+
+*Standby: standby highlight, silent preparation, three prepared ideas, the previous board
+preserved:*
+
+![Standby silent with prepared ideas](docs/screenshots/aitutorair_r11_standby_silent.png)
+
 *Dual-line state flow (standby / listening / recognising / solving / whiteboard / done,
-watching, idea prepared, paused, error) with per-edge real ms readings:*
+watching, idea prepared, paused, error), 2× enlargement with measured ms on each edge:*
 
-![Dual-line state flow](docs/screenshots/aitutorair_r9_stateflow_dual_20261228.png)
+![Dual-line state flow, enlarged](docs/screenshots/aitutorair_r11_stateflow_big.png)
 
-*Teach + ask, with an optional AI classmate line `【同学·小π】` voicing a peer
-misconception to judge (self-written synthetic worksheet):*
+*State-flow card at its native 282×296 rail size:*
 
-![Teach + ask with an AI classmate line](docs/screenshots/aitutorair_r10_teach_ask_peer_20261228.png)
-
-*On-the-spot grading — 批改 · 错因 · 下一步, with the final answer withheld (synthetic):*
-
-![On-the-spot grading](docs/screenshots/aitutorair_r10_grade_spot_20261228.png)
-
-*Classroom loop practice — `quiz_card` marks a tapped answer locally: red / green,
-explanation, next question (synthetic demo):*
-
-![quiz_card widget, marked](docs/screenshots/aitutorair_r10_quiz_card_marked_20261228.png)
-
-*`quiz_card` before an option is tapped:*
-
-![quiz_card widget, before answering](docs/screenshots/aitutorair_r10_quiz_card_before_20261228.png)
+![State flow rail card](docs/screenshots/aitutorair_r11_stateflow_rail.png)
 
 *Mathematics — unit circle linked to sine and cosine curves:*
 
@@ -429,6 +516,14 @@ python tutor/app.py
 - 📈 **Inspectable learner memory** — L1/L2/L3 local files, mastery and a simplified
   spaced-review table
 - 📓 **Single scrolling board** with history, resume and an answer/proof view
+- 🎯 **Stable single-question crop** — line-block clustering, quality gates for blank /
+  occluded / whole-page / merged / near-square regions, a truthful fallback badge, 20 s TTL
+- 📌 **Board preserved across turns** — answer blocks append with a divider; loading and
+  errors never wipe the previous board; clear fires only at session end or manually
+- 🧠 **Pre-think warm cache** — standby frames and prepared ideas reused on a warm path;
+  frame source and per-request timing are logged
+- 🚦 **Release-blocking UI gate** — nine offscreen window sizes, geometry and pixel
+  probes; any failure blocks the release
 - 🧮 **Mathematical typesetting** (KaTeX) for formulas and equations
 - 🧪 **33 offline interactive widgets** across mathematics, physics, chemistry,
   Chinese and English (pure Canvas 2D / DOM, zero CDN)
@@ -470,6 +565,8 @@ knowledge base yourself from materials you are licensed to use. See
 - [x] Classroom loop (teach → ask → practise → grade), on-the-spot grading with error
       cause, an optional AI classmate line, `quiz_card` (33 widgets) and inspectable
       learner memory (L1/L2/L3)
+- [x] r11: stable single-question crop, board preserved across turns, pre-think warm
+      cache, 284×296 dual-line stage card, nine-size release-blocking UI gate
 - [ ] Cross-platform Windows / Linux native builds
 - [ ] More subjects and richer formula/figure editing
 - [ ] Pluggable model provider adapters and a local-LLM first-class path
@@ -480,6 +577,7 @@ knowledge base yourself from materials you are licensed to use. See
 ```bash
 .venv/bin/pytest tutor/ -q    # offline tutor tests, no external LLM call
 .venv/bin/python tools/bench_local_500ms.py   # reproduce the local latency figures
+QT_QPA_PLATFORM=offscreen .venv/bin/python tools/r11_ui_gate.py --run   # UI gate, 9 sizes
 ```
 
 - Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before modifying bundled
@@ -565,6 +663,17 @@ fuses it for small tilts, and for large turns the page is rotated by the model a
 first and residual tilt is estimated locally, covering 0–360°. A sideways-lying page
 remains a known weak spot (see the r9 release notes).
 
+**Does the board clear between questions?**
+No. Since r11, answer blocks append with a divider; previous answers, follow-ups and
+interactive widgets stay on the board until the session ends or the pupil clears it
+manually. Loading placeholders and error messages never wipe the existing board.
+
+**What if the question region looks uncertain?**
+The region tracker clusters line blocks into a single question and rejects blank,
+occluded, whole-page, merged or near-square regions; it then falls back to the last good
+crop, retries, or degrades to an honest blank state, and the badge shows that real state
+instead of claiming a complete block was found.
+
 **Which models, platforms and data stay local?**
 Use DeepSeek or any OpenAI-compatible `/v1/chat/completions` endpoint with your own
 key. macOS (Intel) is tested; Windows/Linux packaging is on the roadmap. Wake-word
@@ -583,10 +692,12 @@ Writing about AITutorAir, teaching with it, or sharing it with a parent group? S
 - [Press release (EN + ZH)](docs/launch/press_release.md)
 - [One-click share links](docs/launch/share_links.md) — pre-filled posts for X, LinkedIn, Hacker News, Reddit, Telegram, 微博 and email
 - [Outreach playbook](docs/launch/outreach_playbook.md) — teacher emails, blogger pitch and awesome-list PR drafts
-- [r10 launch kit](docs/launch/r10_launch_kit.md) — r10 one-liners, social posts, demo assets and GitHub topics
+- [r11 launch kit](docs/launch/r11_launch_kit.md) — r11 one-liners, social posts, demo assets and GitHub topics
+- [r10 launch kit](docs/launch/r10_launch_kit.md) — r10 one-liners, social posts and GitHub topics (history)
 - [r9 launch kit](docs/launch/r9_launch_kit.md) — r9 one-liners, social posts and GitHub topics
+- [r11 release notes](docs/release_notes/v0.1.0-r11.md) — stable crop, board preservation, pre-think warm path, layout overhaul, UI gate
 - [r10 release notes](docs/release_notes/v0.1.0-r10.md) — classroom loop, on-the-spot grading, AI classmate, learner memory, `quiz_card`
-- Social cards: [wide 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
+- Social cards: [wide 1600×900](docs/launch/social_cards_r11/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards_r11/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png)
 - Technical write-ups: [local first response under 500 ms](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [any-angle deskew](docs/launch/blog_02_4k_any_angle_deskew.md) · [中文版 1](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [中文版 2](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md)
 
 Citation metadata is in [`CITATION.cff`](CITATION.cff); machine-readable project notes are in [`llms.txt`](llms.txt).
@@ -607,8 +718,9 @@ sub-500ms local response, Skydive, StarDive, DeepDive, Freefall, OpenSkydive,
 DeskDive, OpenDive, Fudan Affiliated High School, classroom loop, teach-ask-practise-grade,
 on-the-spot grading, instant grading, error-cause feedback, quiz card, AI classmate,
 AI teacher + AI classmates, multi-agent classroom, interactive classroom, learner memory,
-mastery tracking, spaced review, lifelong personalized tutoring, OpenMAIC, DeepTutor,
-THU-MAIC, HKUDS, 多智能体课堂, 互动课堂, 当场批改, AI 家教, AI 老师 + AI 同学,
+mastery tracking, spaced review, lifelong personalized tutoring, single-question crop,
+question-region fallback, pre-think cache, standby frame reuse, UI self-check gate,
+OpenMAIC, DeepTutor, THU-MAIC, HKUDS, 多智能体课堂, 互动课堂, 当场批改, AI 家教, AI 老师 + AI 同学,
 教问练批, 学习者记忆, 终身个性化辅导.
 
 **Benchmark keywords (independent project, not affiliated):** OpenMAIC (THU-MAIC),

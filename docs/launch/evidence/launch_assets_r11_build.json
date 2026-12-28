@@ -1,0 +1,42 @@
+{
+  "generated_by": "tools/build_launch_assets_r11.py (Pillow + OpenCV deterministic drawing, no generative image models)",
+  "version": "v0.1.0-r11",
+  "social_preview": "docs/launch/social_preview_r11_1280x640.png",
+  "social_preview_size": [
+    1280,
+    640
+  ],
+  "social_cards": [
+    {
+      "path": "docs/launch/social_cards_r11/card_wide_1600x900.png",
+      "size": [
+        1600,
+        900
+      ]
+    },
+    {
+      "path": "docs/launch/social_cards_r11/card_square_1080.png",
+      "size": [
+        1080,
+        1080
+      ]
+    },
+    {
+      "path": "docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png",
+      "size": [
+        1242,
+        1660
+      ]
+    }
+  ],
+  "demo_mp4": "docs/launch/demo_aitutorair_r11.mp4",
+  "demo_gif": "docs/launch/demo_aitutorair_r11.gif",
+  "demo_duration_s": 44.2,
+  "demo_sources": [
+    "docs/screenshots/aitutorair_r11_standby_silent.png",
+    "docs/screenshots/aitutorair_r11_classroom_teach_ask.png",
+    "docs/screenshots/aitutorair_r11_classroom_grade_quiz.png",
+    "docs/screenshots/aitutorair_r11_stateflow_big.png"
+  ],
+  "notes": "Real r11 full-window screens offscreen-rendered from the packed app with a self-written synthetic worksheet; no pupil data. Numbers: pre-think harness (hint 2.2 ms, first token 968 vs 1425 ms, lead 457 ms), crop 4/4, UI gate 9 sizes."
+}

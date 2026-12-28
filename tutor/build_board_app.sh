@@ -37,8 +37,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleName</key><string>AITutorAir</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>2.7.0</string>
-	<key>CFBundleVersion</key><string>27</string>
+	<key>CFBundleShortVersionString</key><string>2.8.0</string>
+	<key>CFBundleVersion</key><string>28</string>
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>LSMultipleInstancesProhibited</key><true/>
 	<key>NSHighResolutionCapable</key><true/>

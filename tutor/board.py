@@ -44,7 +44,9 @@ import edu_skills
 import interaction_skills
 import learner_memory
 import kb
+import prethink_cache
 import qtypes
+import region_tracker
 import socratic
 import vision_upload as vu
 try:
@@ -842,6 +844,15 @@ class BoardEngine:
             except Exception as exc:
                 log(f"后台陪学观察初始化失败（忽略）：{exc}")
 
+        # r11：待机帧/预思考本地缓存（纯离线，命中即复用最新帧与已备思路，跳过冷启动串行等待）
+        self.prethink = prethink_cache.PrethinkCache(
+            ttl_s=float(cfg.get("background_context_ttl_s", 300.0)))
+        # r11：右侧题干题区跟踪状态机（失败沿用 last_good 并如实标注徽标）
+        self.region_tracker = region_tracker.RegionTracker(
+            ttl_s=float(cfg.get("region_fallback_ttl_s", 20.0)))
+        self._last_region_preview_at = 0.0
+        self._focus_qid = ""  # r11：当前跟踪题目标题号，换题/观察刷新后同步给右侧题区预览
+
         self._ask_gen = 0
         self._last_visual: dict[str, str] = {}   # 会话 -> 上次发给模型的题图指纹（同图追问不再重复发图）
         self._ask_lock = threading.Lock()
@@ -1032,6 +1043,10 @@ class BoardEngine:
             "qtype": req.get("qtype", ""),
             "visual": req.get("visual", ""),
             "kb_hits": int(req.get("kb_hits") or 0),
+            "prethink_cache_hit": bool(req.get("prethink_cache_hit")),
+            "frame_source": str(req.get("frame_source") or ""),
+            "timing": {"frame_s": round(float(req.get("t_frame") or 0) - float(req.get("t_ask") or 0), 3),
+                       "first_s": round(float(req.get("t_first") or 0) - float(req.get("t_ask") or 0), 3)},
             "error": str(error)[:500],
         }
         self._write_request_log(rec)
@@ -1542,6 +1557,17 @@ class BoardEngine:
                             with self.frames_lock:
                                 self.frames.append(fr)
                                 self.latest_frame = fr
+                            # r11：待机期持续缓存最新帧（唤醒到来直接复用，跳过再抓图）
+                            try:
+                                self.prethink.record_frame(
+                                    base64.b64encode(data).decode("ascii"), sharp=sharp)
+                            except Exception:
+                                pass
+                            # r11：节流刷新右侧题区预览（本地跟踪状态机，失败走兜底/沿用）
+                            now_fr = time.time()
+                            if now_fr - self._last_region_preview_at >= 0.6:
+                                self._last_region_preview_at = now_fr
+                                self._region_preview(im, self._focus_qid)
                 if time.time() - last_stale_check > 3.0:
                     last_stale_check = time.time()
                     with self.frames_lock:
@@ -1558,6 +1584,25 @@ class BoardEngine:
         if fr is not None and time.time() - fr.ts <= max_age:
             return fr
         return None
+
+    def _region_preview(self, im: np.ndarray, focus_qid: str = "") -> None:
+        """r11：本地题区跟踪 → region_preview 事件；失败沿用 last_good/降级，不空白、不假报整页。"""
+        if im is None or getattr(im, "size", 0) == 0:
+            return
+        try:
+            res = self.region_tracker.update(im, focus_qid=focus_qid)
+        except Exception as exc:
+            log(f"region preview 跟踪失败（忽略）：{exc}")
+            return
+        jpeg_b64 = ""
+        if res.get("jpeg"):
+            try:
+                jpeg_b64 = base64.b64encode(res["jpeg"]).decode("ascii")
+            except Exception:
+                jpeg_b64 = ""
+        self._emit("region_preview", status=res["status"], badge=res["badge"],
+                   note=res["note"], source=res["source"], qid=res.get("qid", ""),
+                   jpeg_b64=jpeg_b64, region=list(res["region"]) if res["region"] else None)
 
     def _select_frame(self) -> Frame | None:
         now = time.time()
@@ -1911,8 +1956,20 @@ class BoardEngine:
                     else:
                         parsed["observed_at"] = time.time()
                         self.study_tracker.observe(parsed, time.time())
+                        # r11：待机期把各题已备思路/提示写入本地预思考缓存，提问命中即复用
+                        try:
+                            for q in (parsed.get("questions") or []):
+                                if not isinstance(q, dict):
+                                    continue
+                                self.prethink.prepare(
+                                    str(q.get("id") or focus), ideas=q.get("angles"),
+                                    quick_hint=q.get("quick_hint"), thought=q.get("thought"),
+                                    stuck=q.get("stuck"), frame_b64=full_b64 or crop_b64 or "")
+                        except Exception:
+                            pass
                         title = str(parsed.get("page_title") or "").strip()
                         focus = str(parsed.get("focus_question") or "").strip()
+                        self._focus_qid = focus
                         summary = ("已看卷：" + (title or (f"第{focus}题" if focus else "已识别题目")))
                         self.page_summary = summary
                         self._idle_anchor = fr.small.copy()
@@ -3938,8 +3995,11 @@ class BoardEngine:
             self._solving = True
             self._req_seq += 1
             rid = self._req_seq
-            self._req_active = {"id": rid, "question": question, "t0": time.time(), "attempts": [], "image": "",
-                                "session_id": sid}
+            self._req_active = {"id": rid, "question": question, "t0": time.time(),
+                                "t_ask": time.monotonic(),
+                                "attempts": [], "image": "",
+                                "session_id": sid, "t_frame": 0.0, "t_first": 0.0,
+                                "frame_source": ""}
         self._ask_gen += 1
         ag = self._ask_gen
         self._write_request_log({"event": "ask", "id": rid, "question": question})
@@ -3958,6 +4018,23 @@ class BoardEngine:
             self._emit("question", text=question)
             self._stage("process", "把题目上传 DeepSeek 解读")
             self.set_state("solving", "正在看卷并解题…")
+        # r11：本地预思考缓存命中 → 复用待机期最新帧与已备思路，跳过冷抓图/冷启动串行等待
+        pre_hit = None
+        try:
+            pre_hit = self.prethink.match(question)
+        except Exception:
+            pre_hit = None
+        if pre_hit:
+            self.prethink.mark_hit(question)
+            self._req_active["prethink_cache_hit"] = True
+            self._req_active["prethink_qid"] = str(pre_hit.get("id") or "")
+            self._focus_qid = str(pre_hit.get("id") or self._focus_qid)
+            self._emit("prethink_cache", hit=True, qid=str(pre_hit.get("id") or ""),
+                       ideas=len(pre_hit.get("ideas") or []))
+        else:
+            self.prethink.miss()
+            self._req_active["prethink_cache_hit"] = False
+            self._emit("prethink_cache", hit=False, qid="", ideas=0)
         self.solver.submit(self._solve_worker, question, ag)
 
     def ask_sync(self, question: str) -> tuple[bool, str, dict[str, Any]]:
@@ -4319,9 +4396,30 @@ class BoardEngine:
             self._note_question_pattern(question)
             if not self.api_key:
                 raise RuntimeError("未找到 DeepSeek API Key（请检查项目 .env.local 或 credentials.json）")
-            # 提问瞬间强制 CameraBridge 立刻写一张最新 4K 帧（不等 1fps 节拍），并在多帧里挑最清晰的一张
-            self._request_fresh_frame()
-            fr = self._select_frame()
+            # r11：预思考命中 → 优先复用待机期已缓存的最新帧，跳过“等收音结束→再抓图”冷路径
+            fr = None
+            if req.get("prethink_cache_hit"):
+                try:
+                    wf = self.prethink.latest_frame()
+                    if wf and wf.get("b64"):
+                        data = base64.b64decode(wf["b64"])
+                        im = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+                        small = (cv2.resize(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (64, 36))
+                                 if im is not None else np.zeros((36, 64), np.uint8))
+                        fr = Frame(ts=float(wf.get("ts") or time.time()), data=data,
+                                   sharp=float(wf.get("sharp") or 0.0), small=small, im=im)
+                        if self._req_active is not None:
+                            self._req_active["frame_source"] = "standby_cache"
+                        log(f"#{rid} 预思考命中：复用待机缓存帧（age={time.time() - float(wf.get('ts') or 0):.1f}s），跳过冷抓图")
+                except Exception as exc:
+                    log(f"#{rid} 缓存帧复用失败，回退冷路径：{exc}")
+                    fr = None
+            if fr is None:
+                # 提问瞬间强制 CameraBridge 立刻写一张最新 4K 帧（不等 1fps 节拍），并在多帧里挑最清晰的一张
+                self._request_fresh_frame()
+                fr = self._select_frame()
+                if fr is not None and self._req_active is not None:
+                    self._req_active["frame_source"] = "fresh_select"
             if fr is None:
                 # 摄像头卡死时不等用户重问：立刻自动重启并等新帧，拿到就直接解题
                 log("提问时暂无新鲜画面，尝试自动恢复摄像头…")
@@ -4337,6 +4435,8 @@ class BoardEngine:
             if fr is None:
                 raise RuntimeError("摄像头暂时没有恢复画面，已自动重启摄像头，请等 2 秒再问一次")
             full_b64, crop_b64, img_info = self._frame_images(fr)
+            if self._req_active is not None:
+                self._req_active["t_frame"] = time.monotonic()
             crop_data_url = ""
             crop_path = ""
             chosen = ""
@@ -4416,7 +4516,9 @@ class BoardEngine:
                     raise RuntimeError(f"模型没有返回解答：{detail}")
                 answer = ensure_graph_visual(answer, question)
             if first_at is None:
-                first_at = time.time()
+                first_at = time.monotonic()
+            if self._req_active is not None:
+                self._req_active["t_first"] = first_at
             elapsed = time.time() - t0
             self._record_usage("solve", usage, elapsed)
             raw_answer = answer
@@ -4723,6 +4825,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
         study = Signal(dict)
         hotkey = Signal(bool, str)
         prethink = Signal(dict)
+        region_preview = Signal(dict)
+        prethink_cache = Signal(dict)
 
     def rounded_pixmap(pm: QPixmap, w: int, h: int, radius: int) -> QPixmap:
         src = pm.scaled(w, h, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
@@ -5027,6 +5131,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 "study_progress": lambda **kw: self.bridge.study.emit(kw),
                 "hotkey_state": lambda down=False, source="": self.bridge.hotkey.emit(bool(down), str(source)),
                 "prethink_hit": lambda **kw: self.bridge.prethink.emit(kw),
+                "region_preview": lambda **kw: self.bridge.region_preview.emit(kw),
+                "prethink_cache": lambda **kw: self.bridge.prethink_cache.emit(kw),
             })
             # 复用上次空闲看卷的纸面摘要：同一张试卷重启后不重复调用 API
             if self.engine.page_summary:
@@ -5133,7 +5239,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
             left_card.setObjectName("card")
             self.left_card = left_card
             left_card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
-            left_card.setFixedHeight(328 if self.height() >= 860 else 226)
+            left_card.setFixedHeight(400 if self.height() >= 800 else 226)
             lv = QVBoxLayout(left_card)
             lv.setContentsMargins(10, 9, 10, 9)
             lv.setSpacing(7)
@@ -5162,12 +5268,12 @@ def run_gui(cfg: dict[str, Any]) -> int:
             lv.addLayout(lfoot)
             top_row.addWidget(left_card, 36)
 
-            # 中缝窄设置篮（140–170px）：摄像头下拉 + 按钮 + 内联 checkbox + 状态流 + 提示 + 静默上行
+            # 中缝控制列（r11：300px 宽，摄像头下拉+按钮同行、单行 checkbox、整块状态机 284×316 + 提示）
             rail = QFrame()
             rail.setObjectName("rail")
             self.rail = rail
-            rail.setFixedWidth(196)
-            rail.setFixedHeight(328 if self.height() >= 860 else 226)
+            rail.setFixedWidth(300)
+            rail.setFixedHeight(400 if self.height() >= 800 else 226)
             rail_scroll = QScrollArea(rail)
             rail_scroll.setWidgetResizable(True)
             rail_scroll.setFrameShape(QFrame.NoFrame)
@@ -5199,10 +5305,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
             rv.addLayout(cam_row)
             self.cam_combo = QComboBox()
             self.cam_combo.setFixedHeight(24)
-            self.cam_combo.setMinimumWidth(174)
-            self.cam_combo.setMaximumWidth(176)
+            self.cam_combo.setMinimumWidth(110)
+            self.cam_combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             self.cam_combo.setToolTip("默认自动：外置 USB 优先，其次 iPhone 连续互通/桌上视角（朝下），最后才内建；可在这里切换")
-            rv.addWidget(self.cam_combo)
 
             self.btn_pause = QPushButton("暂停")
             self.btn_pause.setObjectName("btnPrimary")
@@ -5212,20 +5317,23 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self.btn_history.setToolTip("历史回看：回看问过的问题与解答（H）")
             self.btn_pause.setFixedHeight(26)
             self.btn_history.setFixedHeight(26)
+            self.btn_pause.setMinimumWidth(58)
+            self.btn_history.setFixedWidth(52)
+            # r11：摄像头下拉 + 暂停 + 历史 同一行（中缝 300px 可容），给状态机腾出整块高度
             btn_row = QHBoxLayout()
             btn_row.setSpacing(6)
-            btn_row.addWidget(self.btn_pause, 1)
-            btn_row.addWidget(self.btn_history, 1)
+            btn_row.addWidget(self.cam_combo, 1)
+            btn_row.addWidget(self.btn_pause, 0)
+            btn_row.addWidget(self.btn_history, 0)
             rv.addLayout(btn_row)
 
             # 内联设置篮（不再有“设置”按钮/下拉菜单；按 Word 第 38/56/73/80–81 段去掉“语音回复”）
             basket = QFrame()
             basket.setObjectName("basket")
             self.basket = basket
-            bv_box = QGridLayout(basket)
+            bv_box = QHBoxLayout(basket)
             bv_box.setContentsMargins(4, 2, 4, 2)
-            bv_box.setHorizontalSpacing(3)
-            bv_box.setVerticalSpacing(1)
+            bv_box.setSpacing(8)
             self.chk_widgets = QCheckBox("互动图")
             self.chk_widgets.setChecked(True)
             self.chk_widgets.setToolTip("允许显示可动手操作的互动图（关闭后只显示文字提示）")
@@ -5235,12 +5343,11 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self.chk_pin = QCheckBox("窗口置顶")
             self.chk_pin.setChecked(bool(cfg.get("always_on_top", False)))
             self.chk_pin.setToolTip("默认不置顶；勾选后让本窗口始终显示在其他窗口前面")
-            # 2×2 紧凑内联设置篮（互动图 / 唤醒词 / 窗口置顶；默认不置顶，无语音回复）
-            bv_box.addWidget(self.chk_widgets, 0, 0)
-            bv_box.addWidget(self.chk_wake, 0, 1)
-            bv_box.addWidget(self.chk_pin, 1, 0)
-            bv_box.setColumnStretch(0, 1)
-            bv_box.setColumnStretch(1, 1)
+            # 1×3 单行内联设置篮（互动图 / 唤醒词 / 窗口置顶；默认不置顶，无语音回复）
+            bv_box.addWidget(self.chk_widgets, 0, Qt.AlignVCenter)
+            bv_box.addWidget(self.chk_wake, 0, Qt.AlignVCenter)
+            bv_box.addWidget(self.chk_pin, 0, Qt.AlignVCenter)
+            bv_box.addStretch(1)
             rv.addWidget(basket)
 
             # 五阶段“上传下达”状态流（真实事件驱动；含两条上行与 本机→云端→模型→白板 拓扑）
@@ -5274,7 +5381,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
             right_card.setObjectName("card")
             self.right_card = right_card
             right_card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
-            right_card.setFixedHeight(328 if self.height() >= 860 else 226)
+            right_card.setFixedHeight(400 if self.height() >= 800 else 226)
             rr = QVBoxLayout(right_card)
             rr.setContentsMargins(12, 9, 12, 9)
             rr.setSpacing(7)
@@ -5407,6 +5514,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
             b.study.connect(self._on_study)
             b.hotkey.connect(self._on_hotkey)
             b.prethink.connect(self._on_prethink)
+            b.region_preview.connect(self._on_region_preview)
+            b.prethink_cache.connect(self._on_prethink_cache)
             self.btn_history.clicked.connect(self._open_history)
             self.btn_pause.clicked.connect(self._toggle_pause)
             self.cam_combo.currentIndexChanged.connect(self._on_camera_changed)
@@ -5570,7 +5679,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
             # 按窗口高度自适应上方三卡高度：常用屏(≥860)给 304px 让中缝所有控件/状态机完整可见；
             # 小窗口(如 720 离屏)压到 226px，保证下方白板始终 ≥50% 高度。
             try:
-                target = 328 if self.height() >= 860 else 226
+                target = 400 if self.height() >= 800 else 226
                 for w in (getattr(self, "left_card", None), getattr(self, "right_card", None), getattr(self, "rail", None)):
                     if w is not None and w.height() != target:
                         w.setFixedHeight(target)
@@ -5670,7 +5779,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self._timestamp = ""
             self._set_region_placeholder("把试卷放到镜头前 · 识别后会在这里放大显示这道题的区域", "等待识别")
             self._flow_node("standby")
-            self._push_board({"status": "", "text": "", "final": True, "timestamp": "", "question": ""})
+            self._push_board({"status": "", "text": "", "final": True, "mode": "clear",
+                              "timestamp": "", "question": ""})
             self._refresh_header()
 
         @staticmethod
@@ -5794,6 +5904,47 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 self._flow_node("solving", f"命中预思考：第{qid}题 · 已备{n}条思路",
                                 prethink_hit=True, prethink_id=qid, prethink_angles=n)
 
+        def _on_prethink_cache(self, info: dict) -> None:
+            """r11：本地预思考缓存命中/未命中 → 状态机子态 + 日志可观察（角标“预”）。"""
+            hit = bool(info.get("hit"))
+            qid = str(info.get("qid") or "")
+            ideas = int(info.get("ideas") or 0)
+            self._flow_sub(prethink_cache_hit=hit, prethink_cache_qid=qid)
+            log(f"预思考缓存：{'命中' if hit else '未命中'} qid={qid} ideas={ideas}")
+
+        def _on_region_preview(self, info: dict) -> None:
+            """r11：本地题区跟踪结果 → 右侧题图；沿用/遮挡/倾斜/重试如实上徽标，不空白、不假报整页。"""
+            try:
+                jpeg_b64 = str(info.get("jpeg_b64") or "")
+                status = str(info.get("status") or "")
+                badge = str(info.get("badge") or "")
+                note = str(info.get("note") or "")
+                if jpeg_b64:
+                    raw = base64.b64decode(jpeg_b64)
+                    pm = QPixmap()
+                    pm.loadFromData(raw)
+                    if not pm.isNull():
+                        self._zoom_pm = pm
+                        self._region_key = ("preview", hashlib.sha1(raw).hexdigest()[:16])
+                        self._refresh_region_view()
+                        colors = {"ok": ("#e8f7ee", "#1f8f47"),
+                                  "fallback_last": ("#f2f2f7", "#6e6e73"),
+                                  "occluded": ("#fff4e5", "#b25e09"),
+                                  "skewed": ("#fff4e5", "#b25e09")}
+                        bg, fg = colors.get(status, ("#f2f2f7", "#6e6e73"))
+                        self._set_region_badge(badge or "已定位题区", bg, fg)
+                        if note:
+                            self.region_caption.setText(note)
+                        return
+                if self._zoom_pm is not None and status == "fallback_last":
+                    self._set_region_badge(badge or "沿上一帧", "#f2f2f7", "#6e6e73")
+                    if note:
+                        self.region_caption.setText(note)
+                    return
+                self._set_region_placeholder(note or "等待识别题目区域…", badge or "重试中")
+            except Exception as exc:
+                log(f"region_preview 刷新失败（忽略）：{exc}")
+
         def _on_study(self, info: dict) -> None:
             """后台静默观察进度（真实 observe 结果）→ 后台线：静默准备 bg_watch / 已备思路 prethink_ready。"""
             status = str(info.get("status") or "")
@@ -5912,7 +6063,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
                             (f"已唤醒 · 按住 {hk_label} 继续说，或说「结束」收尾" if hk_down
                              else f"已唤醒 · 按住 {hk_label} 继续说，或说「结束」收尾") + extra)
                     else:
-                        self.detail.setText("直接说问题或补充；「加特林」或「结束」前都算同一会话" + extra)
+                        self.detail.setText("直接说 · 「加特林」唤醒 · 「结束」收尾" + extra)  # r11：中缝 300px 下完整显示，不再出现省略号
                 else:
                     self.status.setText("待机中")
                     if not self.engine.asr_ready:
@@ -5978,6 +6129,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self._set_region_placeholder("正在定位这道题的区域…", "识别中", "#e8f0fe", "#0071e3")
             self._push_board({
                 "question": self._pretty_question(question), "loading": True,
+                "mode": "append",
                 "timestamp": self._timestamp, "text": "", "final": True, "note": "",
             })
             self._refresh_header()
@@ -6092,6 +6244,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 payload = {
                     "question": self._pretty_question(self._question), "text": text, "final": True,
                     "timestamp": ts, "note": note,
+                    # r11：会话内新问答追加到末尾；整段打通版仍整体替换（历史回顾口径）
+                    "mode": "replace" if kind == "session_synthesis" else "append",
                 }
                 # H7 三层兜底之三：允许互动图、非 Socratic 首屏、且答案没有合法 widget → 按学科挂「示例互动」
                 try:
@@ -6139,7 +6293,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 self._flow_node("error", message)
             self._stage_reset.start(6000)
             self._push_board({
-                "question": self._pretty_question(self._question), "error": message, "final": True, "timestamp": self._timestamp,
+                "question": self._pretty_question(self._question), "error": message, "final": True,
+                "mode": "append", "timestamp": self._timestamp,
             })
             self.detail.setText("⚠︎ " + message + "（详情已记入 requests.log）")
 
@@ -6167,6 +6322,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
             jpg = CAMDIR / "latest_preview.jpg"
             if not jpg.exists():
                 jpg = CAMDIR / "latest.jpg"
+            if os.environ.get("AI_FUZHU_NO_PREVIEW_CACHE"):
+                jpg = CAMDIR / "__gate_no_preview_cache__.jpg"  # r11 gate/截图：绝不复用用户真实摄像头缓存
             try:
                 if jpg.exists():
                     mt = jpg.stat().st_mtime
@@ -6349,6 +6506,77 @@ def run_gui(cfg: dict[str, Any]) -> int:
                         win.stage_flow.update()
                 except Exception:
                     pass
+            # ---- r11 合成演示场景扩展（仅供离线 gate / 截图；不改真实统计文件）----
+            try:
+                sflow = win.stage_flow
+                ems = demo.get("edge_ms")
+                if isinstance(ems, dict):
+                    nowt = sflow._now()
+                    try:
+                        from ui_stageflow import _EdgeStat as _ES
+                    except Exception:
+                        _ES = None
+                    for eid, ms in ems.items():
+                        try:
+                            if _ES is not None:
+                                sflow._stats[eid] = _ES([[nowt - 30.0, float(ms)]])
+                        except Exception:
+                            pass
+                if demo.get("flow_node"):
+                    sflow.set_node(str(demo.get("flow_node")), "")
+                    sflow.reduced_motion = True
+                if demo.get("prethink_hit") or demo.get("prethink_ready"):
+                    sflow.sub = dict(getattr(sflow, "sub", {}) or {})
+                    sflow.sub.update({"prethink_hit": bool(demo.get("prethink_hit")),
+                                      "prethink_count": int(demo.get("prethink_count") or demo.get("prethink_ready") or 0)})
+                su = demo.get("silent_upload")
+                if isinstance(su, dict):
+                    sflow.silent_enabled = bool(su.get("enabled", True))
+                    sflow.silent_status = str(su.get("status") or "done")
+                    sflow.silent_interval_s = int(su.get("interval_s") or 60)
+                sflow.update()
+            except Exception:
+                pass
+            js_after = demo.get("js_after")
+            if isinstance(js_after, list):
+                for item in js_after:
+                    try:
+                        delay_ms, code = int(item[0]), str(item[1])
+                        QTimer.singleShot(delay_ms, lambda c=code: win.view.page().runJavaScript(c))
+                    except Exception:
+                        pass
+            # r11：合成场景里让白板滚到指定位置（截图排版用；不改内容）
+            if demo.get("scroll_js") is not None:
+                _sj = str(demo.get("scroll_js"))
+                _sd = int(demo.get("scroll_delay_ms") or 2000)
+                _sc_t = QTimer(win)
+                _sc_t.setInterval(400)
+                _sc_t.timeout.connect(lambda c=_sj: win.view.page().runJavaScript(c))
+                QTimer.singleShot(_sd, _sc_t.start)
+            # r11：合成场景里让 quiz_card 演示“点一次选项当场批改”（等组件挂载后再点，不依赖固定延时）
+            if demo.get("pick_quiz") is not None:
+                _pi = int(demo.get("pick_quiz"))
+
+                def _try_pick(tries: int = 0) -> None:
+                    def _cb(res) -> None:
+                        try:
+                            n = int(res or 0)
+                        except Exception:
+                            n = 0
+                        if n >= 1:
+                            win.view.page().runJavaScript(
+                                "(function(){var b=document.querySelector('.widget');"
+                                "if(b&&b.__quiz_card){b.__quiz_card.pick(%d);"
+                                "setTimeout(function(){var sc=document.getElementById('scroll')||document.scrollingElement;"
+                                "if(sc){sc.scrollTop=sc.scrollHeight;}},350);return 1;}return 0;})()" % _pi,
+                                lambda r: setattr(win, "_r11_pick_res", r))
+                        elif tries < 110:
+                            QTimer.singleShot(120, lambda: _try_pick(tries + 1))
+                    try:
+                        win.view.page().runJavaScript("document.querySelectorAll('.widget').length", _cb)
+                    except Exception:
+                        pass
+                QTimer.singleShot(900, _try_pick)
         except Exception as exc:
             log(f"GUI demo 注入失败：{exc}")
 
@@ -6431,6 +6659,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     "rail_viewport": [win.rail_scroll.viewport().width(), win.rail_scroll.viewport().height()],
                     "rail_inner_size": [win.rail_inner.width(), win.rail_inner.height()],
                     "stageflow_size": [win.stage_flow.width(), win.stage_flow.height()],
+                    "r11_pick_res": getattr(win, "_r11_pick_res", "n/a"),
                     "rail_scroll_max": win.rail_scroll.verticalScrollBar().maximum(),
                     "rail_visibility": rail_vis,
                     "header_status_visible": bool(win.status.isVisible()),
@@ -6466,8 +6695,22 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     "tts_engine": str(win.engine.cfg.get("tts_engine", "")),
                     "voice_reply": bool(win.engine.cfg.get("voice_reply", False)),
                 }
+                # r11 发布门禁探针：关键控件几何 / 文字不截断 / 状态机节点与标签 / 白板 DOM（只读）
+                try:
+                    import ui_gate_probe
+                    info["gate"] = ui_gate_probe.collect(win)
+                except Exception as _ge:
+                    info["gate"] = {"ok": False, "error": f"{type(_ge).__name__}: {_ge}"}
                 Path(_dump_path).write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
-                win.grab().save(str(Path(_dump_path).with_suffix(".png")))
+                try:
+                    win.grab().save(str(Path(_dump_path).with_suffix(".png")))
+                except Exception:
+                    pass
+                try:
+                    if os.environ.get("AI_FUZHU_GATE_QUIT"):
+                        QTimer.singleShot(50, lambda: os._exit(0))
+                except Exception:
+                    pass
             except Exception:
                 pass
         QTimer.singleShot(max(500, _smoke_ms - 250), _dump_ui)

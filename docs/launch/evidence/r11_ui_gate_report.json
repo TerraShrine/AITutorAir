@@ -1,0 +1,3557 @@
+{
+ "generated_at": "2026-12-29 01:50:40",
+ "app": "/Users/macbook/Doubao/chats/2026-12-26/new-chat-2/MiniSkydive/tutor/build/AITutorAir.app/Contents/MacOS/launcher",
+ "app_exists": true,
+ "results": [
+  {
+   "size": "1000x820",
+   "scene": "classroom",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        -107,
+        870,
+        350,
+        242
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 249,
+     "scrollTop": 235,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x820.png",
+    "png_size": [
+     1000,
+     820
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x820",
+    "scene": "classroom",
+    "seconds": 22.1,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x820.json"
+   }
+  },
+  {
+   "size": "1000x820",
+   "scene": "grade",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        -44,
+        870,
+        287,
+        242
+       ],
+       "scrollH": 285,
+       "clientH": 285,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "练一练 · 当场批改\n点选项 → 马上判定 + 看解析（本地判分，不联网）\n第 "
+      }
+     ],
+     "ansLen": 373,
+     "blocks": 1,
+     "scrollH": 577,
+     "clientH": 249,
+     "scrollTop": 312,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1000x820.png",
+    "png_size": [
+     1000,
+     820
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x820",
+    "scene": "grade",
+    "seconds": 20.7,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1000x820.json"
+   }
+  },
+  {
+   "size": "1000x820",
+   "scene": "standby",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 54,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        -107,
+        870,
+        350,
+        242
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 249,
+     "scrollTop": 235,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1000x820.png",
+    "png_size": [
+     1000,
+     820
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x820",
+    "scene": "standby",
+    "seconds": 20.9,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1000x820.json"
+   }
+  },
+  {
+   "size": "1000x820",
+   "scene": "solving_ms",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        -107,
+        870,
+        350,
+        242
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 249,
+     "scrollTop": 235,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1000x820.png",
+    "png_size": [
+     1000,
+     820
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x820",
+    "scene": "solving_ms",
+    "seconds": 21.9,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1000x820.json"
+   }
+  },
+  {
+   "size": "1000x902",
+   "scene": "classroom",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x902.png",
+    "png_size": [
+     1000,
+     902
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x902",
+    "scene": "classroom",
+    "seconds": 24.2,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x902.json"
+   }
+  },
+  {
+   "size": "1000x920",
+   "scene": "classroom",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        -17,
+        870,
+        350,
+        332
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 339,
+     "scrollTop": 145,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x920.png",
+    "png_size": [
+     1000,
+     920
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x920",
+    "scene": "classroom",
+    "seconds": 22.9,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x920.json"
+   }
+  },
+  {
+   "size": "1000x1000",
+   "scene": "classroom",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        63,
+        870,
+        350,
+        412
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 419,
+     "scrollTop": 65,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x1000.png",
+    "png_size": [
+     1000,
+     1000
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x1000",
+    "scene": "classroom",
+    "seconds": 21.8,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x1000.json"
+   }
+  },
+  {
+   "size": "1000x1068",
+   "scene": "classroom",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        128,
+        870,
+        350,
+        477
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 487,
+     "scrollTop": 0,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x1068.png",
+    "png_size": [
+     1000,
+     1068
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x1068",
+    "scene": "classroom",
+    "seconds": 21.5,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x1068.json"
+   }
+  },
+  {
+   "size": "1000x1068",
+   "scene": "grade",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        194,
+        870,
+        287,
+        480
+       ],
+       "scrollH": 285,
+       "clientH": 285,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "练一练 · 当场批改\n点选项 → 马上判定 + 看解析（本地判分，不联网）\n第 "
+      }
+     ],
+     "ansLen": 373,
+     "blocks": 1,
+     "scrollH": 577,
+     "clientH": 487,
+     "scrollTop": 74,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1000x1068.png",
+    "png_size": [
+     1000,
+     1068
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x1068",
+    "scene": "grade",
+    "seconds": 23.5,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1000x1068.json"
+   }
+  },
+  {
+   "size": "1000x1068",
+   "scene": "standby",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 54,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        128,
+        870,
+        350,
+        477
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 487,
+     "scrollTop": 0,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1000x1068.png",
+    "png_size": [
+     1000,
+     1068
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x1068",
+    "scene": "standby",
+    "seconds": 22.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1000x1068.json"
+   }
+  },
+  {
+   "size": "1000x1068",
+   "scene": "solving_ms",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        128,
+        870,
+        350,
+        477
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 487,
+     "scrollTop": 0,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1000x1068.png",
+    "png_size": [
+     1000,
+     1068
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1000x1068",
+    "scene": "solving_ms",
+    "seconds": 23.8,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1000x1068.json"
+   }
+  },
+  {
+   "size": "1440x900",
+   "scene": "classroom",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        -37,
+        1310,
+        350,
+        312
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 319,
+     "scrollTop": 165,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1440x900.png",
+    "png_size": [
+     1440,
+     900
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1440x900",
+    "scene": "classroom",
+    "seconds": 23.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1440x900.json"
+   }
+  },
+  {
+   "size": "1512x982",
+   "scene": "classroom",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        45,
+        1382,
+        350,
+        394
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 401,
+     "scrollTop": 83,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1512x982.png",
+    "png_size": [
+     1512,
+     982
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1512x982",
+    "scene": "classroom",
+    "seconds": 24.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1512x982.json"
+   }
+  },
+  {
+   "size": "1512x982",
+   "scene": "grade",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        52,
+        1382,
+        326,
+        378
+       ],
+       "scrollH": 324,
+       "clientH": 324,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "练一练 · 当场批改\n点选项 → 马上判定 + 看解析（本地判分，不联网）\n第 "
+      }
+     ],
+     "ansLen": 444,
+     "blocks": 1,
+     "scrollH": 587,
+     "clientH": 401,
+     "scrollTop": 186,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1512x982.png",
+    "png_size": [
+     1512,
+     982
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1512x982",
+    "scene": "grade",
+    "seconds": 21.9,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1512x982.json"
+   }
+  },
+  {
+   "size": "1512x982",
+   "scene": "standby",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 54,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        45,
+        1382,
+        350,
+        394
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 401,
+     "scrollTop": 83,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1512x982.png",
+    "png_size": [
+     1512,
+     982
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1512x982",
+    "scene": "standby",
+    "seconds": 21.5,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1512x982.json"
+   }
+  },
+  {
+   "size": "1512x982",
+   "scene": "solving_ms",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        36,
+        45,
+        1382,
+        350,
+        394
+       ],
+       "scrollH": 348,
+       "clientH": 348,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 500,
+     "clientH": 401,
+     "scrollTop": 83,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1512x982.png",
+    "png_size": [
+     1512,
+     982
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1512x982",
+    "scene": "solving_ms",
+    "seconds": 24.4,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1512x982.json"
+   }
+  },
+  {
+   "size": "1600x1000",
+   "scene": "classroom",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        38,
+        62,
+        1466,
+        353,
+        414
+       ],
+       "scrollH": 351,
+       "clientH": 351,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 497,
+     "clientH": 419,
+     "scrollTop": 62,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1600x1000.png",
+    "png_size": [
+     1600,
+     1000
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "1600x1000",
+    "scene": "classroom",
+    "seconds": 21.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1600x1000.json"
+   }
+  },
+  {
+   "size": "2400x1080",
+   "scene": "classroom",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        38,
+        124,
+        2266,
+        353,
+        476
+       ],
+       "scrollH": 351,
+       "clientH": 351,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 499,
+     "clientH": 499,
+     "scrollTop": 0,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_2400x1080.png",
+    "png_size": [
+     2400,
+     1080
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "2400x1080",
+    "scene": "classroom",
+    "seconds": 24.2,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_2400x1080.json"
+   }
+  },
+  {
+   "size": "2400x1080",
+   "scene": "grade",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        38,
+        150,
+        2266,
+        328,
+        478
+       ],
+       "scrollH": 326,
+       "clientH": 326,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "练一练 · 当场批改\n点选项 → 马上判定 + 看解析（本地判分，不联网）\n第 "
+      }
+     ],
+     "ansLen": 444,
+     "blocks": 1,
+     "scrollH": 584,
+     "clientH": 499,
+     "scrollTop": 85,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_2400x1080.png",
+    "png_size": [
+     2400,
+     1080
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "2400x1080",
+    "scene": "grade",
+    "seconds": 22.7,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_2400x1080.json"
+   }
+  },
+  {
+   "size": "2400x1080",
+   "scene": "standby",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 54,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        38,
+        124,
+        2266,
+        353,
+        476
+       ],
+       "scrollH": 351,
+       "clientH": 351,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 499,
+     "clientH": 499,
+     "scrollTop": 0,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_2400x1080.png",
+    "png_size": [
+     2400,
+     1080
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "2400x1080",
+    "scene": "standby",
+    "seconds": 21.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_2400x1080.json"
+   }
+  },
+  {
+   "size": "2400x1080",
+   "scene": "solving_ms",
+   "pass": true,
+   "fails": [],
+   "stats": {
+    "flow": {
+     "size": [
+      282.0,
+      296.0
+     ],
+     "min_width": 236,
+     "nodes_count": 10,
+     "node_geometry": {
+      "standby": [
+       34.0,
+       50.2
+      ],
+      "listening": [
+       34.0,
+       86.5
+      ],
+      "recognizing": [
+       34.0,
+       122.8
+      ],
+      "solving": [
+       34.0,
+       159.2
+      ],
+      "board": [
+       34.0,
+       195.5
+      ],
+      "idle_done": [
+       34.0,
+       231.8
+      ],
+      "bg_watch": [
+       258.0,
+       50.2
+      ],
+      "prethink_ready": [
+       258.0,
+       159.2
+      ],
+      "paused": [
+       62.0,
+       276.0
+      ],
+      "error": [
+       169.2,
+       276.0
+      ]
+     },
+     "node_inside": {
+      "standby": true,
+      "listening": true,
+      "recognizing": true,
+      "solving": true,
+      "board": true,
+      "idle_done": true,
+      "bg_watch": true,
+      "prethink_ready": true,
+      "paused": true,
+      "error": true
+     },
+     "row_h": 36.33,
+     "front_label_max_px": 22,
+     "front_sub_max_px": 68,
+     "front_label_room_px": 120.0,
+     "back_label_max_px": 44,
+     "back_label_room_px": -20.5,
+     "edge_label_w": 53.0,
+     "edge_labels_fit": true
+    },
+    "web": {
+     "widgets": [
+      {
+       "i": 0,
+       "cls": "widget",
+       "rect": [
+        38,
+        124,
+        2266,
+        353,
+        476
+       ],
+       "scrollH": 351,
+       "clientH": 351,
+       "internalClip": false,
+       "cutByAncestors": [],
+       "controls": 6,
+       "ctrlOutside": 0,
+       "ctrlOutsideDetail": [],
+       "rangeOutside": 0,
+       "text": "单位圆与正弦曲线联动（拖动 θ 滑块）\n拖动圆点改角度，调滑块看振幅/周期/相位"
+      }
+     ],
+     "ansLen": 269,
+     "blocks": 0,
+     "scrollH": 499,
+     "clientH": 499,
+     "scrollTop": 0,
+     "errs": [],
+     "thinking": "正在思考…"
+    },
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_2400x1080.png",
+    "png_size": [
+     2400,
+     1080
+    ],
+    "stageflow_ink": {
+     "ok": true,
+     "right_dark": 386,
+     "right_n": 31376,
+     "bottom_dark": 221,
+     "bottom_n": 13536,
+     "edge_dark": 0,
+     "top_dark": 185,
+     "size": [
+      282,
+      296
+     ]
+    },
+    "size": "2400x1080",
+    "scene": "solving_ms",
+    "seconds": 24.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_2400x1080.json"
+   }
+  }
+ ],
+ "fails": [],
+ "notes": [
+  "1000x820/classroom PASS gate.probe 存在：ok",
+  "1000x820/classroom PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x820/classroom PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x820/classroom PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x820/classroom PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x820/classroom PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x820/classroom PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x820/classroom PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x820/classroom PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x820/classroom PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x820/classroom PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x820/classroom PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x820/classroom PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x820/classroom PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x820/classroom PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x820/classroom PASS 几何 bottom_card_in_window：rect=[16, 448, 968, 358]",
+  "1000x820/classroom PASS 几何 view_in_window：rect=[29, 495, 942, 300]",
+  "1000x820/classroom PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x820/classroom PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x820/classroom PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x820/classroom PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x820/classroom PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x820/classroom PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x820/classroom PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x820/classroom PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x820/classroom PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x820/classroom PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x820/classroom PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1000x820/classroom PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x820/classroom PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x820/classroom PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x820/classroom PASS 白板正文非空：ansLen=269 blocks=0",
+  "1000x820/classroom PASS 互动组件已挂载（≥1）：widgets=1",
+  "1000x820/classroom PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1000x820/classroom PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x820/classroom PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x820/classroom PASS 白板无 JS 组件错误：[]",
+  "1000x820/classroom PASS classroom_1000x820.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x820/classroom PASS classroom_1000x820.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x820/classroom PASS classroom_1000x820.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x820/grade PASS gate.probe 存在：ok",
+  "1000x820/grade PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x820/grade PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x820/grade PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x820/grade PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x820/grade PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x820/grade PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x820/grade PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x820/grade PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x820/grade PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x820/grade PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x820/grade PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x820/grade PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x820/grade PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x820/grade PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x820/grade PASS 几何 bottom_card_in_window：rect=[16, 448, 968, 358]",
+  "1000x820/grade PASS 几何 view_in_window：rect=[29, 495, 942, 300]",
+  "1000x820/grade PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x820/grade PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x820/grade PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x820/grade PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x820/grade PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x820/grade PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x820/grade PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x820/grade PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x820/grade PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x820/grade PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x820/grade PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1000x820/grade PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x820/grade PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x820/grade PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x820/grade PASS 白板正文非空：ansLen=373 blocks=1",
+  "1000x820/grade PASS 互动组件已挂载（≥1）：widgets=1",
+  "1000x820/grade PASS 组件#0 不被内部裁切：scrollH=285 clientH=285",
+  "1000x820/grade PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x820/grade PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x820/grade PASS 白板无 JS 组件错误：[]",
+  "1000x820/grade PASS grade_1000x820.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x820/grade PASS grade_1000x820.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x820/grade PASS grade_1000x820.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x820/standby PASS gate.probe 存在：ok",
+  "1000x820/standby PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x820/standby PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x820/standby PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x820/standby PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x820/standby PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x820/standby PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x820/standby PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x820/standby PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x820/standby PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x820/standby PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x820/standby PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x820/standby PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x820/standby PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x820/standby PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x820/standby PASS 几何 bottom_card_in_window：rect=[16, 448, 968, 358]",
+  "1000x820/standby PASS 几何 view_in_window：rect=[29, 495, 942, 300]",
+  "1000x820/standby PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x820/standby PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x820/standby PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x820/standby PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x820/standby PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x820/standby PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x820/standby PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x820/standby PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x820/standby PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x820/standby PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x820/standby PASS 前台标签/子态不截断：label 22px / sub 54px / 可用 120.0px",
+  "1000x820/standby PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x820/standby PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x820/standby PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x820/standby PASS 白板正文非空：ansLen=269 blocks=0",
+  "1000x820/standby PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1000x820/standby PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x820/standby PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x820/standby PASS 白板无 JS 组件错误：[]",
+  "1000x820/standby PASS standby_1000x820.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x820/standby PASS standby_1000x820.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x820/standby PASS standby_1000x820.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x820/solving_ms PASS gate.probe 存在：ok",
+  "1000x820/solving_ms PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x820/solving_ms PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x820/solving_ms PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x820/solving_ms PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x820/solving_ms PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x820/solving_ms PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x820/solving_ms PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x820/solving_ms PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x820/solving_ms PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x820/solving_ms PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x820/solving_ms PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x820/solving_ms PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x820/solving_ms PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x820/solving_ms PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x820/solving_ms PASS 几何 bottom_card_in_window：rect=[16, 448, 968, 358]",
+  "1000x820/solving_ms PASS 几何 view_in_window：rect=[29, 495, 942, 300]",
+  "1000x820/solving_ms PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x820/solving_ms PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x820/solving_ms PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x820/solving_ms PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x820/solving_ms PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x820/solving_ms PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x820/solving_ms PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x820/solving_ms PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x820/solving_ms PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x820/solving_ms PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x820/solving_ms PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1000x820/solving_ms PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x820/solving_ms PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x820/solving_ms PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x820/solving_ms PASS 白板正文非空：ansLen=269 blocks=0",
+  "1000x820/solving_ms PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1000x820/solving_ms PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x820/solving_ms PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x820/solving_ms PASS 白板无 JS 组件错误：[]",
+  "1000x820/solving_ms PASS solving_ms_1000x820.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x820/solving_ms PASS solving_ms_1000x820.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x820/solving_ms PASS solving_ms_1000x820.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x902/classroom PASS gate.probe 存在：ok",
+  "1000x902/classroom PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x902/classroom PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x902/classroom PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x902/classroom PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x902/classroom PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x902/classroom PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x902/classroom PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x902/classroom PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x902/classroom PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x902/classroom PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x902/classroom PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x902/classroom PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x902/classroom PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x902/classroom PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x902/classroom PASS 几何 bottom_card_in_window：rect=[16, 458, 968, 430]",
+  "1000x902/classroom PASS 几何 view_in_window：rect=[29, 505, 942, 372]",
+  "1000x902/classroom PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x902/classroom PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x902/classroom PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x902/classroom PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x902/classroom PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x902/classroom PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x902/classroom PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x902/classroom PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x902/classroom PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x902/classroom PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x902/classroom PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1000x902/classroom PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x902/classroom PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x902/classroom PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x902/classroom PASS classroom_1000x902.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x902/classroom PASS classroom_1000x902.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x902/classroom PASS classroom_1000x902.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x920/classroom PASS gate.probe 存在：ok",
+  "1000x920/classroom PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x920/classroom PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x920/classroom PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x920/classroom PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x920/classroom PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x920/classroom PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x920/classroom PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x920/classroom PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x920/classroom PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x920/classroom PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x920/classroom PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x920/classroom PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x920/classroom PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x920/classroom PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x920/classroom PASS 几何 bottom_card_in_window：rect=[16, 458, 968, 448]",
+  "1000x920/classroom PASS 几何 view_in_window：rect=[29, 505, 942, 390]",
+  "1000x920/classroom PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x920/classroom PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x920/classroom PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x920/classroom PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x920/classroom PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x920/classroom PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x920/classroom PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x920/classroom PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x920/classroom PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x920/classroom PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x920/classroom PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1000x920/classroom PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x920/classroom PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x920/classroom PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x920/classroom PASS 白板正文非空：ansLen=269 blocks=0",
+  "1000x920/classroom PASS 互动组件已挂载（≥1）：widgets=1",
+  "1000x920/classroom PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1000x920/classroom PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x920/classroom PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x920/classroom PASS 白板无 JS 组件错误：[]",
+  "1000x920/classroom PASS classroom_1000x920.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x920/classroom PASS classroom_1000x920.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x920/classroom PASS classroom_1000x920.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x1000/classroom PASS gate.probe 存在：ok",
+  "1000x1000/classroom PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x1000/classroom PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x1000/classroom PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x1000/classroom PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x1000/classroom PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x1000/classroom PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x1000/classroom PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x1000/classroom PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x1000/classroom PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x1000/classroom PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x1000/classroom PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x1000/classroom PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x1000/classroom PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x1000/classroom PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x1000/classroom PASS 几何 bottom_card_in_window：rect=[16, 458, 968, 528]",
+  "1000x1000/classroom PASS 几何 view_in_window：rect=[29, 505, 942, 470]",
+  "1000x1000/classroom PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x1000/classroom PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x1000/classroom PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x1000/classroom PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x1000/classroom PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x1000/classroom PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x1000/classroom PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x1000/classroom PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x1000/classroom PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x1000/classroom PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x1000/classroom PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1000x1000/classroom PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x1000/classroom PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x1000/classroom PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x1000/classroom PASS 白板正文非空：ansLen=269 blocks=0",
+  "1000x1000/classroom PASS 互动组件已挂载（≥1）：widgets=1",
+  "1000x1000/classroom PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1000x1000/classroom PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x1000/classroom PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x1000/classroom PASS 白板无 JS 组件错误：[]",
+  "1000x1000/classroom PASS classroom_1000x1000.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x1000/classroom PASS classroom_1000x1000.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x1000/classroom PASS classroom_1000x1000.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x1068/classroom PASS gate.probe 存在：ok",
+  "1000x1068/classroom PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x1068/classroom PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x1068/classroom PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x1068/classroom PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x1068/classroom PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x1068/classroom PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x1068/classroom PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x1068/classroom PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x1068/classroom PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x1068/classroom PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x1068/classroom PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x1068/classroom PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x1068/classroom PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x1068/classroom PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x1068/classroom PASS 几何 bottom_card_in_window：rect=[16, 458, 968, 596]",
+  "1000x1068/classroom PASS 几何 view_in_window：rect=[29, 505, 942, 538]",
+  "1000x1068/classroom PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x1068/classroom PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x1068/classroom PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x1068/classroom PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x1068/classroom PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x1068/classroom PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x1068/classroom PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x1068/classroom PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x1068/classroom PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x1068/classroom PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x1068/classroom PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1000x1068/classroom PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x1068/classroom PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x1068/classroom PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x1068/classroom PASS 白板正文非空：ansLen=269 blocks=0",
+  "1000x1068/classroom PASS 互动组件已挂载（≥1）：widgets=1",
+  "1000x1068/classroom PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1000x1068/classroom PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x1068/classroom PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x1068/classroom PASS 白板无 JS 组件错误：[]",
+  "1000x1068/classroom PASS classroom_1000x1068.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x1068/classroom PASS classroom_1000x1068.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x1068/classroom PASS classroom_1000x1068.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x1068/grade PASS gate.probe 存在：ok",
+  "1000x1068/grade PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x1068/grade PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x1068/grade PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x1068/grade PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x1068/grade PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x1068/grade PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x1068/grade PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x1068/grade PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x1068/grade PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x1068/grade PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x1068/grade PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x1068/grade PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x1068/grade PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x1068/grade PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x1068/grade PASS 几何 bottom_card_in_window：rect=[16, 458, 968, 596]",
+  "1000x1068/grade PASS 几何 view_in_window：rect=[29, 505, 942, 538]",
+  "1000x1068/grade PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x1068/grade PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x1068/grade PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x1068/grade PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x1068/grade PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x1068/grade PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x1068/grade PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x1068/grade PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x1068/grade PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x1068/grade PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x1068/grade PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1000x1068/grade PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x1068/grade PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x1068/grade PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x1068/grade PASS 白板正文非空：ansLen=373 blocks=1",
+  "1000x1068/grade PASS 互动组件已挂载（≥1）：widgets=1",
+  "1000x1068/grade PASS 组件#0 不被内部裁切：scrollH=285 clientH=285",
+  "1000x1068/grade PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x1068/grade PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x1068/grade PASS 白板无 JS 组件错误：[]",
+  "1000x1068/grade PASS grade_1000x1068.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x1068/grade PASS grade_1000x1068.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x1068/grade PASS grade_1000x1068.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x1068/standby PASS gate.probe 存在：ok",
+  "1000x1068/standby PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x1068/standby PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x1068/standby PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x1068/standby PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x1068/standby PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x1068/standby PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x1068/standby PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x1068/standby PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x1068/standby PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x1068/standby PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x1068/standby PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x1068/standby PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x1068/standby PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x1068/standby PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x1068/standby PASS 几何 bottom_card_in_window：rect=[16, 458, 968, 596]",
+  "1000x1068/standby PASS 几何 view_in_window：rect=[29, 505, 942, 538]",
+  "1000x1068/standby PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x1068/standby PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x1068/standby PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x1068/standby PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x1068/standby PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x1068/standby PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x1068/standby PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x1068/standby PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x1068/standby PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x1068/standby PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x1068/standby PASS 前台标签/子态不截断：label 22px / sub 54px / 可用 120.0px",
+  "1000x1068/standby PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x1068/standby PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x1068/standby PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x1068/standby PASS 白板正文非空：ansLen=269 blocks=0",
+  "1000x1068/standby PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1000x1068/standby PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x1068/standby PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x1068/standby PASS 白板无 JS 组件错误：[]",
+  "1000x1068/standby PASS standby_1000x1068.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x1068/standby PASS standby_1000x1068.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x1068/standby PASS standby_1000x1068.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1000x1068/solving_ms PASS gate.probe 存在：ok",
+  "1000x1068/solving_ms PASS 几何 rail_scroll_in_rail：rect=[311, 47, 298, 398]",
+  "1000x1068/solving_ms PASS 几何 btn_pause_in_rail：rect=[485, 71, 58, 26]",
+  "1000x1068/solving_ms PASS 几何 btn_history_in_rail：rect=[549, 71, 52, 26]",
+  "1000x1068/solving_ms PASS 几何 cam_combo_in_rail：rect=[319, 72, 160, 24]",
+  "1000x1068/solving_ms PASS 几何 chk_widgets_in_rail：rect=[324, 102, 56, 17]",
+  "1000x1068/solving_ms PASS 几何 chk_wake_in_rail：rect=[388, 102, 56, 17]",
+  "1000x1068/solving_ms PASS 几何 chk_pin_in_rail：rect=[452, 102, 68, 17]",
+  "1000x1068/solving_ms PASS 几何 basket_in_rail：rect=[319, 99, 282, 23]",
+  "1000x1068/solving_ms PASS 几何 stage_flow_in_rail：rect=[319, 124, 282, 296]",
+  "1000x1068/solving_ms PASS 几何 detail_in_rail：rect=[319, 422, 282, 18]",
+  "1000x1068/solving_ms PASS 几何 btn_settings_link_in_rail：rect=[533, 52, 68, 16]",
+  "1000x1068/solving_ms PASS 几何 left_card_in_window：rect=[16, 46, 282, 400]",
+  "1000x1068/solving_ms PASS 几何 rail_in_window：rect=[310, 46, 300, 400]",
+  "1000x1068/solving_ms PASS 几何 right_card_in_window：rect=[622, 46, 362, 400]",
+  "1000x1068/solving_ms PASS 几何 bottom_card_in_window：rect=[16, 458, 968, 596]",
+  "1000x1068/solving_ms PASS 几何 view_in_window：rect=[29, 505, 942, 538]",
+  "1000x1068/solving_ms PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1000x1068/solving_ms PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1000x1068/solving_ms PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1000x1068/solving_ms PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1000x1068/solving_ms PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1000x1068/solving_ms PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1000x1068/solving_ms PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1000x1068/solving_ms PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1000x1068/solving_ms PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1000x1068/solving_ms PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1000x1068/solving_ms PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1000x1068/solving_ms PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1000x1068/solving_ms PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1000x1068/solving_ms PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1000x1068/solving_ms PASS 白板正文非空：ansLen=269 blocks=0",
+  "1000x1068/solving_ms PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1000x1068/solving_ms PASS 组件#0 不被祖先容器裁切：[]",
+  "1000x1068/solving_ms PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1000x1068/solving_ms PASS 白板无 JS 组件错误：[]",
+  "1000x1068/solving_ms PASS solving_ms_1000x1068.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1000x1068/solving_ms PASS solving_ms_1000x1068.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1000x1068/solving_ms PASS solving_ms_1000x1068.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1440x900/classroom PASS gate.probe 存在：ok",
+  "1440x900/classroom PASS 几何 rail_scroll_in_rail：rect=[419, 47, 298, 398]",
+  "1440x900/classroom PASS 几何 btn_pause_in_rail：rect=[593, 71, 58, 26]",
+  "1440x900/classroom PASS 几何 btn_history_in_rail：rect=[657, 71, 52, 26]",
+  "1440x900/classroom PASS 几何 cam_combo_in_rail：rect=[427, 72, 160, 24]",
+  "1440x900/classroom PASS 几何 chk_widgets_in_rail：rect=[432, 102, 56, 17]",
+  "1440x900/classroom PASS 几何 chk_wake_in_rail：rect=[496, 102, 56, 17]",
+  "1440x900/classroom PASS 几何 chk_pin_in_rail：rect=[560, 102, 68, 17]",
+  "1440x900/classroom PASS 几何 basket_in_rail：rect=[427, 99, 282, 23]",
+  "1440x900/classroom PASS 几何 stage_flow_in_rail：rect=[427, 124, 282, 296]",
+  "1440x900/classroom PASS 几何 detail_in_rail：rect=[427, 422, 282, 18]",
+  "1440x900/classroom PASS 几何 btn_settings_link_in_rail：rect=[641, 52, 68, 16]",
+  "1440x900/classroom PASS 几何 left_card_in_window：rect=[16, 46, 390, 400]",
+  "1440x900/classroom PASS 几何 rail_in_window：rect=[418, 46, 300, 400]",
+  "1440x900/classroom PASS 几何 right_card_in_window：rect=[730, 46, 694, 400]",
+  "1440x900/classroom PASS 几何 bottom_card_in_window：rect=[16, 458, 1408, 428]",
+  "1440x900/classroom PASS 几何 view_in_window：rect=[29, 505, 1382, 370]",
+  "1440x900/classroom PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1440x900/classroom PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1440x900/classroom PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1440x900/classroom PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1440x900/classroom PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1440x900/classroom PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1440x900/classroom PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1440x900/classroom PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1440x900/classroom PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1440x900/classroom PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1440x900/classroom PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1440x900/classroom PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1440x900/classroom PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1440x900/classroom PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1440x900/classroom PASS 白板正文非空：ansLen=269 blocks=0",
+  "1440x900/classroom PASS 互动组件已挂载（≥1）：widgets=1",
+  "1440x900/classroom PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1440x900/classroom PASS 组件#0 不被祖先容器裁切：[]",
+  "1440x900/classroom PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1440x900/classroom PASS 白板无 JS 组件错误：[]",
+  "1440x900/classroom PASS classroom_1440x900.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1440x900/classroom PASS classroom_1440x900.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1440x900/classroom PASS classroom_1440x900.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1512x982/classroom PASS gate.probe 存在：ok",
+  "1512x982/classroom PASS 几何 rail_scroll_in_rail：rect=[445, 47, 298, 398]",
+  "1512x982/classroom PASS 几何 btn_pause_in_rail：rect=[619, 71, 58, 26]",
+  "1512x982/classroom PASS 几何 btn_history_in_rail：rect=[683, 71, 52, 26]",
+  "1512x982/classroom PASS 几何 cam_combo_in_rail：rect=[453, 72, 160, 24]",
+  "1512x982/classroom PASS 几何 chk_widgets_in_rail：rect=[458, 102, 56, 17]",
+  "1512x982/classroom PASS 几何 chk_wake_in_rail：rect=[522, 102, 56, 17]",
+  "1512x982/classroom PASS 几何 chk_pin_in_rail：rect=[586, 102, 68, 17]",
+  "1512x982/classroom PASS 几何 basket_in_rail：rect=[453, 99, 282, 23]",
+  "1512x982/classroom PASS 几何 stage_flow_in_rail：rect=[453, 124, 282, 296]",
+  "1512x982/classroom PASS 几何 detail_in_rail：rect=[453, 422, 282, 18]",
+  "1512x982/classroom PASS 几何 btn_settings_link_in_rail：rect=[667, 52, 68, 16]",
+  "1512x982/classroom PASS 几何 left_card_in_window：rect=[16, 46, 416, 400]",
+  "1512x982/classroom PASS 几何 rail_in_window：rect=[444, 46, 300, 400]",
+  "1512x982/classroom PASS 几何 right_card_in_window：rect=[756, 46, 740, 400]",
+  "1512x982/classroom PASS 几何 bottom_card_in_window：rect=[16, 458, 1480, 510]",
+  "1512x982/classroom PASS 几何 view_in_window：rect=[29, 505, 1454, 452]",
+  "1512x982/classroom PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1512x982/classroom PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1512x982/classroom PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1512x982/classroom PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1512x982/classroom PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1512x982/classroom PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1512x982/classroom PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1512x982/classroom PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1512x982/classroom PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1512x982/classroom PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1512x982/classroom PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1512x982/classroom PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1512x982/classroom PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1512x982/classroom PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1512x982/classroom PASS 白板正文非空：ansLen=269 blocks=0",
+  "1512x982/classroom PASS 互动组件已挂载（≥1）：widgets=1",
+  "1512x982/classroom PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1512x982/classroom PASS 组件#0 不被祖先容器裁切：[]",
+  "1512x982/classroom PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1512x982/classroom PASS 白板无 JS 组件错误：[]",
+  "1512x982/classroom PASS classroom_1512x982.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1512x982/classroom PASS classroom_1512x982.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1512x982/classroom PASS classroom_1512x982.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1512x982/grade PASS gate.probe 存在：ok",
+  "1512x982/grade PASS 几何 rail_scroll_in_rail：rect=[445, 47, 298, 398]",
+  "1512x982/grade PASS 几何 btn_pause_in_rail：rect=[619, 71, 58, 26]",
+  "1512x982/grade PASS 几何 btn_history_in_rail：rect=[683, 71, 52, 26]",
+  "1512x982/grade PASS 几何 cam_combo_in_rail：rect=[453, 72, 160, 24]",
+  "1512x982/grade PASS 几何 chk_widgets_in_rail：rect=[458, 102, 56, 17]",
+  "1512x982/grade PASS 几何 chk_wake_in_rail：rect=[522, 102, 56, 17]",
+  "1512x982/grade PASS 几何 chk_pin_in_rail：rect=[586, 102, 68, 17]",
+  "1512x982/grade PASS 几何 basket_in_rail：rect=[453, 99, 282, 23]",
+  "1512x982/grade PASS 几何 stage_flow_in_rail：rect=[453, 124, 282, 296]",
+  "1512x982/grade PASS 几何 detail_in_rail：rect=[453, 422, 282, 18]",
+  "1512x982/grade PASS 几何 btn_settings_link_in_rail：rect=[667, 52, 68, 16]",
+  "1512x982/grade PASS 几何 left_card_in_window：rect=[16, 46, 416, 400]",
+  "1512x982/grade PASS 几何 rail_in_window：rect=[444, 46, 300, 400]",
+  "1512x982/grade PASS 几何 right_card_in_window：rect=[756, 46, 740, 400]",
+  "1512x982/grade PASS 几何 bottom_card_in_window：rect=[16, 458, 1480, 510]",
+  "1512x982/grade PASS 几何 view_in_window：rect=[29, 505, 1454, 452]",
+  "1512x982/grade PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1512x982/grade PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1512x982/grade PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1512x982/grade PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1512x982/grade PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1512x982/grade PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1512x982/grade PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1512x982/grade PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1512x982/grade PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1512x982/grade PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1512x982/grade PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1512x982/grade PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1512x982/grade PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1512x982/grade PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1512x982/grade PASS 白板正文非空：ansLen=444 blocks=1",
+  "1512x982/grade PASS 互动组件已挂载（≥1）：widgets=1",
+  "1512x982/grade PASS 组件#0 不被内部裁切：scrollH=324 clientH=324",
+  "1512x982/grade PASS 组件#0 不被祖先容器裁切：[]",
+  "1512x982/grade PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1512x982/grade PASS 白板无 JS 组件错误：[]",
+  "1512x982/grade PASS grade_1512x982.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1512x982/grade PASS grade_1512x982.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1512x982/grade PASS grade_1512x982.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1512x982/standby PASS gate.probe 存在：ok",
+  "1512x982/standby PASS 几何 rail_scroll_in_rail：rect=[445, 47, 298, 398]",
+  "1512x982/standby PASS 几何 btn_pause_in_rail：rect=[619, 71, 58, 26]",
+  "1512x982/standby PASS 几何 btn_history_in_rail：rect=[683, 71, 52, 26]",
+  "1512x982/standby PASS 几何 cam_combo_in_rail：rect=[453, 72, 160, 24]",
+  "1512x982/standby PASS 几何 chk_widgets_in_rail：rect=[458, 102, 56, 17]",
+  "1512x982/standby PASS 几何 chk_wake_in_rail：rect=[522, 102, 56, 17]",
+  "1512x982/standby PASS 几何 chk_pin_in_rail：rect=[586, 102, 68, 17]",
+  "1512x982/standby PASS 几何 basket_in_rail：rect=[453, 99, 282, 23]",
+  "1512x982/standby PASS 几何 stage_flow_in_rail：rect=[453, 124, 282, 296]",
+  "1512x982/standby PASS 几何 detail_in_rail：rect=[453, 422, 282, 18]",
+  "1512x982/standby PASS 几何 btn_settings_link_in_rail：rect=[667, 52, 68, 16]",
+  "1512x982/standby PASS 几何 left_card_in_window：rect=[16, 46, 416, 400]",
+  "1512x982/standby PASS 几何 rail_in_window：rect=[444, 46, 300, 400]",
+  "1512x982/standby PASS 几何 right_card_in_window：rect=[756, 46, 740, 400]",
+  "1512x982/standby PASS 几何 bottom_card_in_window：rect=[16, 458, 1480, 510]",
+  "1512x982/standby PASS 几何 view_in_window：rect=[29, 505, 1454, 452]",
+  "1512x982/standby PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1512x982/standby PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1512x982/standby PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1512x982/standby PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1512x982/standby PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1512x982/standby PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1512x982/standby PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1512x982/standby PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1512x982/standby PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1512x982/standby PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1512x982/standby PASS 前台标签/子态不截断：label 22px / sub 54px / 可用 120.0px",
+  "1512x982/standby PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1512x982/standby PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1512x982/standby PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1512x982/standby PASS 白板正文非空：ansLen=269 blocks=0",
+  "1512x982/standby PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1512x982/standby PASS 组件#0 不被祖先容器裁切：[]",
+  "1512x982/standby PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1512x982/standby PASS 白板无 JS 组件错误：[]",
+  "1512x982/standby PASS standby_1512x982.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1512x982/standby PASS standby_1512x982.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1512x982/standby PASS standby_1512x982.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1512x982/solving_ms PASS gate.probe 存在：ok",
+  "1512x982/solving_ms PASS 几何 rail_scroll_in_rail：rect=[445, 47, 298, 398]",
+  "1512x982/solving_ms PASS 几何 btn_pause_in_rail：rect=[619, 71, 58, 26]",
+  "1512x982/solving_ms PASS 几何 btn_history_in_rail：rect=[683, 71, 52, 26]",
+  "1512x982/solving_ms PASS 几何 cam_combo_in_rail：rect=[453, 72, 160, 24]",
+  "1512x982/solving_ms PASS 几何 chk_widgets_in_rail：rect=[458, 102, 56, 17]",
+  "1512x982/solving_ms PASS 几何 chk_wake_in_rail：rect=[522, 102, 56, 17]",
+  "1512x982/solving_ms PASS 几何 chk_pin_in_rail：rect=[586, 102, 68, 17]",
+  "1512x982/solving_ms PASS 几何 basket_in_rail：rect=[453, 99, 282, 23]",
+  "1512x982/solving_ms PASS 几何 stage_flow_in_rail：rect=[453, 124, 282, 296]",
+  "1512x982/solving_ms PASS 几何 detail_in_rail：rect=[453, 422, 282, 18]",
+  "1512x982/solving_ms PASS 几何 btn_settings_link_in_rail：rect=[667, 52, 68, 16]",
+  "1512x982/solving_ms PASS 几何 left_card_in_window：rect=[16, 46, 416, 400]",
+  "1512x982/solving_ms PASS 几何 rail_in_window：rect=[444, 46, 300, 400]",
+  "1512x982/solving_ms PASS 几何 right_card_in_window：rect=[756, 46, 740, 400]",
+  "1512x982/solving_ms PASS 几何 bottom_card_in_window：rect=[16, 458, 1480, 510]",
+  "1512x982/solving_ms PASS 几何 view_in_window：rect=[29, 505, 1454, 452]",
+  "1512x982/solving_ms PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1512x982/solving_ms PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1512x982/solving_ms PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1512x982/solving_ms PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1512x982/solving_ms PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1512x982/solving_ms PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1512x982/solving_ms PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1512x982/solving_ms PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1512x982/solving_ms PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1512x982/solving_ms PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1512x982/solving_ms PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1512x982/solving_ms PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1512x982/solving_ms PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1512x982/solving_ms PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1512x982/solving_ms PASS 白板正文非空：ansLen=269 blocks=0",
+  "1512x982/solving_ms PASS 组件#0 不被内部裁切：scrollH=348 clientH=348",
+  "1512x982/solving_ms PASS 组件#0 不被祖先容器裁切：[]",
+  "1512x982/solving_ms PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1512x982/solving_ms PASS 白板无 JS 组件错误：[]",
+  "1512x982/solving_ms PASS solving_ms_1512x982.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1512x982/solving_ms PASS solving_ms_1512x982.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1512x982/solving_ms PASS solving_ms_1512x982.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "1600x1000/classroom PASS gate.probe 存在：ok",
+  "1600x1000/classroom PASS 几何 rail_scroll_in_rail：rect=[477, 47, 298, 398]",
+  "1600x1000/classroom PASS 几何 btn_pause_in_rail：rect=[651, 71, 58, 26]",
+  "1600x1000/classroom PASS 几何 btn_history_in_rail：rect=[715, 71, 52, 26]",
+  "1600x1000/classroom PASS 几何 cam_combo_in_rail：rect=[485, 72, 160, 24]",
+  "1600x1000/classroom PASS 几何 chk_widgets_in_rail：rect=[490, 102, 56, 17]",
+  "1600x1000/classroom PASS 几何 chk_wake_in_rail：rect=[554, 102, 56, 17]",
+  "1600x1000/classroom PASS 几何 chk_pin_in_rail：rect=[618, 102, 68, 17]",
+  "1600x1000/classroom PASS 几何 basket_in_rail：rect=[485, 99, 282, 23]",
+  "1600x1000/classroom PASS 几何 stage_flow_in_rail：rect=[485, 124, 282, 296]",
+  "1600x1000/classroom PASS 几何 detail_in_rail：rect=[485, 422, 282, 18]",
+  "1600x1000/classroom PASS 几何 btn_settings_link_in_rail：rect=[699, 52, 68, 16]",
+  "1600x1000/classroom PASS 几何 left_card_in_window：rect=[16, 46, 448, 400]",
+  "1600x1000/classroom PASS 几何 rail_in_window：rect=[476, 46, 300, 400]",
+  "1600x1000/classroom PASS 几何 right_card_in_window：rect=[788, 46, 796, 400]",
+  "1600x1000/classroom PASS 几何 bottom_card_in_window：rect=[16, 458, 1568, 528]",
+  "1600x1000/classroom PASS 几何 view_in_window：rect=[29, 505, 1542, 470]",
+  "1600x1000/classroom PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "1600x1000/classroom PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "1600x1000/classroom PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "1600x1000/classroom PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "1600x1000/classroom PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "1600x1000/classroom PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "1600x1000/classroom PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "1600x1000/classroom PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "1600x1000/classroom PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "1600x1000/classroom PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "1600x1000/classroom PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "1600x1000/classroom PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "1600x1000/classroom PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "1600x1000/classroom PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "1600x1000/classroom PASS 白板正文非空：ansLen=269 blocks=0",
+  "1600x1000/classroom PASS 互动组件已挂载（≥1）：widgets=1",
+  "1600x1000/classroom PASS 组件#0 不被内部裁切：scrollH=351 clientH=351",
+  "1600x1000/classroom PASS 组件#0 不被祖先容器裁切：[]",
+  "1600x1000/classroom PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "1600x1000/classroom PASS 白板无 JS 组件错误：[]",
+  "1600x1000/classroom PASS classroom_1600x1000.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "1600x1000/classroom PASS classroom_1600x1000.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "1600x1000/classroom PASS classroom_1600x1000.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "2400x1080/classroom PASS gate.probe 存在：ok",
+  "2400x1080/classroom PASS 几何 rail_scroll_in_rail：rect=[765, 47, 298, 398]",
+  "2400x1080/classroom PASS 几何 btn_pause_in_rail：rect=[939, 71, 58, 26]",
+  "2400x1080/classroom PASS 几何 btn_history_in_rail：rect=[1003, 71, 52, 26]",
+  "2400x1080/classroom PASS 几何 cam_combo_in_rail：rect=[773, 72, 160, 24]",
+  "2400x1080/classroom PASS 几何 chk_widgets_in_rail：rect=[778, 102, 56, 17]",
+  "2400x1080/classroom PASS 几何 chk_wake_in_rail：rect=[842, 102, 56, 17]",
+  "2400x1080/classroom PASS 几何 chk_pin_in_rail：rect=[906, 102, 68, 17]",
+  "2400x1080/classroom PASS 几何 basket_in_rail：rect=[773, 99, 282, 23]",
+  "2400x1080/classroom PASS 几何 stage_flow_in_rail：rect=[773, 124, 282, 296]",
+  "2400x1080/classroom PASS 几何 detail_in_rail：rect=[773, 422, 282, 18]",
+  "2400x1080/classroom PASS 几何 btn_settings_link_in_rail：rect=[987, 52, 68, 16]",
+  "2400x1080/classroom PASS 几何 left_card_in_window：rect=[16, 46, 736, 400]",
+  "2400x1080/classroom PASS 几何 rail_in_window：rect=[764, 46, 300, 400]",
+  "2400x1080/classroom PASS 几何 right_card_in_window：rect=[1076, 46, 1308, 400]",
+  "2400x1080/classroom PASS 几何 bottom_card_in_window：rect=[16, 458, 2368, 608]",
+  "2400x1080/classroom PASS 几何 view_in_window：rect=[29, 505, 2342, 550]",
+  "2400x1080/classroom PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "2400x1080/classroom PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "2400x1080/classroom PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "2400x1080/classroom PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "2400x1080/classroom PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "2400x1080/classroom PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "2400x1080/classroom PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "2400x1080/classroom PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "2400x1080/classroom PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "2400x1080/classroom PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "2400x1080/classroom PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "2400x1080/classroom PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "2400x1080/classroom PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "2400x1080/classroom PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "2400x1080/classroom PASS 白板正文非空：ansLen=269 blocks=0",
+  "2400x1080/classroom PASS 互动组件已挂载（≥1）：widgets=1",
+  "2400x1080/classroom PASS 组件#0 不被内部裁切：scrollH=351 clientH=351",
+  "2400x1080/classroom PASS 组件#0 不被祖先容器裁切：[]",
+  "2400x1080/classroom PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "2400x1080/classroom PASS 白板无 JS 组件错误：[]",
+  "2400x1080/classroom PASS classroom_2400x1080.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "2400x1080/classroom PASS classroom_2400x1080.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "2400x1080/classroom PASS classroom_2400x1080.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "2400x1080/grade PASS gate.probe 存在：ok",
+  "2400x1080/grade PASS 几何 rail_scroll_in_rail：rect=[765, 47, 298, 398]",
+  "2400x1080/grade PASS 几何 btn_pause_in_rail：rect=[939, 71, 58, 26]",
+  "2400x1080/grade PASS 几何 btn_history_in_rail：rect=[1003, 71, 52, 26]",
+  "2400x1080/grade PASS 几何 cam_combo_in_rail：rect=[773, 72, 160, 24]",
+  "2400x1080/grade PASS 几何 chk_widgets_in_rail：rect=[778, 102, 56, 17]",
+  "2400x1080/grade PASS 几何 chk_wake_in_rail：rect=[842, 102, 56, 17]",
+  "2400x1080/grade PASS 几何 chk_pin_in_rail：rect=[906, 102, 68, 17]",
+  "2400x1080/grade PASS 几何 basket_in_rail：rect=[773, 99, 282, 23]",
+  "2400x1080/grade PASS 几何 stage_flow_in_rail：rect=[773, 124, 282, 296]",
+  "2400x1080/grade PASS 几何 detail_in_rail：rect=[773, 422, 282, 18]",
+  "2400x1080/grade PASS 几何 btn_settings_link_in_rail：rect=[987, 52, 68, 16]",
+  "2400x1080/grade PASS 几何 left_card_in_window：rect=[16, 46, 736, 400]",
+  "2400x1080/grade PASS 几何 rail_in_window：rect=[764, 46, 300, 400]",
+  "2400x1080/grade PASS 几何 right_card_in_window：rect=[1076, 46, 1308, 400]",
+  "2400x1080/grade PASS 几何 bottom_card_in_window：rect=[16, 458, 2368, 608]",
+  "2400x1080/grade PASS 几何 view_in_window：rect=[29, 505, 2342, 550]",
+  "2400x1080/grade PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "2400x1080/grade PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "2400x1080/grade PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "2400x1080/grade PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "2400x1080/grade PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "2400x1080/grade PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "2400x1080/grade PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "2400x1080/grade PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "2400x1080/grade PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "2400x1080/grade PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "2400x1080/grade PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "2400x1080/grade PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "2400x1080/grade PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "2400x1080/grade PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "2400x1080/grade PASS 白板正文非空：ansLen=444 blocks=1",
+  "2400x1080/grade PASS 互动组件已挂载（≥1）：widgets=1",
+  "2400x1080/grade PASS 组件#0 不被内部裁切：scrollH=326 clientH=326",
+  "2400x1080/grade PASS 组件#0 不被祖先容器裁切：[]",
+  "2400x1080/grade PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "2400x1080/grade PASS 白板无 JS 组件错误：[]",
+  "2400x1080/grade PASS grade_2400x1080.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "2400x1080/grade PASS grade_2400x1080.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "2400x1080/grade PASS grade_2400x1080.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "2400x1080/standby PASS gate.probe 存在：ok",
+  "2400x1080/standby PASS 几何 rail_scroll_in_rail：rect=[765, 47, 298, 398]",
+  "2400x1080/standby PASS 几何 btn_pause_in_rail：rect=[939, 71, 58, 26]",
+  "2400x1080/standby PASS 几何 btn_history_in_rail：rect=[1003, 71, 52, 26]",
+  "2400x1080/standby PASS 几何 cam_combo_in_rail：rect=[773, 72, 160, 24]",
+  "2400x1080/standby PASS 几何 chk_widgets_in_rail：rect=[778, 102, 56, 17]",
+  "2400x1080/standby PASS 几何 chk_wake_in_rail：rect=[842, 102, 56, 17]",
+  "2400x1080/standby PASS 几何 chk_pin_in_rail：rect=[906, 102, 68, 17]",
+  "2400x1080/standby PASS 几何 basket_in_rail：rect=[773, 99, 282, 23]",
+  "2400x1080/standby PASS 几何 stage_flow_in_rail：rect=[773, 124, 282, 296]",
+  "2400x1080/standby PASS 几何 detail_in_rail：rect=[773, 422, 282, 18]",
+  "2400x1080/standby PASS 几何 btn_settings_link_in_rail：rect=[987, 52, 68, 16]",
+  "2400x1080/standby PASS 几何 left_card_in_window：rect=[16, 46, 736, 400]",
+  "2400x1080/standby PASS 几何 rail_in_window：rect=[764, 46, 300, 400]",
+  "2400x1080/standby PASS 几何 right_card_in_window：rect=[1076, 46, 1308, 400]",
+  "2400x1080/standby PASS 几何 bottom_card_in_window：rect=[16, 458, 2368, 608]",
+  "2400x1080/standby PASS 几何 view_in_window：rect=[29, 505, 2342, 550]",
+  "2400x1080/standby PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "2400x1080/standby PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "2400x1080/standby PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "2400x1080/standby PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "2400x1080/standby PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "2400x1080/standby PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "2400x1080/standby PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "2400x1080/standby PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "2400x1080/standby PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "2400x1080/standby PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "2400x1080/standby PASS 前台标签/子态不截断：label 22px / sub 54px / 可用 120.0px",
+  "2400x1080/standby PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "2400x1080/standby PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "2400x1080/standby PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "2400x1080/standby PASS 白板正文非空：ansLen=269 blocks=0",
+  "2400x1080/standby PASS 组件#0 不被内部裁切：scrollH=351 clientH=351",
+  "2400x1080/standby PASS 组件#0 不被祖先容器裁切：[]",
+  "2400x1080/standby PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "2400x1080/standby PASS 白板无 JS 组件错误：[]",
+  "2400x1080/standby PASS standby_2400x1080.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "2400x1080/standby PASS standby_2400x1080.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "2400x1080/standby PASS standby_2400x1080.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）",
+  "2400x1080/solving_ms PASS gate.probe 存在：ok",
+  "2400x1080/solving_ms PASS 几何 rail_scroll_in_rail：rect=[765, 47, 298, 398]",
+  "2400x1080/solving_ms PASS 几何 btn_pause_in_rail：rect=[939, 71, 58, 26]",
+  "2400x1080/solving_ms PASS 几何 btn_history_in_rail：rect=[1003, 71, 52, 26]",
+  "2400x1080/solving_ms PASS 几何 cam_combo_in_rail：rect=[773, 72, 160, 24]",
+  "2400x1080/solving_ms PASS 几何 chk_widgets_in_rail：rect=[778, 102, 56, 17]",
+  "2400x1080/solving_ms PASS 几何 chk_wake_in_rail：rect=[842, 102, 56, 17]",
+  "2400x1080/solving_ms PASS 几何 chk_pin_in_rail：rect=[906, 102, 68, 17]",
+  "2400x1080/solving_ms PASS 几何 basket_in_rail：rect=[773, 99, 282, 23]",
+  "2400x1080/solving_ms PASS 几何 stage_flow_in_rail：rect=[773, 124, 282, 296]",
+  "2400x1080/solving_ms PASS 几何 detail_in_rail：rect=[773, 422, 282, 18]",
+  "2400x1080/solving_ms PASS 几何 btn_settings_link_in_rail：rect=[987, 52, 68, 16]",
+  "2400x1080/solving_ms PASS 几何 left_card_in_window：rect=[16, 46, 736, 400]",
+  "2400x1080/solving_ms PASS 几何 rail_in_window：rect=[764, 46, 300, 400]",
+  "2400x1080/solving_ms PASS 几何 right_card_in_window：rect=[1076, 46, 1308, 400]",
+  "2400x1080/solving_ms PASS 几何 bottom_card_in_window：rect=[16, 458, 2368, 608]",
+  "2400x1080/solving_ms PASS 几何 view_in_window：rect=[29, 505, 2342, 550]",
+  "2400x1080/solving_ms PASS 中缝无纵向滚动（全部控件一屏可见）：rail_scroll_max=0",
+  "2400x1080/solving_ms PASS 文字完整不截断 btn_pause：“暂停” 宽 24px / 可用 44px",
+  "2400x1080/solving_ms PASS 文字完整不截断 btn_history：“历史” 宽 24px / 可用 38px",
+  "2400x1080/solving_ms PASS 文字完整不截断 chk_widgets：“互动图” 宽 36px / 可用 34px",
+  "2400x1080/solving_ms PASS 文字完整不截断 chk_wake：“唤醒词” 宽 36px / 可用 34px",
+  "2400x1080/solving_ms PASS 文字完整不截断 chk_pin：“窗口置顶” 宽 48px / 可用 46px",
+  "2400x1080/solving_ms PASS 文字完整不截断 btn_settings_link：“模型 / 语言…” 宽 68px / 可用 68px",
+  "2400x1080/solving_ms PASS 文字完整不截断 detail：“说「加特林」唤醒 · 给提示 / 下一步” 宽 163px / 可用 282px",
+  "2400x1080/solving_ms PASS 状态机 10 节点几何：nodes=10 inside=10/10",
+  "2400x1080/solving_ms PASS 状态机卡片宽度≥最小宽且≥280：size=[282.0, 296.0] min_w=236",
+  "2400x1080/solving_ms PASS 前台标签/子态不截断：label 22px / sub 68px / 可用 120.0px",
+  "2400x1080/solving_ms PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
+  "2400x1080/solving_ms PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
+  "2400x1080/solving_ms PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
+  "2400x1080/solving_ms PASS 白板正文非空：ansLen=269 blocks=0",
+  "2400x1080/solving_ms PASS 组件#0 不被内部裁切：scrollH=351 clientH=351",
+  "2400x1080/solving_ms PASS 组件#0 不被祖先容器裁切：[]",
+  "2400x1080/solving_ms PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
+  "2400x1080/solving_ms PASS 白板无 JS 组件错误：[]",
+  "2400x1080/solving_ms PASS solving_ms_2400x1080.png·状态机右列有墨迹(后台节点/标签)：right_dark=386/31376",
+  "2400x1080/solving_ms PASS solving_ms_2400x1080.png·状态机底部有墨迹(暂停/错误)：bottom_dark=221/13536",
+  "2400x1080/solving_ms PASS solving_ms_2400x1080.png·状态机右边界未被裁到半字：edge_dark=0（右 2px 列暗像素数）"
+ ],
+ "pass": true
+}

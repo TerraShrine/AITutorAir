@@ -127,7 +127,7 @@ order_markers = [
     ('_stage("convert"', "语音转文字 → 转换"),
     ('_stage("process"', "ask_async 上传云端 LLM → 处理"),
     ('_stage("downlink"', "answer_done 下传 → 下发"),
-    ('set_stage("execute"', "白板收到最终解答开始绘制 → 执行"),
+    ('if st == "execute"', "白板收到最终解答开始绘制 → 执行（r11 起由 _on_stage 统一分派）"),
 ]
 for marker, desc in order_markers:
     check(marker in src, f"事件挂钩：{desc}（{marker}）")

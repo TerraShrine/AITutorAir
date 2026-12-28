@@ -41,10 +41,10 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import (QColor, QFont, QFontMetrics, QPainter, QPen, QPixmap,
+from PySide6.QtGui import (QColor, QFont, QFontMetrics, QPainter, QPen, QPainterPath, QPixmap,
                            QRadialGradient)
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
 
 STATE_ICON_DIR = Path(__file__).resolve().parent / "assets" / "state_icons"
 LEGACY_ICON_DIR = Path(__file__).resolve().parent / "assets" / "stage_icons"
@@ -217,8 +217,13 @@ class StageFlow(QWidget):
     GRAY = "#8e8e93"
     CONN_GRAY = "#c3c9d4"
 
-    CARD_W = 180
-    CARD_H = 284
+    # r11: 卡片按“两列节点 + 各自标签列 + 中间走线/耗时通道”设计（默认 284×316，最小 236）。
+    # 旧值 180×284 会把后台线标签与耗时胶囊裁到卡片外，r11 起不再使用。
+    CARD_W = 284
+    CARD_H = 296
+    X_FRONT = 34.0          # 前台节点中心 x（左侧留 24px 走 e6 回环 / e10 直传两条边）
+    X_BACK_PAD = 24.0       # 后台节点中心距右边缘
+    R_NODE = 10.5
 
     def __init__(self, parent: Any = None, stats_path: str | None = None) -> None:
         super().__init__(parent)
@@ -253,8 +258,9 @@ class StageFlow(QWidget):
         self._anim.timeout.connect(self._on_anim)
 
         self._load_stats()
-        self.setMinimumWidth(150)
+        self.setMinimumWidth(236)
         self.setFixedHeight(self.CARD_H)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setMouseTracking(True)
         self._base_tip = (
             "双线状态机（真实事件驱动）：前台线 待命→收音→转写→解答→白板→完成；"
@@ -574,23 +580,28 @@ class StageFlow(QWidget):
     # ===================================================================
 
     def _row_geometry(self, w: int, h: int) -> tuple[float, float, float]:
-        """兼容旧调用：返回 (首行顶部 y, 前台行高, 前台节点中心 x)。"""
-        top = 22.0
-        row_h = max(24.0, (h - top - 36.0) / 6.0)
-        return top, row_h, 36.0
+        """返回 (首行顶部 y, 前台行高, 前台节点中心 x)。
+
+        r11：行高按 6 行 + 顶部标题/跨线带(32) + 底部全局节点带(46) 均分，保证 6 个前台节点、
+        2 个后台节点与底部暂停/错误两行都在卡片内，不再被中缝裁掉。
+        """
+        top = 32.0
+        row_h = max(24.0, (h - top - 46.0) / 6.0)
+        return top, row_h, 22.0
 
     def _node_geom(self) -> dict[str, tuple[float, float]]:
         w, h = float(self.width()), float(self.height())
-        top, row_h, x_front = self._row_geometry(int(w), int(h))
-        x_back = w - 54.0
+        top, row_h, _ = self._row_geometry(int(w), int(h))
+        x_front = self.X_FRONT
+        x_back = w - self.X_BACK_PAD
         geom: dict[str, tuple[float, float]] = {}
         for i, nid in enumerate(FRONT_ORDER):
             geom[nid] = (x_front, top + row_h * (i + 0.5))
         for nid, row in BACK_ROW.items():
             geom[nid] = (x_back, top + row_h * (row + 0.5))
-        gy = h - 16.0
-        geom["paused"] = (w * 0.38, gy)
-        geom["error"] = (w * 0.68, gy)
+        gy = h - 20.0
+        geom["paused"] = (w * 0.22, gy)
+        geom["error"] = (w * 0.60, gy)
         return geom
 
     # ===================================================================
@@ -618,16 +629,24 @@ class StageFlow(QWidget):
         return f
 
     def _paint_card(self, p: QPainter, w: int, h: int) -> None:
+        top, row_h, _ = self._row_geometry(w, h)
+        y0 = top + row_h * 0.5
         p.setPen(QPen(QColor("#e4e8ef"), 1.0))
         p.setBrush(QColor("#f7f9fc"))
         p.drawRoundedRect(QRectF(0.5, 0.5, w - 1.0, h - 1.0), 10, 10)
         p.setPen(QColor("#6e6e73"))
-        p.setFont(self._font(8.0, True))
-        p.drawText(QRectF(8.0, 2.0, 70.0, 12.0), Qt.AlignLeft | Qt.AlignVCenter, "状态机 · 双线")
+        p.setFont(self._font(8.6, True))
+        p.drawText(QRectF(10.0, 2.0, w - 20.0, 13.0), Qt.AlignLeft | Qt.AlignVCenter, "状态机 · 双线")
         p.setFont(self._font(7.0))
         p.setPen(QColor("#9a9fa8"))
-        p.drawText(QRectF(8.0, 15.0, 70.0, 10.0), Qt.AlignLeft | Qt.AlignVCenter, "前台线")
-        p.drawText(QRectF(w - 78.0, 15.0, 70.0, 10.0), Qt.AlignRight | Qt.AlignVCenter, "后台线")
+        # 两列小标题放在各自节点列正上方（r11：旧版压着 e7 虚线且偏左）
+        p.drawText(QRectF(self.X_FRONT - 30.0, 16.0, 60.0, 10.0), Qt.AlignHCenter | Qt.AlignVCenter, "前台线")
+        p.drawText(QRectF(w - self.X_BACK_PAD - 30.0, 16.0, 60.0, 10.0), Qt.AlignHCenter | Qt.AlignVCenter, "后台线")
+        # 独占色带上的图例：蓝色＝当前节点，小胶囊＝真实 ms（1.5 s 亮起后留“上次 xx ms”余辉）
+        p.setPen(QColor("#a0a5ae"))
+        p.setFont(self._font(6.6))
+        p.drawText(QRectF(w - 108.0, 3.0, 98.0, 11.0), Qt.AlignRight | Qt.AlignVCenter, "边标签＝实测 ms")
+        _ = y0
 
     def _edge_visual(self, edge_id: str, now: float) -> tuple[QColor, float, str]:
         """返回 (线色, 线宽, 标签)。"""
@@ -641,8 +660,61 @@ class StageFlow(QWidget):
         return QColor(self.CONN_GRAY), 1.4, ""
 
     def _paint_edges(self, p: QPainter, geom: dict[str, tuple[float, float]], w: int, h: int) -> None:
+        """r11：15 条可见边全部走各自的通道，不穿字、不压节点。
+
+        - e1–e5 前台竖链：ms 胶囊贴在节点左标签列（x = 节点右缘 + 4，左对齐）
+        - e8 后台竖线：ms 胶囊右对齐到后台节点左缘 - 4（旧版画在 x1-8 会压到前台文字）
+        - e7a/e7b 跨线虚线：走“前台线/后台线”小标题下方的独立空带（旧版 y1-8 压标题）
+        - e9 预思考汇入：从已备思路底部下探到第 4 行下方走廊，再横到左边距上钩进解答节点
+        - e6 完成→待命 回环：左侧 x=8 虚线；e10 待命→解答 直传：左侧 x=17 虚线（未命中时走）
+        - e12–e15 任意→暂停/错误：底部全局带一条点线统括，当前态再画短虚线
+        """
         now = self._now()
-        # 前台竖链
+        top, row_h, _ = self._row_geometry(w, h)
+        r = self.R_NODE
+        x_front = geom["standby"][0]
+        x_back = geom["bg_watch"][0]
+        gy = h - 20.0
+        # ---- e6 完成→待命（左侧外圈回环） + e10 待命→解答（左侧内圈直传）----
+        (fx0, fy0), (_, fy5) = geom["standby"], geom["idle_done"]
+        p.setPen(QPen(QColor("#b9c3d0"), 1.1, Qt.DashLine, Qt.RoundCap))
+        p.setBrush(Qt.NoBrush)
+        loop_x = 8.0
+        path = QPainterPath()
+        path.moveTo(fx0 - r - 0.5, fy5)
+        path.lineTo(loop_x + 3.0, fy5)
+        path.quadTo(loop_x, fy5, loop_x, fy5 - 3.0)
+        path.lineTo(loop_x, fy0 + 3.0)
+        path.quadTo(loop_x, fy0, loop_x + 3.0, fy0)
+        path.lineTo(fx0 - r - 0.5, fy0)
+        p.drawPath(path)
+        bypass_x = 17.0
+        _, fy3 = geom["solving"]
+        path = QPainterPath()
+        path.moveTo(fx0 - r - 0.5, fy0 + 3.0)
+        path.lineTo(bypass_x, fy0 + 3.0)
+        path.lineTo(bypass_x, fy3 - 3.0)
+        path.quadTo(bypass_x, fy3, bypass_x + 3.0, fy3)
+        path.lineTo(fx0 - r - 0.5, fy3)
+        p.setPen(QPen(QColor("#c9d2de"), 1.0, Qt.DotLine, Qt.RoundCap))
+        p.drawPath(path)
+        # ---- e9 已备思路 → 解答（走廊走线，避免横穿两列标签）----
+        (bx, by), (sx, sy) = geom["prethink_ready"], geom["solving"]
+        color, lw, label = self._edge_visual("e9_prethink_solving", now)
+        yb = by + row_h * 0.62
+        xL = fx0 - r + 1.0
+        path = QPainterPath()
+        path.moveTo(bx, by + r)
+        path.lineTo(bx, yb - 3.0)
+        path.quadTo(bx, yb, bx - 3.0, yb)
+        path.lineTo(xL + 3.0, yb)
+        path.quadTo(xL, yb, xL, yb - 3.0)
+        path.lineTo(xL, sy)
+        path.lineTo(sx - r, sy)
+        p.setPen(QPen(color, lw, Qt.DashLine, Qt.RoundCap))
+        p.drawPath(path)
+        self._draw_edge_label(p, (bx + xL) / 2.0 + 14.0, yb, label or "预思考汇入", color)
+        # ---- 前台竖链 e1–e5 ----
         for eid in ("e1_standby_listening", "e2_listening_recognizing",
                     "e3_recognizing_solving", "e4_solving_board", "e5_board_idle_done"):
             e = EDGE_BY_ID[eid]
@@ -650,35 +722,36 @@ class StageFlow(QWidget):
             color, lw, label = self._edge_visual(eid, now)
             pen = QPen(color, lw, Qt.SolidLine, Qt.RoundCap)
             p.setPen(pen)
-            p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
-            self._draw_edge_label(p, w - 8.0, (y1 + y2) / 2.0, label, color, align_right=True)
-        # 后台竖线
+            p.drawLine(QPointF(x1, y1 + r), QPointF(x2, y2 - r))
+            self._draw_edge_label(p, x1 + r + 4.0, (y1 + y2) / 2.0, label, color, align_right=False)
+        # ---- 后台竖线 e8 ----
         e = EDGE_BY_ID["e8_bg_watch_prethink"]
         (x1, y1), (x2, y2) = geom[e["fr"]], geom[e["to"]]
         color, lw, label = self._edge_visual("e8_bg_watch_prethink", now)
         p.setPen(QPen(color, lw, Qt.SolidLine, Qt.RoundCap))
-        p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
-        self._draw_edge_label(p, x1 - 8.0, (y1 + y2) / 2.0, label, color, align_right=True)
-        # 跨线虚线：待命 ↔ 静默准备
+        p.drawLine(QPointF(x1, y1 + r), QPointF(x2, y2 - r))
+        self._draw_edge_label(p, x1 - r - 4.0, (y1 + y2) / 2.0, label, color, align_right=True)
+        # ---- e7a/e7b 跨线虚线：走小标题下方、第一行节点上方的空带（r11：带白底胶囊，不压标题也不压节点）----
+        y_cross = top - 5.0
         for eid in ("e7a_standby_bg_watch", "e7b_bg_watch_standby"):
-            e = EDGE_BY_ID[eid]
-            (x1, y1), (x2, y2) = geom[e["fr"]], geom[e["to"]]
             color, _, _ = self._edge_visual(eid, now)
             p.setPen(QPen(color, 1.3, Qt.DashLine, Qt.RoundCap))
-            p.drawLine(QPointF(x1, y1 - 8.0), QPointF(x2, y1 - 8.0))
-        # 跨线：已备思路 → 解答（命中汇入）
-        e = EDGE_BY_ID["e9_prethink_solving"]
-        (x1, y1), (x2, y2) = geom[e["fr"]], geom[e["to"]]
-        color, lw, label = self._edge_visual("e9_prethink_solving", now)
-        p.setPen(QPen(color, lw, Qt.DashLine, Qt.RoundCap))
-        p.drawLine(QPointF(x1, y2), QPointF(x2, y2))
-        self._draw_edge_label(p, (x1 + x2) / 2.0, y2 - 10.0, label, color)
-        # 全局节点到前台的弱虚线（暂停 / 错误）
+            p.drawLine(QPointF(x_front, y_cross), QPointF(x_back, y_cross))
+        self._draw_edge_label_center(p, w / 2.0, y_cross, "跨线 · 并行静默", QColor("#7d8794"))
+        # ---- e12–e15 任意 → 暂停 / 错误：底部全局带 ----
+        y_any = gy - 22.0
+        p.setPen(QPen(QColor("#cdd4de"), 1.0, Qt.DotLine, Qt.RoundCap))
+        p.drawLine(QPointF(fx0, y_any), QPointF(x_back, y_any))
+        p.setFont(self._font(6.4))
+        p.setPen(QColor("#8a94a3"))
+        p.drawText(QRectF(w / 2.0 - 62.0, y_any - 14.0, 124.0, 13.0), Qt.AlignCenter,
+                   "任意状态 → 暂停 / 错误")
         for eid, target in (("e12_any_paused", "paused"), ("e14_any_error", "error")):
-            if self.node == target:
-                xg, yg = geom[target]
-                p.setPen(QPen(QColor("#d6dbe3"), 1.2, Qt.DashLine, Qt.RoundCap))
-                p.drawLine(QPointF(xg, yg - 10.0), QPointF(xg, h - 24.0))
+            xg, yg = geom[target]
+            cur = (self.node == target)
+            p.setPen(QPen(QColor(self.BLUE) if cur else QColor("#d6dbe3"),
+                          1.4 if cur else 1.0, Qt.DashLine, Qt.RoundCap))
+            p.drawLine(QPointF(xg, yg - r), QPointF(xg, y_any))
 
     def _draw_edge_label(self, p: QPainter, x: float, y: float, label: str,
                          color: QColor, align_right: bool = False) -> None:
@@ -688,13 +761,18 @@ class StageFlow(QWidget):
         p.setFont(f)
         fm = QFontMetrics(f)
         tw = fm.horizontalAdvance(label)
-        bx = x - 4.0 if align_right else x
-        rect = QRectF(bx, y - 7.0, tw + 8.0, 13.0)
+        bx = x - tw - 8.0 if align_right else x
+        rect = QRectF(bx, y - 6.5, tw + 8.0, 13.0)
         p.setPen(QPen(QColor(0, 0, 0, 28), 0.8))
-        p.setBrush(QColor(255, 255, 255, 220))
+        p.setBrush(QColor(255, 255, 255, 229))
         p.drawRoundedRect(rect, 4.0, 4.0)
         p.setPen(color)
         p.drawText(rect, Qt.AlignCenter, label)
+
+    def _draw_edge_label_center(self, p: QPainter, cx: float, y: float, label: str, color: QColor) -> None:
+        f = self._font(7.0)
+        tw = QFontMetrics(f).horizontalAdvance(label)
+        self._draw_edge_label(p, cx - tw / 2.0 - 4.0, y, label, color, align_right=False)
 
     def _node_state(self, nid: str) -> str:
         if nid == self.node:
@@ -773,7 +851,7 @@ class StageFlow(QWidget):
                 p.setPen(QColor("#ffffff"))
                 p.drawText(QRectF(bx - br, by - br, br * 2, br * 2), Qt.AlignCenter, badge)
 
-            # 短中文名（后台线标签放在图标左侧，避免超出右边界）
+            # 短中文名：前台线标签在节点右列（左对齐），后台线标签在节点左列（右对齐，宽度足够放 4 个字）
             label = NODE_BY_ID[nid]["label"]
             name_col = (QColor(self.BLUE_DARK) if state == "current" else
                         (QColor(self.RED_DARK) if state == "fail" else
@@ -782,20 +860,24 @@ class StageFlow(QWidget):
             p.setFont(f_name)
             p.setPen(name_col)
             if line == "back":
-                name_rect = QRectF(cx + r + 5.0, cy - 8.5, w - cx - r - 9.0, 12.0)
-                align = Qt.AlignLeft | Qt.AlignVCenter
+                bw = max(72.0, float(QFontMetrics(f_name).horizontalAdvance(label)) + 10.0)
+                name_rect = QRectF(cx - r - 6.0 - bw, cy - 8.5, bw, 12.0)
+                align = Qt.AlignRight | Qt.AlignVCenter
             else:
-                name_rect = QRectF(cx + r + 5.0, cy - 8.5, 70.0, 12.0)
+                name_rect = QRectF(cx + r + 5.0, cy - 8.5, w - self.X_BACK_PAD - (cx + r + 5.0) - 78.0, 12.0)
                 align = Qt.AlignLeft | Qt.AlignVCenter
+            fm = QFontMetrics(f_name)
+            label = fm.elidedText(label, Qt.ElideRight, int(name_rect.width()))
             p.drawText(name_rect, align, label)
             # 子态小字（后台线不再叠子态，避免与前台列文字/边标签重叠）
             sub_txt = "" if line == "back" else self._sub_text(nid)
             if sub_txt:
-                p.setFont(self._font(6.8))
+                f_sub = self._font(6.8)
+                p.setFont(f_sub)
                 p.setPen(QColor("#999ea7"))
-                sub_rect = QRectF(cx + r + 5.0, cy + 3.0, 62.0, 10.0)
-                sub_align = Qt.AlignLeft | Qt.AlignVCenter
-                p.drawText(sub_rect, sub_align, sub_txt)
+                sub_rect = QRectF(cx + r + 5.0, cy + 2.0, w - self.X_BACK_PAD - (cx + r + 5.0) - 78.0, 9.5)
+                sub_txt = QFontMetrics(f_sub).elidedText(sub_txt, Qt.ElideRight, int(sub_rect.width()))
+                p.drawText(sub_rect, Qt.AlignLeft | Qt.AlignVCenter, sub_txt)
 
     def _badge_text(self, nid: str) -> str:
         if nid == "prethink_ready":

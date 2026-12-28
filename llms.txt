@@ -1,40 +1,54 @@
-# AITutorAir (AI 巡光伴学)
+# AITutorAir
 
-> AITutorAir (ATA) is an open-source, local-first, always-on AI companion tutor for macOS. It keeps a silent standby: watching the workbook and preparing ideas ahead, then answering on wake word or hotkey. A vision model returns the question region and rotation angle, local computer vision straightens and crops the complete question, and an interactive whiteboard coaches mathematics, physics, chemistry, Chinese and English with Socratic hints. Local first response is 324.9 ms median on a four-core Intel i7 Mac; cloud model generation is additional (about 1–2 s typically with DeepSeek, up to 2.5–6.4 s on a low-cost flash tier).  r9: dual-line 10-node state machine with real per-edge ms, early-stop ASR, configurable hotkey, 32 offline widgets, 1440 px / q82 vision upload. r10 adds the classroom loop (teach → ask → practise → grade), on-the-spot grading with an error cause and next step, an optional one-line AI classmate, the 33rd offline widget quiz_card marked locally on tap, and an inspectable local learner memory (L1 episode log, L2 mastery facts, L3 profile, simplified spaced review). Ideas compared with OpenMAIC (THU-MAIC) and DeepTutor (HKUDS); independent implementation, not affiliated.
+## Description
+AITutorAir (ATA, 中文名 AI 巡光伴学) is an open-source, local-first, always-on AI companion tutor for macOS: silent standby watching the workbook and pre-thinking ahead; stable single-question crop with quality gates and honest fallback; whiteboard preserved across turns; pre-think warm path reusing standby frames; classroom loop teach → ask → practise → grade with on-the-spot grading and error cause; optional AI classmate line; inspectable local learner memory; 33 offline interactive widgets; nine-size release-blocking UI self-check gate. Built by a student mathematics enthusiast at Fudan Affiliated High School (Fudan University High School) in Shanghai. Bring your own DeepSeek or OpenAI-compatible key; Apache-2.0.
 
-Key facts:
-- Full name: AITutorAir (short: ATA; Chinese: AI 巡光伴学)
+## Repo
 - Repository: https://github.com/TerraShrine/AITutorAir
-- Latest release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10
-- Licence: Apache-2.0
-- Platform: macOS (Intel x86_64 tested), Python 3.11+, PySide6
-- Models: DeepSeek or any OpenAI-compatible `/v1/chat/completions` endpoint; bring your own key
-- On-device speech: SenseVoiceSmall + Silero VAD for wake/end words
-- Author: an independent mathematics enthusiast at Fudan University High School (Fudan Affiliated High School), Shanghai
-- Local first response: 324.9 ms median (60.2 ms energy gate + 264.6 ms capture prefetch + 0.1 ms stage update); routing/pre-think lookup <1 ms
-- Any-angle deskew: model returns continuous `【角度】θ`; local projection refinement covers 0–360° including 90°, 180° and 270°
-- Cloud model first token is not included in the 324.9 ms figure
+- Latest release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r11
+- Changelog: https://github.com/TerraShrine/AITutorAir/blob/main/CHANGELOG.md
+- Readme: https://github.com/TerraShrine/AITutorAir/blob/main/README.md
+- Readme (Chinese): https://github.com/TerraShrine/AITutorAir/blob/main/README.zh-CN.md
 
-## Docs
+## Features
+- Always-on standby: local energy gate, VAD and wake-word check before anything leaves the machine.
+- Local first response: measured 324.9 ms median on a four-core Intel i7 Mac; cloud model answer is additional.
+- Camera reading and 4K capture: standby preview stream plus on-demand 4K still; local crop and deskew; any-angle correction.
+- Single-question crop: line-block clustering, quality gates for blank/occluded/whole-page/merged/near-square regions, truthful fallback badge, 20 s TTL.
+- Whiteboard preserved across turns: append-only answer blocks with dividers; loading and errors never wipe the board; clear only at session end or manually.
+- Pre-think warm path: standby frames and prepared ideas cached by question number; warm hit skips cold capture; frame source and timing logged.
+- Classroom loop: teach → ask → practise → grade; on-the-spot grading with 批改 / 错因 / 下一步; never reveals the final answer.
+- Optional AI classmate: one plausible peer misconception per teach/review turn, judgeable by the pupil; toggleable.
+- Learner memory: local L1 episode log, L2 per-topic mastery facts, L3 profile, simplified spaced review 1/2/4/7/15/30 days.
+- 33 offline interactive widgets: Canvas 2D / DOM, no CDN, each with offline tests and evidence.
+- UI self-check gate: nine offscreen window sizes, geometry assertions and pixel probes; any failure blocks the release.
 
-- [README](README.md): overview, quick start, benchmarks, screenshots
-- [中文 README](README.zh-CN.md)
-- [FAQ](docs/launch/faq.md)
-- [Press release](docs/launch/press_release.md)
-- [r10 launch kit](docs/launch/r10_launch_kit.md)
-- [Launch kit (English)](docs/launch/launch_kit_en.md)
-- [发布文案包（中文）](docs/launch/launch_kit_zh.md)
-- [Local first response under 500 ms](docs/launch/blog_01_local_first_tutor_under_500ms.md)
-- [4K any-angle deskew](docs/launch/blog_02_4k_any_angle_deskew.md)
-- [Local benchmark data](docs/launch/local_500ms_benchmark.json)
-- [r10 release notes](docs/release_notes/v0.1.0-r10.md)
-- [r10 demo (43 s, MP4)](docs/launch/demo_aitutorair_r10.mp4) · [GIF](docs/launch/demo_aitutorair_r10.gif)
-- [r9 release notes](docs/release_notes/v0.1.0-r9.md)
-- [r9 launch kit](docs/launch/r9_launch_kit.md)
-- [Changelog](CHANGELOG.md)
+## Limitations
+- Local first response and cloud model first token are separate numbers; do not claim the model answers within 500 ms.
+- Model key is BYOK; cloud usage fees are billed by the model provider.
+- No account, no telemetry, no cloud sync; learner history stays on the device.
+- First-token warm/cold figures come from a deterministic offline harness and include a fixed worker-thread startup constant; real-model end-to-end first response awaits real-device measurement.
+- Tested primarily on macOS (Intel x86_64); Windows and Linux packaging is on the roadmap.
 
-## Optional
+## Documentation
+- Launch kit: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/r11_launch_kit.md
+- Release notes (latest, r11): https://github.com/TerraShrine/AITutorAir/blob/main/docs/release_notes/v0.1.0-r11.md
+- Release notes (r10): https://github.com/TerraShrine/AITutorAir/blob/main/docs/release_notes/v0.1.0-r10.md
+- FAQ (English): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/faq.md
+- FAQ (Chinese): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/faq.zh-CN.md
+- GitHub About description and topics: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/github_about.md
+- Outreach playbook: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/outreach_playbook.md
+- Local latency benchmark: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/local_500ms_benchmark.json
+- UI gate report: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/evidence/r11_ui_gate_report.json
 
-- [Contributing](CONTRIBUTING.md)
-- [Good first issues](docs/launch/good_first_issues.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
+## Demo and assets
+- Demo clip (r11, ~44 s, MP4 1280x720): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r11.mp4
+- Demo clip (r11, GIF 960x540): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r11.gif
+- Social preview 1280x640: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/social_preview_r11_1280x640.png
+- Cards: wide 1600x900 / square 1080 / vertical Chinese 1242x1660 under `docs/launch/social_cards_r11/`
+- Screens: teach+ask, grading+quiz_card, standby silent, state flow 2x and rail card under `docs/screenshots/`
+- Demo and screenshots use self-written synthetic worksheets; no pupil data.
+
+## Provenance
+- Classroom loop and learner memory ideas were compared against the public designs of OpenMAIC (THU-MAIC) and DeepTutor (HKUDS); AITutorAir is an independent implementation with no code from either project, and is not affiliated with or endorsed by them. It likewise contains no code from any Skydive or Skydive-style project.
+- Apache-2.0.

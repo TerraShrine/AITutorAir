@@ -2,6 +2,139 @@
 
 本项目的正式版本记录。版本号与 Git tag / GitHub Release 一一对应。
 
+## v0.1.0-r11 — 2026-12-29 · 2.8.0 (build 28)
+
+> Tag: `v0.1.0-r11` · 定位：把三项用户反馈追到根因并修复——右侧题干裁图不稳、会话中途白板被清空、静默抓图与预思考提速；同时重做沉浸式课堂布局，并加上发布阻塞式 UI 自检门禁。全部本地确定性逻辑，离线可复现。
+
+### Fixed
+
+- **Stable single-question crop (`tutor/region_tracker.py`, new).** The old logic treated a
+  whole page or a multi-question block as the question and did not degrade under occlusion
+  or skew. The new tracker clusters line blocks into a single question and rejects poor
+  regions with explicit quality gates:
+  - blank page: ink ratio < 0.0025;
+  - occlusion: dark ratio > 0.25, or largest dark block > 0.12;
+  - whole-page block: b/w or b/h > 0.92;
+  - merged multi-question block: b/h > 0.72;
+  - near-square block: aspect 0.85–1.18.
+  Region states are `ok / fallback_last / retry / occluded / skewed / blank / no_block`,
+  held for a 20 s TTL; the rail badge reports the real state (it no longer claims a
+  complete block was located when it was not). The `board.py` frame loop refreshes the
+  region preview every 0.6 s; a successful observe records the focused question id.
+- **Board preserved across turns (`tutor/board.html`, `tutor/board.py`).** The old render
+  replaced the whole DOM on every turn, and loading or error states wiped the existing
+  board. `render(payload)` now supports modes `clear / append / replace` (default
+  `replace`, backwards compatible); `appendAnswerBlock()` appends a new block with a
+  divider, and `_mountOne` / `mountWidgetsIn` mount interaction widgets onto new blocks
+  only. Loading adds a lightweight trailing placeholder; errors and empty text leave the
+  old board intact; `clear` fires only at session end or a manual clear. In `board.py`,
+  `_on_question`, `_on_done` (ordinary answer) and `_on_error` append; `session_synthesis`
+  still replaces; `_clear_board` pushes `clear`.
+- **Silent capture and pre-think warm path (`tutor/prethink_cache.py`, new).**
+  `PrethinkCache` keeps standby frames (`record_frame` / `latest_frame`) and pre-generates
+  2–4 ideas, hints and drafts keyed by question number; `match` normalises the number,
+  recognises a number without a false hit, and exposes `mark_hit / miss / stats`. The
+  frame loop records frames and prepares after a successful observe; `ask_async` matches
+  first, a hit emits a `prethink_cache` event, and a worker that hits with a cached frame
+  reuses it and skips the cold capture. Requests record `t_ask / t_frame / t_first`
+  (`time.monotonic`) and `frame_source` (`standby_cache` / `fresh_select`); result logs
+  carry `frame_source` and `timing{frame_s, first_s}`. The Bridge carries the
+  `prethink_cache` signal and `_on_prethink_cache` shows the state corner badge “预” plus a
+  log entry.
+
+### Changed
+
+- **Layout overhaul (`tutor/ui_stageflow.py` rewritten).** The dual-line card is now
+  284×296 (CARD_W = 284, CARD_H = 296): 10 nodes (6 foreground, 2 background, 2 global)
+  over 15 visible edges — foreground elapsed capsules e1–e5, cross-line parallel-silent
+  e7a/e7b, background elapsed e8, pre-think merge corridor e9, standby→solving dashed loop
+  e6, e10, and the bottom dotted “any state → pause / error” summarising e12–e15. Edge
+  labels show measured ms; with no data they read “预思考汇入”. `board.py`: rail width
+  300 px; camera, pause and history share one row; the pin checkbox is single-row; the
+  three cards are 400 px high; the footer reads “说「加特林」唤醒 · 「结束」收尾”. No
+  horizontal scroll or clipping remains.
+- **Release-blocking self-check gate.** `tutor/ui_gate_probe.py` (new) collects control
+  rects/checks, `rail_scroll_max`, `text_fit`, flow geometry and web probes (widget
+  rects, ancestor clipping, out-of-bounds controls, text boxes, answer length, scroll).
+  `tools/r11_ui_gate.py --run` (new) drives the real packaged app offscreen
+  (`QT_QPA_PLATFORM=offscreen`) across nine window sizes — 1000×820, 1000×902,
+  1000×920, 1000×1000, 1000×1068, 1440×900, 1512×982, 1600×1000, 2400×1080. Four key
+  sizes run the full classroom / grade / standby / solving scenarios; the rest run the
+  classroom flow only. Geometry assertions plus pixel probes (state-machine right-column
+  ink, bottom pause/error ink, 2 px dark column at the right edge) run for every size;
+  any failure blocks the release. `--scan` re-checks the three external full-window
+  screenshots.
+
+### Measured (deterministic offline harness, `tutor/test_r11_prethink.py`)
+
+Fake solver fixed sleep 120 ms; cold capture fixed 350 ms; three warm and three cold runs,
+median. The harness is offline and does not call any model.
+
+| Dimension | Warm (pre-think hit) | Cold (fresh select) |
+| :--- | ---: | ---: |
+| Ask → first hint | 2.2 ms | — |
+| Capture selections / wait | 0 selections / 0.0 ms | 1 selection / ≈362.9 ms |
+| Total cold path | — | 763.0 ms |
+| First token | 968.0 ms | 1425.0 ms |
+| Warm lead on first token | **457.0 ms** (≥300 ms assertion PASS) | — |
+
+The first-token absolute figures include a fixed worker-thread startup constant; real-model
+and audio end-to-end first response still awaits real-device measurement.
+
+### UI gate result
+
+- `tools/r11_ui_gate.py --run`: **GATE RESULT: PASS** (21 groups, 0 fails); report
+  `docs/launch/evidence/r11_ui_gate_report.json`.
+- `tools/r11_ui_gate.py --scan`: **SCAN RESULT: PASS (3)** over the three external
+  full-window screenshots.
+
+### Known limitations
+
+- The two failing tests (`test_dialog_scroll.py`, `test_motion_gate.py`) pre-date r11 and
+  were already failing on the HEAD r10 worktree: one asserts an elastic font ≥ 16.4 px,
+  which conflicts with the r9 one-screen compact/tight typography; the other uses a stale
+  `Dummy study_tracker` attribute. They are not r11 regressions.
+- First-token absolute numbers come from a deterministic offline harness; the real
+  model and audio end-to-end first response has not yet been quantified on a real device.
+- Crop fallback remains heuristic; a heavily occluded or highly skewed frame degrades to
+  the last good crop rather than guessing a new block.
+
+### Tests
+
+- `tutor/test_r11_crop.py` — 4/4 single-question crops (100 %), 0 whole-page misjudgments;
+  occlusion/skew → fallback_last with truthful badge; blank/all-dark degrade; failure →
+  retry → recover; focus follows the question number. PASS.
+- `tutor/test_r11_session.py` — 11/11 PASS: previous answers survive, placeholders do not
+  take over, two answer blocks accumulate, qblocks = 0 after clear, earlier stems and
+  follow-ups stay in context.
+- `tutor/test_r11_prethink.py` — offline pre-think warm/cold harness, PASS (see Measured).
+- Core suites all PASS: `test_round3_ui`, `test_classroom_r10`, `test_quiz_card_r10`,
+  `test_stageflow_visual`, `test_stateflow_dual`, `test_one_screen_layout` and others.
+- Totals: `tutor/test_*.py` 50 tests, 48 PASS; the 2 stale tests are listed above.
+
+### Docs & launch assets (post-release refresh)
+
+- **Demo refreshed for r11:** `docs/launch/demo_aitutorair_r11.gif` (960×540, ≈44 s) /
+  `.mp4` (1280×720, 10 fps, ≈44.2 s). Real r11 screens on a self-written synthetic
+  worksheet; no pupil data.
+- **Screens:** `docs/screenshots/aitutorair_r11_classroom_teach_ask.png` (1000×1068),
+  `aitutorair_r11_classroom_grade_quiz.png`, `aitutorair_r11_standby_silent.png`,
+  `aitutorair_r11_stateflow_big.png` (2× 568×632), `aitutorair_r11_stateflow_rail.png`
+  (282×296).
+- **Social preview & cards** rebuilt for r11 (Pillow + OpenCV deterministic drawing, no
+  generative image models) by `tools/build_launch_assets_r11.py`:
+  `social_preview_r11_1280x640.png`, `social_cards_r11/card_wide_1600x900.png`,
+  `card_square_1080.png`, `card_vertical_1242x1660_zh.png`. Provenance:
+  `docs/launch/evidence/launch_assets_r11_build.json`.
+- **New tools (under `tools/`, gitignored; submitted with `-f` at release):**
+  `tools/make_r11_synth.py`, `tools/make_r11_scenes.py`, `tools/r11_ui_gate.py`,
+  `tools/make_r11_screens.py`, `tools/build_launch_assets_r11.py`.
+- **Launch copy to r11:** `docs/launch/r11_launch_kit.md` (new), `github_about.md`,
+  `press_kit.md`, `press_release.md`, `faq.md`, `faq.zh-CN.md`, `launch_kit_en.md`,
+  `launch_kit_zh.md`, `share_links.md`, `outreach_playbook.md`, `7_day_launch_plan.md`,
+  `awesome_lists_and_pr_targets.md`, `llms.txt`, `docs/launch/README.md`; README.md /
+  README.zh-CN.md embed the r11 demo and new screenshots. Old r10 files are retained.
+
 ## v0.1.0-r10 — 2026-12-28 · 2.7.0 (build 27)
 
 > Tag: `v0.1.0-r10` · 定位：在 always-on 陪教之上补全「教 → 问 → 练 → 批」的课堂环路：当场批改 + 错因、可选的 AI 同学一句、`quiz_card` 当场判分、可检查的学习者记忆（L1/L2/L3 + 掌握度 + 简化间隔复习）。全部本地确定性逻辑，零新增依赖，零新增网络请求。

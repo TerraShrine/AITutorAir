@@ -1,13 +1,11 @@
 # AITutorAir 发布文案包（中文）
 
-> **r10 说明（2026-12-28）。** 当前版本为 `v0.1.0-r10`。在下面 always-on standby
-> 陪教的基础上，r10 新增课堂环路（教 → 问 → 练 → 批）：说一句“我写完了”，白板当场
-> 给出【批改】【错因】（概念 / 方法 / 计算 / 误读 / 表达）与【下一步】，始终不直接给
-> 最终答案；教与复习轮可带一句可选的 AI 同学【同学·小π】；学习者记忆是本地纯文本
-> （L1/L2/L3，间隔复习 1/2/4/7/15/30 天）；`quiz_card` 是第 33 种离线组件，点选项
-> 当即判分。r10 专用一句话、社媒文案与 GitHub About/topics 见
-> [`r10_launch_kit.md`](r10_launch_kit.md)，演示视频（43 秒）见
-> [`demo_aitutorair_r10.mp4`](demo_aitutorair_r10.mp4)。
+> **r11 说明（2026-12-29）。** 当前版本为 `v0.1.0-r11`（App 包 2.8.0，build 28）。
+> 在下面 always-on standby 陪教与课堂环路的基础上，r11 把单题裁图做稳（行块聚类、
+> 质量门槛、如实回退徽标），白板跨轮次保留，预思考命中复用待命帧，并加上九尺寸
+> 发布阻塞式 UI 门禁。r11 专用一句话、社媒文案与 GitHub About/topics 见
+> [`r11_launch_kit.md`](r11_launch_kit.md)，演示视频（约 44 秒）见
+> [`demo_aitutorair_r11.mp4`](demo_aitutorair_r11.mp4)。
 
 ## 一句话
 
@@ -67,8 +65,11 @@ AITutorAir 换了顺序。先用本地唤醒门控和 4K 抓拍把现场反应�
 - 本地首响 324.9 ms 中位 = 语音能量门激活 60.2 ms（60 ms 音频窗 + 处理）+ 4K 抓拍请求 264.6 ms（语音起音即发出、与 ASR 并行）+ 阶段状态更新 0.1 ms；测试机为四核 Intel i7 Mac，摄像头 UGREEN FineCam 4K CM973。原始数据见 `docs/launch/local_500ms_benchmark.json`。
 - 云端模型首 token 另计，此前实测约 2.5–6.4 秒（低价 DeepSeek flash 档位）；不要把“整道题生成完”说成 500 毫秒。
 - 任意角度摆正 = 模型返回 `【角度】θ` + 本地投影精修融合；合成 4K 题纸旋转 5°/15°/20°/25°/−12° 测得 0.0° 误差。
+- r11 裁图：行块聚类；拒绝空白（墨迹 < 0.0025）、遮挡（暗部占比 > 0.25 或最大暗块 > 0.12）、整页（宽/高 > 0.92）、合并多题（高宽比 > 0.72）、近正方形（0.85–1.18）区域；状态 `ok / fallback_last / retry / occluded / skewed / blank / no_block`，20 秒 TTL。
+- r11 预思考离线基准（冷暖各 3 次取中位）：问到首提示暖 2.2 ms；抓图等待暖 0 次选择 / 0.0 ms，冷 1 次选择 / ≈362.9 ms（合计 763.0 ms）；首 token 暖 968.0 ms vs 冷 1425.0 ms，领先 457.0 ms。首 token 绝对值含 worker 线程启动固定常数，真实模型端到端首响待真机量化。
+- r11 UI 门禁：9 个离屏窗口尺寸 + 几何断言与像素探针；GATE RESULT PASS（21 组，失败 0 项）；`--scan` PASS（3 张截图）。报告：`docs/launch/evidence/r11_ui_gate_report.json`。
 - 作者学校口径可公开：上海复旦大学附属中学（复旦附中），数学爱好者。
 
 ## 首条评论（置顶）
 
-项目是 Apache-2.0 开源，代码和 r10 发布页都在 GitHub：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10 。它先在 macOS（Intel）上验证，欢迎提 issue 说你在课堂或家里最想要什么功能；也欢迎 star / fork 一起改。
+项目是 Apache-2.0 开源，代码和 r11 发布页都在 GitHub：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r11 。它先在 macOS（Intel）上验证，欢迎提 issue 说你在课堂或家里最想要什么功能；也欢迎 star / fork 一起改。

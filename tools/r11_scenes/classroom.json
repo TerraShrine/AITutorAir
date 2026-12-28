@@ -1,0 +1,23 @@
+{
+ "mode": "answered",
+ "question": "第 7 题 · 二次函数最值（合成示例）",
+ "text": "【教】第 7 题：配方得 f(x) = (x - 1)^2 + 2 → 对称轴 x = 1，顶点 (1, 2)。\n\n【问】开口向上，区间 [0, 3] 的最小值一定在顶点取到吗？端点要不要比？\n\n【同学·小π】我只代了 x = 1，得最小值 2，忘了看端点……\n\n```widget\n{\"type\": \"unit_circle\", \"title\": \"单位圆与正弦曲线联动（拖动 θ 滑块）\"}\n```",
+ "camera_path": "/Users/macbook/Doubao/chats/2026-12-26/new-chat-2/MiniSkydive/tools/r11_assets/sheet_multi.png",
+ "region_path": "/Users/macbook/Doubao/chats/2026-12-26/new-chat-2/MiniSkydive/tools/r11_assets/sheet_q7_crop.png",
+ "region_note": "已定位本题区域 · 点击放大",
+ "camera_label": "自动（当前：合成示例摄像头）",
+ "detail": "已唤醒 · 命中预思考（3 条思路，0.41 s 前备好）",
+ "seconds": 1.4,
+ "flow_node": "solving",
+ "prethink_hit": true,
+ "prethink_count": 3,
+ "edge_ms": {
+  "e1_standby_listening": 420,
+  "e2_listening_recognizing": 310,
+  "e3_recognizing_solving": 180,
+  "e8_bg_watch_prethink": 95,
+  "e9_prethink_solving": 240
+ },
+ "scroll_js": "(function(){var sc=document.getElementById('scroll'); if(sc){sc.scrollTop=sc.scrollHeight;} return 1;})()",
+ "scroll_delay_ms": 2600
+}
