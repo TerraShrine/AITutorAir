@@ -1,5 +1,14 @@
 # AITutorAir 发布文案包（中文）
 
+> **r10 说明（2026-12-28）。** 当前版本为 `v0.1.0-r10`。在下面 always-on standby
+> 陪教的基础上，r10 新增课堂环路（教 → 问 → 练 → 批）：说一句“我写完了”，白板当场
+> 给出【批改】【错因】（概念 / 方法 / 计算 / 误读 / 表达）与【下一步】，始终不直接给
+> 最终答案；教与复习轮可带一句可选的 AI 同学【同学·小π】；学习者记忆是本地纯文本
+> （L1/L2/L3，间隔复习 1/2/4/7/15/30 天）；`quiz_card` 是第 33 种离线组件，点选项
+> 当即判分。r10 专用一句话、社媒文案与 GitHub About/topics 见
+> [`r10_launch_kit.md`](r10_launch_kit.md)，演示视频（43 秒）见
+> [`demo_aitutorair_r10.mp4`](demo_aitutorair_r10.mp4)。
+
 ## 一句话
 
 AITutorAir 是一款开源、本地优先的 Mac AI 家教：4K 摄像头任意角度读懂作业本、自动摆正并把完整题干放进右侧题目卡，再用苏格拉底式互动白板陪孩子把题想明白——本地首响中位 324.9 毫秒，稳稳低于 500 毫秒。
@@ -62,4 +71,4 @@ AITutorAir 换了顺序。先用本地唤醒门控和 4K 抓拍把现场反应�
 
 ## 首条评论（置顶）
 
-项目是 Apache-2.0 开源，代码和 r7 发布页都在 GitHub：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8 。它先在 macOS（Intel）上验证，欢迎提 issue 说你在课堂或家里最想要什么功能；也欢迎 star / fork 一起改。
+项目是 Apache-2.0 开源，代码和 r10 发布页都在 GitHub：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10 。它先在 macOS（Intel）上验证，欢迎提 issue 说你在课堂或家里最想要什么功能；也欢迎 star / fork 一起改。

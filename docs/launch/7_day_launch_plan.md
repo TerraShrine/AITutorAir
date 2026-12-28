@@ -7,12 +7,12 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 - [x] Repository description, homepage (Release link) and 20 topics set on GitHub.
 - [x] TerraShrine author avatar (land temple) and AITutorAir project icon (AI tutor emblem) in place.
 - [x] README: British-English hero, Fudan Affiliated High School author note, 324.9 ms local-response table.
-- [x] r7 release published with 4K capture, any-angle deskew, wide whiteboard.
+- [x] r10 release published with 4K capture, any-angle deskew, wide whiteboard.
 - [x] Performance round 8 committed: lighter camera preview/idle ASR, 480/1400 px deskew working copies.
 - [x] Issue templates and CI workflow.
 - [x] Press kit, bilingual press release, FAQ, Chinese technical blogs, share links, outreach playbook and three social cards prepared.
 - [ ] Upload `docs/launch/social_preview_1280x640.png` in GitHub repo Settings → Social preview.
-- [ ] Pin the r7 Release; create six “good first issue” issues from `good_first_issues.md`.
+- [ ] Pin the r10 Release; create six “good first issue” issues from `good_first_issues.md`.
 - [ ] Enable GitHub Discussions (Settings → Features) if you want Q&A in one place.
 
 ## Day 1 — Show HN + GitHub topics
@@ -20,7 +20,7 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 - Post Show HN (08:00–10:00 US Eastern, Tuesday/Wednesday; see `launch_kit_en.md`). Title: “Show HN: AITutorAir – a local-first AI tutor that reads your workbook at 4K”.
 - Reply to every technical comment within 24 h, especially benchmark questions: be explicit that 324.9 ms is the **local first response**, while the cloud model first token is extra (2.5–6.4 s observed).
 - Share the 1280×640 social preview and 20 s demo clip in the first comment.
-- Metric to watch: referrers to the r7 Release and number of substantive questions.
+- Metric to watch: referrers to the r10 Release and number of substantive questions.
 
 ## Day 2 — Chinese technical communities
 
@@ -42,7 +42,7 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 
 ## Day 5 — Demo video + B 站/小红书
 
-- Publish `docs/launch/demo_aitutorair_r7.mp4` / `.gif` (20 s walkthrough of real screens achieved).
+- Publish `docs/launch/demo_aitutorair_r10.mp4` / `.gif` (43-second walkthrough of real screens achieved).
 - B 站: technical walkthrough (4K capture → model angle → local deskew → whiteboard → hint).
 - 小红书: parent-facing story “只给提示不给答案的 4K AI 家教”, with two screenshots and the 324.9 ms figure.
 
@@ -55,7 +55,7 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 ## Day 7 — Review, reply, ship a fix
 
 - Triage every issue: label `bug`, `good first issue`, `enhancement`, `question`.
-- Ship one visible fix or improvement from user feedback (even a README clarification), tag `v0.1.0-r8` only if warranted.
+- Ship one visible fix or improvement from user feedback (even a README clarification), tag `v0.1.0-r10` only if warranted.
 - Post a short “week one” note: what people asked for, what changed, what is next. Thank contributors by name.
 
 ## Metrics to track (honest, weekly)
@@ -64,7 +64,7 @@ Aim: put AITutorAir in front of people who genuinely benefit (pupils, parents, t
 | :--- | :--- | :--- |
 | Stars | GitHub repo | 20–50 |
 | Forks | GitHub repo | 3–8 |
-| r7 Release downloads | Release page / API | 30+ |
+| r10 Release downloads | Release page / API | 30+ |
 | Non-author issues/discussions | GitHub | 3–8 |
 | Referrers from HN / Reddit / 知乎 / B 站 | GitHub Insights → Traffic | 3+ active sources |
 | Bench reproduction reports | Issues | 1+ independent run |

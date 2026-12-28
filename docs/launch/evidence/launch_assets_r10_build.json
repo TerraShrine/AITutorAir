@@ -1,0 +1,45 @@
+{
+  "generated_by": "tools/build_launch_assets_r10.py (Pillow + OpenCV deterministic drawing, no generative image models)",
+  "social_preview": "docs/launch/social_preview_1280x640.png",
+  "social_preview_size": [
+    1280,
+    640
+  ],
+  "social_cards": [
+    {
+      "path": "docs/launch/social_cards/card_wide_1600x900.png",
+      "size": [
+        1600,
+        900
+      ]
+    },
+    {
+      "path": "docs/launch/social_cards/card_square_1080.png",
+      "size": [
+        1080,
+        1080
+      ]
+    },
+    {
+      "path": "docs/launch/social_cards/card_vertical_1242x1660_zh.png",
+      "size": [
+        1242,
+        1660
+      ]
+    }
+  ],
+  "demo_mp4": "docs/launch/demo_aitutorair_r10.mp4",
+  "demo_gif": "docs/launch/demo_aitutorair_r10.gif",
+  "demo_duration_s": 42.8,
+  "demo_sources": [
+    "docs/screenshots/aitutorair_r10_teach_ask_peer_20261228.png",
+    "docs/screenshots/aitutorair_r10_grade_spot_20261228.png",
+    "docs/screenshots/aitutorair_r10_quiz_card_before_20261228.png",
+    "docs/screenshots/aitutorair_r10_quiz_card_marked_20261228.png",
+    "docs/screenshots/aitutorair_r9_widget_unit_circle_20261228.png",
+    "docs/screenshots/aitutorair_r9_widget_projectile_20261228.png",
+    "docs/screenshots/aitutorair_r9_widget_titration_curve_20261228.png",
+    "diagram: draw_stateflow() mirrors tutor/ui_stageflow.py (10 nodes; edge labels illustrative synthetic timestamps)"
+  ],
+  "notes": "Real r9/r10 screens, self-written synthetic worksheet, no pupil data. 324.9 ms is the local first response; cloud model first token is additional."
+}

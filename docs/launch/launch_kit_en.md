@@ -1,5 +1,16 @@
 # AITutorAir — launch kit (English)
 
+> **r10 note (28 Dec 2026).** The current release is `v0.1.0-r10`. On top of the
+> always-on standby companion described below, r10 runs a classroom loop — teach →
+> ask → practise → grade: say “I have finished” and the board marks the step, names
+> the error cause (concept / method / calculation / misread / expression) and gives
+> one next move, never the final answer; an optional one-line AI classmate
+> `【同学·小π】` voices a peer misconception; learner memory lives in plain local files
+> (L1/L2/L3, spaced review 1/2/4/7/15/30 days); `quiz_card` is the 33rd offline
+> widget, marked on tap. Latest one-liners, posts and GitHub About/topics:
+> [`r10_launch_kit.md`](r10_launch_kit.md). Demo (43 s):
+> [`demo_aitutorair_r10.mp4`](demo_aitutorair_r10.mp4).
+
 ## One-liner
 
 AITutorAir is an open-source, local-first AI tutor for the Mac: a 4K camera reads your workbook at any angle, straightens the question into the right-hand card, and guides you towards the answer on an interactive whiteboard — with a local first response under 500 ms.
@@ -26,7 +37,7 @@ Two things I cared about:
 - **Local responsiveness.** The wake-gate, 4K capture request and stage display complete in a measured 324.9 ms median on a four-core Intel i7 Mac. That is the local first response; the cloud model’s first token adds 2.5–6.4 s in my tests with a cheap DeepSeek tier.
 - **Any-angle deskew.** The model returns `【角度】θ`; a local projection estimator fuses it and crops the full block, rather than guessing 90° steps.
 
-Everything runs from Python + PySide6. Wake word and speech recognition are on-device (SenseVoiceSmall + Silero VAD); you bring your own OpenAI-compatible key. Source and release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8
+Everything runs from Python + PySide6. Wake word and speech recognition are on-device (SenseVoiceSmall + Silero VAD); you bring your own OpenAI-compatible key. Source and release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10
 
 I would value feedback on the deskew pipeline, the local latency benchmark, and what would make it useful for a real classroom or revision session.
 
@@ -36,7 +47,7 @@ I would value feedback on the deskew pipeline, the local latency benchmark, and 
 
 **Description:** AITutorAir turns a Mac and a 4K webcam into a notebook-reading tutor. It reads a worksheet, asks the vision model for the question’s angle, straightens and crops the full question, and coaches through a Socratic interactive whiteboard. Local wake, capture and status respond in a measured 324.9 ms median; bring your own DeepSeek or OpenAI-compatible key.
 
-**First comment:** Hi PH — I’m a mathematics enthusiast at Fudan University High School (Fudan Affiliated High School) in Shanghai. I built AITutorAir as a revision tool for myself: something that reads the page properly, doesn’t lose half a question to a bad crop, and does not simply print the answer. The local pipeline responds in about 324.9 ms median before the cloud is involved; the model itself is extra. The code is Apache-2.0 and the r7 release is live on GitHub. Feedback very welcome.
+**First comment:** Hi PH — I’m a mathematics enthusiast at Fudan University High School (Fudan Affiliated High School) in Shanghai. I built AITutorAir as a revision tool for myself: something that reads the page properly, doesn’t lose half a question to a bad crop, and does not simply print the answer. The local pipeline responds in about 324.9 ms median before the cloud is involved; the model itself is extra. The code is Apache-2.0 and the r10 release is live on GitHub. Feedback very welcome.
 
 ## X / Mastodon thread
 
@@ -44,7 +55,7 @@ I would value feedback on the deskew pipeline, the local latency benchmark, and 
 2. The vision model is asked for two things: the question region **and its rotation angle** (`【角度】θ`). A local projection estimator fuses the angle, then the 4K frame is straightened and the complete question is cropped into the right-hand card — no clipped lines, no tilted text.
 3. Why “under 500 ms” matters: a chat window makes you wait for the network before anything happens. AITutorAir’s wake-gate, 4K capture request and stage display react locally in 324.9 ms median. The cloud model’s first token is extra (2.5–6.4 s observed with a cheap DeepSeek tier).
 4. Local-first by design: wake-word ASR, session memory and image processing stay on your Mac. You choose which frame or text reaches DeepSeek or any OpenAI-compatible model. Bring your own key, no subscription.
-5. Founded by a mathematics enthusiast at Fudan University High School (Fudan Affiliated High School), Shanghai. Apache-2.0. If you teach, parent or revise, try the r7 release and tell me what breaks: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r8
+5. Founded by a mathematics enthusiast at Fudan University High School (Fudan Affiliated High School), Shanghai. Apache-2.0. If you teach, parent or revise, try the r10 release and tell me what breaks: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10
 
 ## Reddit draft (r/edtech, r/selfhosted, r/LocalLLaMA — adapt rules per community)
 
@@ -54,7 +65,7 @@ I wanted a revision tool that starts from the page in front of me, not another c
 
 Measured on a four-core Intel i7 Mac: wake-gate + 4K capture request + stage display = **324.9 ms median** local first response. Cloud generation is additional (2.5–6.4 s with a DeepSeek flash tier). Wake-word ASR and session data stay local; you supply your own OpenAI-compatible key.
 
-Apache-2.0, macOS first (Intel tested), source and r7 release here: https://github.com/TerraShrine/AITutorAir — I’d especially like feedback on the deskew pipeline and what a teacher would need next. (Mods: not a paid product, no sign-up.)
+Apache-2.0, macOS first (Intel tested), source and r10 release here: https://github.com/TerraShrine/AITutorAir — I’d especially like feedback on the deskew pipeline and what a teacher would need next. (Mods: not a paid product, no sign-up.)
 
 ## Short social bios
 

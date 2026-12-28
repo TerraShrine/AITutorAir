@@ -108,6 +108,26 @@ code, and is not affiliated with, sponsored by, or endorsed by either project.
 - Tutorial r9 self-checks (`test_interaction_skills.py` 49/49, `test_early_stop.py`,
   `test_hotkey_background.py`) — PASS; `pytest tests -q` baseline unchanged (see log).
 
+### Docs & launch assets (post-release refresh)
+
+- **Demo refreshed for r10:** `docs/launch/demo_aitutorair_r10.gif` / `.mp4` (43 s) —
+  standby and dual-line state flow, classroom loop teach → ask → practise → grade,
+  AI classmate line, on-the-spot grading, `quiz_card` before/marked, 33 widgets,
+  324.9 ms local reflex, 4K compression and hotkeys. Real r9–r10 screens on a
+  self-written synthetic worksheet; no pupil data.
+- **Screens:** `docs/screenshots/aitutorair_r10_teach_ask_peer_20261228.png`,
+  `aitutorair_r10_grade_spot_20261228.png`, `aitutorair_r10_quiz_card_before_20261228.png`,
+  `aitutorair_r10_quiz_card_marked_20261228.png`.
+- **Social preview & cards** rebuilt for r10 (Pillow + OpenCV, no generative image
+  models) by `tools/build_launch_assets_r10.py`.
+- **Launch copy to r10:** `docs/launch/r10_launch_kit.md` (new), `github_about.md`,
+  `press_kit.md`, `press_release.md`, `faq.md`, `faq.zh-CN.md`, `launch_kit_en.md`,
+  `launch_kit_zh.md`, `share_links.md`, `outreach_playbook.md`, `7_day_launch_plan.md`,
+  `awesome_lists_and_pr_targets.md`, both blog posts and `docs/launch/README.md`;
+  README.md / README.zh-CN.md embed the r10 demo and new screenshots.
+- **Tests:** documentation and assets only — no code changes; the r10 test results
+  above stand.
+
 ## v0.1.0-r9 — 2026-12-28 · 2.6.0 (build 26)
 
 > Tag: `v0.1.0-r9` · 定位：always-on / standby 静默陪教系统（本地优先、纯离线）。

@@ -6,7 +6,7 @@
 
 # AITutorAir <sup>ATA</sup>
 
-**AI 巡光伴学 · An always-on, standby silent AI companion tutor: it quietly watches the workbook, thinks ahead, and answers the moment you call — local-first, offline, with a fast local reflex.**
+**AI 巡光伴学 · An always-on, standby silent AI companion tutor: it quietly watches the workbook, thinks ahead, and answers the moment you call — then teaches, asks, sets practice and grades on the spot. Local-first, offline, with a fast local reflex.**
 
 <p>
   <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10"><img src="https://img.shields.io/badge/version-v0.1.0--r10-7c3aed?style=flat-square" alt="Version" /></a>
@@ -20,13 +20,30 @@
   <img src="https://img.shields.io/badge/local%20fast%20response-%3C500%20ms-10b981?style=flat-square" alt="Local fast response under 500 ms" />
   <img src="https://img.shields.io/badge/always-on-standby%20companion-7c3aed?style=flat-square" alt="Always-on standby companion" />
   <img src="https://img.shields.io/badge/interactive%20widgets-33%20offline-0ea5e9?style=flat-square" alt="33 offline interactive widgets" />
+  <img src="https://img.shields.io/badge/classroom%20loop-teach%20%E2%86%92%20ask%20%E2%86%92%20practise%20%E2%86%92%20grade-7c3aed?style=flat-square" alt="Classroom loop: teach, ask, practise, grade" />
+  <img src="https://img.shields.io/badge/grading-on%20the%20spot-10b981?style=flat-square" alt="On-the-spot grading with error cause" />
   <img src="https://img.shields.io/badge/subjects-5%20%C2%B7%20K12%E2%86%92University-f59e0b?style=flat-square" alt="Five subjects, K12 to university" />
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-0ea5e9?style=flat-square" alt="Platforms" />
+  <img src="https://img.shields.io/badge/platform-macOS%20(Intel)%20%C2%B7%20Win%2FLinux%20in%20progress-0ea5e9?style=flat-square" alt="Platforms: macOS (Intel) tested; Windows and Linux in progress" />
 </p>
 
 **English** &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
 
 </div>
+
+---
+
+## See it in action — the r10 demo (43 s)
+
+[![AITutorAir r10 demo: always-on standby and dual-line state flow, classroom loop teach → ask → practise → grade, on-the-spot grading, quiz_card marked locally, 33 widgets]](docs/launch/demo_aitutorair_r10.gif)
+
+*Standby and the dual-line state flow → the classroom loop (teach → ask → practise →
+grade) → an AI classmate line → on-the-spot grading (批改 · 错因 · 下一步) →
+`quiz_card` marked locally → 33 offline widgets → the 324.9 ms local reflex, 4K
+upload compression and hotkeys. Every frame is a real r9–r10 screen driven by a
+**self-written synthetic worksheet** — no pupil data is used anywhere.*
+
+Higher-quality MP4: [`docs/launch/demo_aitutorair_r10.mp4`](docs/launch/demo_aitutorair_r10.mp4) ·
+Other sizes: [wide 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
 
 ---
 
@@ -221,9 +238,23 @@ watching, idea prepared, paused, error) with per-edge real ms readings:*
 
 ![Dual-line state flow](docs/screenshots/aitutorair_r9_stateflow_dual_20261228.png)
 
-*Classroom loop practice — `quiz_card` marks an answer locally (synthetic demo):*
+*Teach + ask, with an optional AI classmate line `【同学·小π】` voicing a peer
+misconception to judge (self-written synthetic worksheet):*
 
-![quiz_card widget](docs/screenshots/aitutorair_r10_quiz_card_20261228.png)
+![Teach + ask with an AI classmate line](docs/screenshots/aitutorair_r10_teach_ask_peer_20261228.png)
+
+*On-the-spot grading — 批改 · 错因 · 下一步, with the final answer withheld (synthetic):*
+
+![On-the-spot grading](docs/screenshots/aitutorair_r10_grade_spot_20261228.png)
+
+*Classroom loop practice — `quiz_card` marks a tapped answer locally: red / green,
+explanation, next question (synthetic demo):*
+
+![quiz_card widget, marked](docs/screenshots/aitutorair_r10_quiz_card_marked_20261228.png)
+
+*`quiz_card` before an option is tapped:*
+
+![quiz_card widget, before answering](docs/screenshots/aitutorair_r10_quiz_card_before_20261228.png)
 
 *Mathematics — unit circle linked to sine and cosine curves:*
 
@@ -552,6 +583,7 @@ Writing about AITutorAir, teaching with it, or sharing it with a parent group? S
 - [Press release (EN + ZH)](docs/launch/press_release.md)
 - [One-click share links](docs/launch/share_links.md) — pre-filled posts for X, LinkedIn, Hacker News, Reddit, Telegram, 微博 and email
 - [Outreach playbook](docs/launch/outreach_playbook.md) — teacher emails, blogger pitch and awesome-list PR drafts
+- [r10 launch kit](docs/launch/r10_launch_kit.md) — r10 one-liners, social posts, demo assets and GitHub topics
 - [r9 launch kit](docs/launch/r9_launch_kit.md) — r9 one-liners, social posts and GitHub topics
 - [r10 release notes](docs/release_notes/v0.1.0-r10.md) — classroom loop, on-the-spot grading, AI classmate, learner memory, `quiz_card`
 - Social cards: [wide 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)

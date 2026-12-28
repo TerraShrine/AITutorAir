@@ -6,7 +6,7 @@
 
 # AITutorAir <sup>ATA</sup>
 
-**AI 巡光伴学 · 一款 always-on、standby 静默陪伴的 AI 家教：悄悄看着卷面、提前想好思路，一叫即答——本地优先、纯离线，本地链路反应迅速。**
+**AI 巡光伴学 · 一款 always-on、standby 静默陪伴的 AI 家教：悄悄看着卷面、提前想好思路，一叫即答——再教、问、练、当场批改。本地优先、纯离线，本地链路反应迅速。**
 
 <p>
   <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r10"><img src="https://img.shields.io/badge/version-v0.1.0--r10-7c3aed?style=flat-square" alt="版本" /></a>
@@ -20,13 +20,26 @@
   <img src="https://img.shields.io/badge/本地高速响应-%3C500%20ms-10b981?style=flat-square" alt="本地高速响应低于 500 毫秒" />
   <img src="https://img.shields.io/badge/always-on-standby%20陪教-7c3aed?style=flat-square" alt="Always-on standby 陪教" />
   <img src="https://img.shields.io/badge/互动组件-33%20种离线-0ea5e9?style=flat-square" alt="33 种离线互动组件" />
+  <img src="https://img.shields.io/badge/课堂环路-教%20%E2%86%92%20问%20%E2%86%92%20练%20%E2%86%92%20批-7c3aed?style=flat-square" alt="课堂环路：教、问、练、批" />
+  <img src="https://img.shields.io/badge/批改-当场批改%2B错因-10b981?style=flat-square" alt="当场批改与错因" />
   <img src="https://img.shields.io/badge/科目-5%20门%C2%B7K12%E2%86%92大学-f59e0b?style=flat-square" alt="五大学科，K12 到大学" />
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-0ea5e9?style=flat-square" alt="平台" />
+  <img src="https://img.shields.io/badge/platform-macOS%20(Intel)%20%C2%B7%20Win%2FLinux%20开发中-0ea5e9?style=flat-square" alt="平台：macOS (Intel) 已测；Windows / Linux 开发中" />
 </p>
 
 <a href="README.md">English</a> &nbsp;·&nbsp; **简体中文**
 
 </div>
+
+---
+
+## 演示视频——r10 新版（43 秒）
+
+[![AITutorAir r10 演示：always-on standby 与双线状态机、课堂环路 教 → 问 → 练 → 批、当场批改、quiz_card 本地判分、33 种互动组件](docs/launch/demo_aitutorair_r10.gif)](docs/launch/demo_aitutorair_r10.gif)
+
+*静默 standby 与双线状态机 → 课堂环路（教 → 问 → 练 → 批）→ AI 同学一句 → 当场批改（批改 · 错因 · 下一步）→ `quiz_card` 本地判分 → 33 种离线互动组件 → 324.9 ms 本地首响、4K 上行压缩与热键。每一帧都是真实的 r9–r10 界面，题目为**自编合成模拟题纸**，不含任何学生信息。*
+
+高画质 MP4：[`docs/launch/demo_aitutorair_r10.mp4`](docs/launch/demo_aitutorair_r10.mp4) ·
+其他尺寸：[横版 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [方版 1080](docs/launch/social_cards/card_square_1080.png) · [竖版 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
 
 ---
 
@@ -135,9 +148,21 @@ r9 在原有 9 个组件基础上新增 **23** 个，合计 32 种；r10 再加�
 
 ![双线状态流](docs/screenshots/aitutorair_r9_stateflow_dual_20261228.png)
 
-*课堂环路练习——`quiz_card` 点选项后本地判分（合成示例）：*
+*教 + 问，带一句可选的 AI 同学【同学·小π】，说出一个似是而非的同伴误解让孩子判断（自编合成题纸）：*
 
-![quiz_card 组件](docs/screenshots/aitutorair_r10_quiz_card_20261228.png)
+![教 + 问与 AI 同学](docs/screenshots/aitutorair_r10_teach_ask_peer_20261228.png)
+
+*当场批改——批改 · 错因 · 下一步，始终不直接给最终答案（合成示例）：*
+
+![当场批改](docs/screenshots/aitutorair_r10_grade_spot_20261228.png)
+
+*课堂环路练习——`quiz_card` 点选项后本地判分：红/绿、解析、下一题（合成示例）：*
+
+![quiz_card 组件（已判分）](docs/screenshots/aitutorair_r10_quiz_card_marked_20261228.png)
+
+*`quiz_card` 未作答时：*
+
+![quiz_card 组件（作答前）](docs/screenshots/aitutorair_r10_quiz_card_before_20261228.png)
 
 *数学——单位圆与正余弦曲线联动：*
 
@@ -383,6 +408,7 @@ AITutorAir 为原创实现；以下项目启发了其快速陪伴式交互、音
 - [新闻稿（中英）](docs/launch/press_release.md)
 - [一键分享链接](docs/launch/share_links.md)：X、LinkedIn、Hacker News、Reddit、Telegram、微博与邮件预填文案
 - [外联手册](docs/launch/outreach_playbook.md)：教师邮件、博主投稿与 awesome-list PR 草稿
+- [r10 发布文案包](docs/launch/r10_launch_kit.md)：r10 一句话介绍、社媒文案、演示素材与 GitHub topics
 - [r9 发布文案包](docs/launch/r9_launch_kit.md)：r9 一句话介绍、社媒文案与 GitHub topics
 - [r10 发布说明](docs/release_notes/v0.1.0-r10.md)：课堂环路、当场批改、AI 同学、学习者记忆、`quiz_card`
 - 分享卡片：[横版 1600×900](docs/launch/social_cards/card_wide_1600x900.png) · [方版 1080](docs/launch/social_cards/card_square_1080.png) · [竖版 1242×1660 中文](docs/launch/social_cards/card_vertical_1242x1660_zh.png)
