@@ -57,7 +57,7 @@ Bring your own DeepSeek or OpenAI-compatible key. Apache-2.0.
   RESULT: PASS (21 groups, 0 fails); `--scan` SCAN RESULT: PASS (3).
 - **Measured (offline harness, median of 3 warm / 3 cold):** ask → first hint 2.2 ms warm;
   capture wait 0 selections / 0.0 ms warm vs 1 selection / ≈362.9 ms cold (763.0 ms
-  total); first token 968.0 ms warm vs 1425.0 ms cold, lead 457.0 ms (≥300 ms PASS).
+  total); first token 968.0 ms warm vs 1425.0 ms cold, lead 457.0 ms (≥200 ms PASS).
   First-token absolute figures include a fixed worker-thread startup constant; real-model
   end-to-end first response still pending real-device measurement.
 - **Tests:** 50 tests, 48 PASS; the 2 stale failing tests pre-date r11 and also fail on
@@ -105,6 +105,7 @@ Bring your own DeepSeek or OpenAI-compatible key. Apache-2.0.
 - 语音识别、历史记录、图像处理都在自己电脑上，密钥自备，不用订阅
 - 本地链路实测中位 324.9 毫秒，大模型回答另算（DeepSeek 通常 1–2 秒）
 - 开源 Apache-2.0：github.com/TerraShrine/AITutorAir
+> Note on the pre-think numbers: they come from the deterministic offline harness (`tutor/test_r11_prethink.py`); on a busy machine the medians vary (warm hint ≈0.7–2.2 ms, first-token lead ≈280–460 ms, assertion ≥200 ms). Raw timings of the latest run are written to `docs/launch/evidence/r11_prethink_harness.json`. The 4/4 crop figure comes from four synthetic frames of one self-written layout.
 
 ### 4. Show HN / Reddit / Product Hunt 角度
 

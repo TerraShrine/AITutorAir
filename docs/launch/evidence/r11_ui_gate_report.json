@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-29 01:50:40",
- "app": "/Users/macbook/Doubao/chats/2026-12-26/new-chat-2/MiniSkydive/tutor/build/AITutorAir.app/Contents/MacOS/launcher",
+ "generated_at": "2026-12-29 03:02:59",
+ "app": "tutor/build/AITutorAir.app/Contents/MacOS/launcher",
  "app_exists": true,
  "results": [
   {
@@ -110,7 +110,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x820.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x820.png",
     "png_size": [
      1000,
      820
@@ -130,8 +130,8 @@
     },
     "size": "1000x820",
     "scene": "classroom",
-    "seconds": 22.1,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x820.json"
+    "seconds": 21.5,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x820.json"
    }
   },
   {
@@ -241,7 +241,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1000x820.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/grade_1000x820.png",
     "png_size": [
      1000,
      820
@@ -261,8 +261,8 @@
     },
     "size": "1000x820",
     "scene": "grade",
-    "seconds": 20.7,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1000x820.json"
+    "seconds": 22.4,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/grade_1000x820.json"
    }
   },
   {
@@ -372,7 +372,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1000x820.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/standby_1000x820.png",
     "png_size": [
      1000,
      820
@@ -392,8 +392,8 @@
     },
     "size": "1000x820",
     "scene": "standby",
-    "seconds": 20.9,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1000x820.json"
+    "seconds": 21.8,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/standby_1000x820.json"
    }
   },
   {
@@ -503,7 +503,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1000x820.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/solving_ms_1000x820.png",
     "png_size": [
      1000,
      820
@@ -523,8 +523,8 @@
     },
     "size": "1000x820",
     "scene": "solving_ms",
-    "seconds": 21.9,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1000x820.json"
+    "seconds": 20.9,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/solving_ms_1000x820.json"
    }
   },
   {
@@ -603,7 +603,7 @@
      "edge_label_w": 53.0,
      "edge_labels_fit": true
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x902.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x902.png",
     "png_size": [
      1000,
      902
@@ -623,8 +623,8 @@
     },
     "size": "1000x902",
     "scene": "classroom",
-    "seconds": 24.2,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x902.json"
+    "seconds": 21.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x902.json"
    }
   },
   {
@@ -734,7 +734,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x920.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x920.png",
     "png_size": [
      1000,
      920
@@ -754,8 +754,8 @@
     },
     "size": "1000x920",
     "scene": "classroom",
-    "seconds": 22.9,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x920.json"
+    "seconds": 20.9,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x920.json"
    }
   },
   {
@@ -865,7 +865,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x1000.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x1000.png",
     "png_size": [
      1000,
      1000
@@ -885,8 +885,8 @@
     },
     "size": "1000x1000",
     "scene": "classroom",
-    "seconds": 21.8,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x1000.json"
+    "seconds": 20.5,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x1000.json"
    }
   },
   {
@@ -996,7 +996,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x1068.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x1068.png",
     "png_size": [
      1000,
      1068
@@ -1016,8 +1016,8 @@
     },
     "size": "1000x1068",
     "scene": "classroom",
-    "seconds": 21.5,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1000x1068.json"
+    "seconds": 20.5,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1000x1068.json"
    }
   },
   {
@@ -1103,13 +1103,13 @@
        "cls": "widget",
        "rect": [
         36,
-        194,
+        138,
         870,
-        287,
-        480
+        326,
+        464
        ],
-       "scrollH": 285,
-       "clientH": 285,
+       "scrollH": 324,
+       "clientH": 324,
        "internalClip": false,
        "cutByAncestors": [],
        "controls": 6,
@@ -1119,15 +1119,15 @@
        "text": "练一练 · 当场批改\n点选项 → 马上判定 + 看解析（本地判分，不联网）\n第 "
       }
      ],
-     "ansLen": 373,
+     "ansLen": 444,
      "blocks": 1,
-     "scrollH": 577,
+     "scrollH": 617,
      "clientH": 487,
-     "scrollTop": 74,
+     "scrollTop": 130,
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1000x1068.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/grade_1000x1068.png",
     "png_size": [
      1000,
      1068
@@ -1147,8 +1147,8 @@
     },
     "size": "1000x1068",
     "scene": "grade",
-    "seconds": 23.5,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1000x1068.json"
+    "seconds": 20.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/grade_1000x1068.json"
    }
   },
   {
@@ -1258,7 +1258,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1000x1068.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/standby_1000x1068.png",
     "png_size": [
      1000,
      1068
@@ -1278,8 +1278,8 @@
     },
     "size": "1000x1068",
     "scene": "standby",
-    "seconds": 22.0,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1000x1068.json"
+    "seconds": 19.9,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/standby_1000x1068.json"
    }
   },
   {
@@ -1389,7 +1389,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1000x1068.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/solving_ms_1000x1068.png",
     "png_size": [
      1000,
      1068
@@ -1409,8 +1409,8 @@
     },
     "size": "1000x1068",
     "scene": "solving_ms",
-    "seconds": 23.8,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1000x1068.json"
+    "seconds": 20.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/solving_ms_1000x1068.json"
    }
   },
   {
@@ -1520,7 +1520,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1440x900.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1440x900.png",
     "png_size": [
      1440,
      900
@@ -1540,8 +1540,8 @@
     },
     "size": "1440x900",
     "scene": "classroom",
-    "seconds": 23.0,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1440x900.json"
+    "seconds": 20.5,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1440x900.json"
    }
   },
   {
@@ -1651,7 +1651,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1512x982.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1512x982.png",
     "png_size": [
      1512,
      982
@@ -1671,8 +1671,8 @@
     },
     "size": "1512x982",
     "scene": "classroom",
-    "seconds": 24.0,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1512x982.json"
+    "seconds": 20.4,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1512x982.json"
    }
   },
   {
@@ -1782,7 +1782,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1512x982.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/grade_1512x982.png",
     "png_size": [
      1512,
      982
@@ -1802,8 +1802,8 @@
     },
     "size": "1512x982",
     "scene": "grade",
-    "seconds": 21.9,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_1512x982.json"
+    "seconds": 21.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/grade_1512x982.json"
    }
   },
   {
@@ -1913,7 +1913,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1512x982.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/standby_1512x982.png",
     "png_size": [
      1512,
      982
@@ -1933,8 +1933,8 @@
     },
     "size": "1512x982",
     "scene": "standby",
-    "seconds": 21.5,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_1512x982.json"
+    "seconds": 20.9,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/standby_1512x982.json"
    }
   },
   {
@@ -2044,7 +2044,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1512x982.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/solving_ms_1512x982.png",
     "png_size": [
      1512,
      982
@@ -2064,8 +2064,8 @@
     },
     "size": "1512x982",
     "scene": "solving_ms",
-    "seconds": 24.4,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_1512x982.json"
+    "seconds": 20.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/solving_ms_1512x982.json"
    }
   },
   {
@@ -2175,7 +2175,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1600x1000.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1600x1000.png",
     "png_size": [
      1600,
      1000
@@ -2195,8 +2195,8 @@
     },
     "size": "1600x1000",
     "scene": "classroom",
-    "seconds": 21.0,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_1600x1000.json"
+    "seconds": 19.9,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_1600x1000.json"
    }
   },
   {
@@ -2306,7 +2306,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_2400x1080.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_2400x1080.png",
     "png_size": [
      2400,
      1080
@@ -2326,8 +2326,8 @@
     },
     "size": "2400x1080",
     "scene": "classroom",
-    "seconds": 24.2,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/classroom_2400x1080.json"
+    "seconds": 20.0,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/classroom_2400x1080.json"
    }
   },
   {
@@ -2437,7 +2437,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_2400x1080.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/grade_2400x1080.png",
     "png_size": [
      2400,
      1080
@@ -2457,8 +2457,8 @@
     },
     "size": "2400x1080",
     "scene": "grade",
-    "seconds": 22.7,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/grade_2400x1080.json"
+    "seconds": 20.4,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/grade_2400x1080.json"
    }
   },
   {
@@ -2568,7 +2568,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_2400x1080.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/standby_2400x1080.png",
     "png_size": [
      2400,
      1080
@@ -2588,8 +2588,8 @@
     },
     "size": "2400x1080",
     "scene": "standby",
-    "seconds": 21.0,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/standby_2400x1080.json"
+    "seconds": 20.5,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/standby_2400x1080.json"
    }
   },
   {
@@ -2699,7 +2699,7 @@
      "errs": [],
      "thinking": "正在思考…"
     },
-    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_2400x1080.png",
+    "png": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/solving_ms_2400x1080.png",
     "png_size": [
      2400,
      1080
@@ -2719,8 +2719,8 @@
     },
     "size": "2400x1080",
     "scene": "solving_ms",
-    "seconds": 24.0,
-    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_17wbo3bo/solving_ms_2400x1080.json"
+    "seconds": 20.8,
+    "dump": "/var/folders/rn/l30x0gb9079btx9zgzpj7tq40000gn/T/r11_ui_gate_cs2nc4jv/solving_ms_2400x1080.json"
    }
   }
  ],
@@ -3069,9 +3069,9 @@
   "1000x1068/grade PASS 后台标签列宽足够（静默准备/已备思路）：back_label_max=44px",
   "1000x1068/grade PASS 耗时胶囊宽度适配列宽：label_w=53.0 room=120.0",
   "1000x1068/grade PASS 状态机行高 ≥ 30（节点+标签不挤）：row_h=36.33",
-  "1000x1068/grade PASS 白板正文非空：ansLen=373 blocks=1",
+  "1000x1068/grade PASS 白板正文非空：ansLen=444 blocks=1",
   "1000x1068/grade PASS 互动组件已挂载（≥1）：widgets=1",
-  "1000x1068/grade PASS 组件#0 不被内部裁切：scrollH=285 clientH=285",
+  "1000x1068/grade PASS 组件#0 不被内部裁切：scrollH=324 clientH=324",
   "1000x1068/grade PASS 组件#0 不被祖先容器裁切：[]",
   "1000x1068/grade PASS 组件#0 控件完整在组件内：controls=6 outside=0 rangeOutside=0 detail=[]",
   "1000x1068/grade PASS 白板无 JS 组件错误：[]",

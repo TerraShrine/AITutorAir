@@ -6362,6 +6362,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     self._dirty = False
                     self._push_board({
                         "question": self._pretty_question(self._question), "text": self._answer_text, "final": False,
+                        "mode": "append",
                         "timestamp": self._timestamp, "note": "正在生成…",
                     })
             if self._state == "idle":
@@ -6442,12 +6443,18 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     win._on_stage("process", detail or "把题目上传 DeepSeek 解读")
                 return
             text = str(demo.get("text") or "")
-            rc_path = str(demo.get("region_path") or "")
+            def _demo_path(v: Any) -> str:
+                # 场景 JSON 里的相对路径按仓库根解析（渲染机可移植，不写死本机绝对路径）
+                p = str(v or "")
+                if not p:
+                    return ""
+                return p if os.path.isabs(p) else str(ROOT / p)
+            rc_path = _demo_path(demo.get("region_path"))
             region_url = _img_path_to_data_url(rc_path) if rc_path else ""
-            crop_path = str(demo.get("crop_path") or "")
+            crop_path = _demo_path(demo.get("crop_path"))
             crop_url = _img_path_to_data_url(crop_path) if crop_path else ""
             note = str(demo.get("region_note") or "已定位本题区域 · 点击放大")
-            cam_path = str(demo.get("camera_path") or "")
+            cam_path = _demo_path(demo.get("camera_path"))
             if cam_path:
                 try:
                     cpm = QPixmap(cam_path)

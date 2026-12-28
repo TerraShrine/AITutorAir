@@ -221,7 +221,8 @@ def main() -> int:
 
     outdir = Path(args.outdir) if args.outdir else Path(tempfile.mkdtemp(prefix="r11_ui_gate_"))
     outdir.mkdir(parents=True, exist_ok=True)
-    report = {"generated_at": time.strftime("%Y-%m-%d %H:%M:%S"), "app": str(APP_LAUNCHER),
+    report = {"generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+              "app": str(APP_LAUNCHER.relative_to(ROOT)) if APP_LAUNCHER.is_file() else "tutor/board.py",
               "app_exists": APP_LAUNCHER.is_file(), "results": [], "fails": [], "notes": []}
     all_scenes = [s for s in args.scenes.split(",") if s]
     for size in [s for s in args.sizes.split(",") if s]:

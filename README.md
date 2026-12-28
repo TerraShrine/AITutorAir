@@ -216,7 +216,7 @@ and a release-blocking UI gate.
   fake solver 120 ms, cold capture 350 ms, three warm/cold runs, median): ask → first
   hint 2.2 ms on the warm path; capture wait 0 selections / 0.0 ms warm versus 1 selection
   / ≈362.9 ms cold (total 763.0 ms); first token 968.0 ms warm versus 1425.0 ms cold — a
-  457.0 ms lead (≥300 ms assertion PASS). The first-token absolute figures include a
+  457.0 ms lead (≥200 ms assertion PASS). The first-token absolute figures include a
   fixed worker-thread startup constant; real-model and audio end-to-end first response
   still awaits real-device measurement.
 - **Layout overhaul, immersive classroom.** `tutor/ui_stageflow.py` is rewritten as a
@@ -240,6 +240,7 @@ and a release-blocking UI gate.
   the release. Final result: GATE RESULT: PASS (21 groups, 0 fails); report
   `docs/launch/evidence/r11_ui_gate_report.json`. `--scan` re-checks the three external
   full-window screenshots: SCAN RESULT: PASS (3).
+> Note on the pre-think numbers: they come from the deterministic offline harness (`tutor/test_r11_prethink.py`); on a busy machine the medians vary (warm hint ≈0.7–2.2 ms, first-token lead ≈280–460 ms, assertion ≥200 ms). Raw timings of the latest run are written to `docs/launch/evidence/r11_prethink_harness.json`. The 4/4 crop figure comes from four synthetic frames of one self-written layout.
 
 ### How to reproduce the r11 checks
 

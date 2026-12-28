@@ -15,8 +15,8 @@ OUT = ROOT / "tools" / "r11_scenes"
 ASSETS = ROOT / "tools" / "r11_assets"
 OUT.mkdir(parents=True, exist_ok=True)
 
-CAM = str(ASSETS / "sheet_multi.png")
-REGION = str(ASSETS / "sheet_q7_crop.png")
+CAM = "tools/r11_assets/sheet_multi.png"  # 仓库相对路径（board.py 按仓库根解析）
+REGION = "tools/r11_assets/sheet_q7_crop.png"
 
 Q7 = "第 7 题 · 二次函数最值（合成示例）"
 

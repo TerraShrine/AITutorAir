@@ -1598,6 +1598,8 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
   // r11：把一条新问答追加到白板末尾；旧题目/讲解原样保留，不整体清空
   function appendAnswerBlock(payload) {
     var answer = document.getElementById("answer");
+    // r11：最终块落地前，先移除本轮流式分片的临时块，避免重复
+    Array.prototype.forEach.call(answer.querySelectorAll(".stream-live"), function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     placeholder.style.display = "none";
     answer.style.display = "block";
     var rawParts = splitQuestionBody(payload.text || "");
@@ -1652,6 +1654,19 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
       return;
     }
 
+    // r11：append 模式下的流式分片只写入末尾的临时块（.stream-live），已有问答块保持不动
+    var streamHost = null;
+    if (mode === "append" && !payload.final && (payload.text || "").trim()) {
+      streamHost = answer.querySelector(".stream-live");
+      if (!streamHost) {
+        placeholder.style.display = "none";
+        answer.style.display = "block";
+        streamHost = document.createElement("div");
+        streamHost.className = "answer-block stream-live";
+        answer.appendChild(streamHost);
+      }
+    }
+
     if (payload.error) {
       if (mode !== "append") { mountWidgets([]); answer.innerHTML = ""; }
       answer.classList.remove("streaming", "compact", "tight", "cols2");
@@ -1693,9 +1708,17 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
         + mdToHtml(question) + "</div></div>";
     }
     html += '<div class="body-block">' + mdToHtml(extracted.text) + "</div>";
-    answer.innerHTML = html;
-    renderMath(answer);
-    markFormulaLines(answer);
+    var sink = streamHost || answer;
+    if (streamHost) { streamHost.innerHTML = html; }
+    else { answer.innerHTML = html; }
+    renderMath(sink);
+    markFormulaLines(sink);
+    if (streamHost) {
+      sink.classList.add("streaming");
+      scrollToBottom();
+      note.textContent = payload.note || "";
+      return;
+    }
     if (payload.final) {
       mountWidgets(extracted.specs);
       answer.classList.remove("streaming");

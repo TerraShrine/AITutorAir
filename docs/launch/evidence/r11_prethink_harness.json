@@ -1,0 +1,49 @@
+{
+ "generated_at": "2026-12-29 03:10:57",
+ "harness": "tutor/test_r11_prethink.py (offline, fake solver sleep 120 ms, cold capture 350 ms, median of 3)",
+ "medians_ms": {
+  "warm_hint": 0.92,
+  "warm_first_token": 355.0,
+  "cold_capture_done": 430.0,
+  "cold_first_token": 667.0,
+  "first_token_lead": 312.0
+ },
+ "warm_runs": [
+  {
+   "hint_ms": 0.74,
+   "first_ms": 355.0,
+   "select_calls": 0
+  },
+  {
+   "hint_ms": 0.92,
+   "first_ms": 339.0,
+   "select_calls": 0
+  },
+  {
+   "hint_ms": 1.36,
+   "first_ms": 355.0,
+   "select_calls": 0
+  }
+ ],
+ "cold_runs": [
+  {
+   "frame_ms": 448.0,
+   "frame_wait_ms": 355.84,
+   "first_ms": 689.0,
+   "select_calls": 1
+  },
+  {
+   "frame_ms": 428.0,
+   "frame_wait_ms": 357.1,
+   "first_ms": 667.0,
+   "select_calls": 1
+  },
+  {
+   "frame_ms": 430.0,
+   "frame_wait_ms": 358.54,
+   "first_ms": 656.0,
+   "select_calls": 1
+  }
+ ],
+ "note": "绝对首 token 含 worker 线程启动固定常数；机器负载不同，中位数会浮动（复跑常见 暖 0.3–1.0 s / 冷 0.66–1.43 s / 领先 0.28–0.46 s）。"
+}

@@ -53,7 +53,9 @@ SNAP_JS = (
     "blocks: document.querySelectorAll('#answer .answer-block').length,"
     "old: document.getElementById('answer').innerText.indexOf('第7题') >= 0,"
     "new: document.getElementById('answer').innerText.indexOf('承接上一题') >= 0,"
-    "thinking: getComputedStyle(document.getElementById('thinking')).display !== 'none'})"
+    "thinking: getComputedStyle(document.getElementById('thinking')).display !== 'none',"
+    "stream: document.querySelectorAll('#answer .stream-live').length,"
+    "stext: (document.querySelector('#answer .stream-live')||{innerText:''}).innerText})"
 )
 
 
@@ -142,6 +144,45 @@ def main() -> int:
         check("第二条问答追加：新讲解已挂到末尾", bool(r.get("new")), "")
         check("白板内存在两个问答块（旧+新）", int(r.get("q") or 0) == 2,
               f"qblocks={r.get('q')} answer-blocks={r.get('blocks')}")
+
+        # 3b) 流式兜底分片（非 final，mode=append）：只写末尾临时块，旧块保持不动
+        push({"question": "流式题", "text": "【题干】流式题\n\n### 思路\n流式分片一", "final": False,
+              "mode": "append", "timestamp": "", "note": "正在生成…"})
+        wait_until("document.querySelectorAll('#answer .stream-live').length === 1", step4b)
+
+    def step4b():
+        read_snap(lambda r: _step4b(r))
+
+    def _step4b(r):
+        r = r or {}
+        check("流式分片：旧第7题与新第2题块都未被清空", bool(r.get("old")) and bool(r.get("new")), f"qblocks={r.get('q')}")
+        check("流式分片：只在末尾出现 1 个临时块", int(r.get("stream") or 0) == 1,
+              f"stream={r.get('stream')} qblocks={r.get('q')}")
+        check("流式分片：临时块显示分片内容", "流式分片一" in str(r.get("stext") or ""), "")
+        push({"question": "流式题", "text": "【题干】流式题\n\n### 思路\n流式分片一 流式分片二", "final": False,
+              "mode": "append", "timestamp": "", "note": "正在生成…"})
+        QTimer.singleShot(250, step4c)
+
+    def step4c():
+        read_snap(lambda r: _step4c(r))
+
+    def _step4c(r):
+        r = r or {}
+        check("流式分片递增：仍只有 1 个临时块，不重复追加", int(r.get("stream") or 0) == 1 and int(r.get("q") or 0) == 3,
+              f"stream={r.get('stream')} qblocks={r.get('q')}")
+        check("流式分片递增：临时块内容已更新", "流式分片二" in str(r.get("stext") or ""), "")
+        push({"question": "流式题", "text": "【题干】流式题\n\n### 思路\n流式完成", "final": True,
+              "mode": "append", "loading": False, "timestamp": "", "note": "r11 自检·流式收官"})
+        wait_until("document.querySelectorAll('#answer .stream-live').length === 0 && document.querySelectorAll('#answer .qblock').length === 3", step4d)
+
+    def step4d():
+        read_snap(lambda r: _step4d(r))
+
+    def _step4d(r):
+        r = r or {}
+        check("流式 final 落地：临时块被最终块替换（无重复）", int(r.get("stream") or 0) == 0 and int(r.get("q") or 0) == 3,
+              f"stream={r.get('stream')} qblocks={r.get('q')}")
+        check("流式 final 落地：旧内容仍在", bool(r.get("old")) and bool(r.get("new")), "")
 
         # 4) 只有 clear 才整体清空
         push({"status": "", "text": "", "final": True, "mode": "clear",

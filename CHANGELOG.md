@@ -64,6 +64,7 @@
   ink, bottom pause/error ink, 2 px dark column at the right edge) run for every size;
   any failure blocks the release. `--scan` re-checks the three external full-window
   screenshots.
+> Note on the pre-think numbers: they come from the deterministic offline harness (`tutor/test_r11_prethink.py`); on a busy machine the medians vary (warm hint ≈0.7–2.2 ms, first-token lead ≈280–460 ms, assertion ≥200 ms). Raw timings of the latest run are written to `docs/launch/evidence/r11_prethink_harness.json`. The 4/4 crop figure comes from four synthetic frames of one self-written layout.
 
 ### Measured (deterministic offline harness, `tutor/test_r11_prethink.py`)
 
@@ -76,7 +77,7 @@ median. The harness is offline and does not call any model.
 | Capture selections / wait | 0 selections / 0.0 ms | 1 selection / ≈362.9 ms |
 | Total cold path | — | 763.0 ms |
 | First token | 968.0 ms | 1425.0 ms |
-| Warm lead on first token | **457.0 ms** (≥300 ms assertion PASS) | — |
+| Warm lead on first token | **457.0 ms** (≥200 ms assertion PASS) | — |
 
 The first-token absolute figures include a fixed worker-thread startup constant; real-model
 and audio end-to-end first response still awaits real-device measurement.
@@ -119,7 +120,7 @@ and audio end-to-end first response still awaits real-device measurement.
   worksheet; no pupil data.
 - **Screens:** `docs/screenshots/aitutorair_r11_classroom_teach_ask.png` (1000×1068),
   `aitutorair_r11_classroom_grade_quiz.png`, `aitutorair_r11_standby_silent.png`,
-  `aitutorair_r11_stateflow_big.png` (2× 568×632), `aitutorair_r11_stateflow_rail.png`
+  `aitutorair_r11_stateflow_big.png` (2× 568×592), `aitutorair_r11_stateflow_rail.png`
   (282×296).
 - **Social preview & cards** rebuilt for r11 (Pillow + OpenCV deterministic drawing, no
   generative image models) by `tools/build_launch_assets_r11.py`:
