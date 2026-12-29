@@ -245,7 +245,7 @@ def test_engine_warm_cold() -> None:
                                "first_ms": round(c["first_ms"], 2), "select_calls": c.get("select_calls")} for c in cold],
                 "note": "绝对首 token 含 worker 线程启动固定常数；机器负载不同，中位数会浮动（复跑常见 暖 0.3–1.0 s / 冷 0.66–1.43 s / 领先 0.28–0.46 s）。",
             }
-            _out = Path(__file__).resolve().parents[1] / "docs" / "launch" / "evidence" / "r11_prethink_harness.json"
+            _out = Path(__file__).resolve().parents[1] / "docs" / "launch" / "evidence" / (Path(__file__).stem.split("_", 2)[1] + "_prethink_harness.json")
             _out.parent.mkdir(parents=True, exist_ok=True)
             _out.write_text(_json.dumps(_ev, ensure_ascii=False, indent=1), encoding="utf-8")
         except Exception as _e:
