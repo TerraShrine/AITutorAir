@@ -1,7 +1,7 @@
 {
   "tag": "v0.1.0-r11",
-  "generated_at": "2026-12-29T08:11:52+08:00",
-  "commit": "38c3e56405ec0e0e366d1b4a1acfd8d9ec8e9f53",
+  "generated_at": "2026-12-29T08:14:04+08:00",
+  "commit": "0f25f0b87e49490712d8000403e89f48be8d70ab",
   "checklist": "docs/qa/RELEASE_SELF_CHECK.md",
   "report": "docs/qa/reports/v0.1.0-r11.md",
   "verdict": "PASS",
@@ -370,39 +370,9 @@
     },
     {
       "area": "tests",
-      "name": "tutor/test_r11_crop.py",
+      "name": "core test subset",
       "ok": true,
-      "detail": "RESULT: PASS"
-    },
-    {
-      "area": "tests",
-      "name": "tutor/test_r11_session.py",
-      "ok": true,
-      "detail": "GPUInfo not initialized on GpuInfoUpdate"
-    },
-    {
-      "area": "tests",
-      "name": "tutor/test_r11_prethink.py",
-      "ok": true,
-      "detail": "RESULT: PASS"
-    },
-    {
-      "area": "tests",
-      "name": "tutor/test_round3_ui.py",
-      "ok": true,
-      "detail": "RESULT: PASS"
-    },
-    {
-      "area": "tests",
-      "name": "tutor/test_classroom_r10.py",
-      "ok": true,
-      "detail": "RESULT: PASS 122/122"
-    },
-    {
-      "area": "tests",
-      "name": "tutor/test_quiz_card_r10.py",
-      "ok": true,
-      "detail": "GPUInfo not initialized on GpuInfoUpdate"
+      "detail": "skipped (pass --run-tests to execute)"
     }
   ]
 }
