@@ -240,6 +240,15 @@ and a release-blocking UI gate.
   the release. Final result: GATE RESULT: PASS (21 groups, 0 fails); report
   `docs/launch/evidence/r11_ui_gate_report.json`. `--scan` re-checks the three external
   full-window screenshots: SCAN RESULT: PASS (3).
+- **Mandatory release self-check.** Every release from r11 onwards ships a self-check
+  report written against the authoritative checklist
+  [`docs/qa/RELEASE_SELF_CHECK.md`](docs/qa/RELEASE_SELF_CHECK.md) (real-app multi-size GUI
+  checks, single-question crop, session continuity, standby pre-think, classroom loop,
+  external-asset consistency, release & compliance). Run
+  `tools/release_self_check.py --tag <tag>` before tagging: it verifies version
+  consistency, the archived report and audit, the UI gate report, a screenshot rescan,
+  launch-asset metadata and public-doc hygiene, and refuses to pass on any failure. The
+  r11 report is [`docs/qa/reports/v0.1.0-r11.md`](docs/qa/reports/v0.1.0-r11.md).
 > Note on the pre-think numbers: they come from the deterministic offline harness (`tutor/test_r11_prethink.py`); on a busy machine the medians vary (warm hint ≈0.7–2.2 ms, first-token lead ≈280–460 ms, assertion ≥200 ms). Raw timings of the latest run are written to `docs/launch/evidence/r11_prethink_harness.json`. The 4/4 crop figure comes from four synthetic frames of one self-written layout.
 
 ### How to reproduce the r11 checks
@@ -248,7 +257,10 @@ and a release-blocking UI gate.
 .venv/bin/pytest tutor/test_r11_crop.py tutor/test_r11_session.py tutor/test_r11_prethink.py -q
 QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu \
   .venv/bin/python tools/r11_ui_gate.py --run      # UI gate, 9 window sizes
-.venv/bin/python tools/r11_ui_gate.py --scan      # rescan the three full-window screenshots
+.venv/bin/python tools/r11_ui_gate.py --scan \
+  docs/screenshots/aitutorair_r11_classroom_teach_ask.png \
+  docs/screenshots/aitutorair_r11_classroom_grade_quiz.png \
+  docs/screenshots/aitutorair_r11_standby_silent.png   # rescan the three full-window screenshots
 ```
 
 Tests: `tutor/test_*.py` totals 50, 48 PASS. The two failing tests (`test_dialog_scroll.py`,
@@ -579,12 +591,15 @@ knowledge base yourself from materials you are licensed to use. See
 .venv/bin/pytest tutor/ -q    # offline tutor tests, no external LLM call
 .venv/bin/python tools/bench_local_500ms.py   # reproduce the local latency figures
 QT_QPA_PLATFORM=offscreen .venv/bin/python tools/r11_ui_gate.py --run   # UI gate, 9 sizes
+.venv/bin/python tools/release_self_check.py --tag v0.1.0-r11   # release self-check (docs/qa/RELEASE_SELF_CHECK.md)
 ```
 
 - Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before modifying bundled
   third-party assets.
 - Release notes and version history: see [CHANGELOG.md](CHANGELOG.md) and
   [Releases](https://github.com/TerraShrine/AITutorAir/releases).
+- Release process and the mandatory release self-check: see [CONTRIBUTING.md](CONTRIBUTING.md)
+  and the [release self-check checklist](docs/qa/RELEASE_SELF_CHECK.md).
 
 ---
 
@@ -697,6 +712,7 @@ Writing about AITutorAir, teaching with it, or sharing it with a parent group? S
 - [r10 launch kit](docs/launch/r10_launch_kit.md) — r10 one-liners, social posts and GitHub topics (history)
 - [r9 launch kit](docs/launch/r9_launch_kit.md) — r9 one-liners, social posts and GitHub topics
 - [r11 release notes](docs/release_notes/v0.1.0-r11.md) — stable crop, board preservation, pre-think warm path, layout overhaul, UI gate
+- [r11 release self-check report](docs/qa/reports/v0.1.0-r11.md) · [checklist](docs/qa/RELEASE_SELF_CHECK.md)
 - [r10 release notes](docs/release_notes/v0.1.0-r10.md) — classroom loop, on-the-spot grading, AI classmate, learner memory, `quiz_card`
 - Social cards: [wide 1600×900](docs/launch/social_cards_r11/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards_r11/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png)
 - Technical write-ups: [local first response under 500 ms](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [any-angle deskew](docs/launch/blog_02_4k_any_angle_deskew.md) · [中文版 1](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [中文版 2](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md)

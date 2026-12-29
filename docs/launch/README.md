@@ -35,6 +35,9 @@ Everything here is derived from the real AITutorAir r11 app and self-written syn
 | `evidence/launch_assets_r11_build.json` | Provenance of the r11 generated visual assets |
 | `evidence/r11_ui_gate_report.json` | r11 nine-size UI gate result: PASS (21 groups, 0 fails) |
 | `evidence/launch_assets_r10_build.json` | Provenance of the r10 generated visual assets (kept for history) |
+| `evidence/r11_prethink_harness.json` | Raw warm/cold timings from `tutor/test_r11_prethink.py` (deterministic offline harness) |
+| `../qa/RELEASE_SELF_CHECK.md` | Authoritative release self-check checklist (checklist + report template + blocking + exemption rules) |
+| `../qa/reports/v0.1.0-r11.md` | Filled r11 self-check report (links gate/evidence/audit); every release since r11 must add one |
 
 Regenerate the r11 visuals (screenshots via offscreen QWebEngine, then Pillow + OpenCV):
 
@@ -47,7 +50,17 @@ Reproduce the UI gate:
 
 ```bash
 QT_QPA_PLATFORM=offscreen .venv/bin/python tools/r11_ui_gate.py --run
-.venv/bin/python tools/r11_ui_gate.py --scan
+.venv/bin/python tools/r11_ui_gate.py --scan \
+  docs/screenshots/aitutorair_r11_classroom_teach_ask.png \
+  docs/screenshots/aitutorair_r11_classroom_grade_quiz.png \
+  docs/screenshots/aitutorair_r11_standby_silent.png
+```
+
+Run the unified release self-check before tagging (see [`../qa/RELEASE_SELF_CHECK.md`](../qa/RELEASE_SELF_CHECK.md)):
+
+```bash
+.venv/bin/python tools/release_self_check.py --tag v0.1.0-r11            # fast checks + screenshot rescan + evidence json
+.venv/bin/python tools/release_self_check.py --tag v0.1.0-r11 --run-gate --run-tests   # full pre-release run
 ```
 
 Reproduce the local latency benchmark:

@@ -116,6 +116,7 @@
 - **静默抓图与预思考暖路径。** 新增 `tutor/prethink_cache.py`（`PrethinkCache`）：`record_frame` / `latest_frame` 缓存待命帧；`prepare` 按题号预生成 2–4 条思路、提示与草稿；`match` 归一化题号，识别到题号但未命中不误判，带 `mark_hit / miss / stats`。帧循环记录帧，observe 成功后 prepare；`ask_async` 先 match——命中则发 `prethink_cache` 事件，worker 命中且有缓存帧时直接复用、跳过冷抓图。请求记录 `t_ask / t_frame / t_first`（`time.monotonic`）与 `frame_source`（`standby_cache` / `fresh_select`）；结果日志带 `frame_source` 与 `timing{frame_s, first_s}`。确定性离线基准（`tutor/test_r11_prethink.py`：fake solver 固定 120 ms、冷抓图固定 350 ms、冷暖各 3 次取中位）：问到首提示暖路径 2.2 ms；抓图等待暖态 0 次 select / 0.0 ms，冷态 1 次 select / 等待 ≈362.9 ms（总 763.0 ms）；首 token 暖 968.0 ms vs 冷 1425.0 ms，领先 457.0 ms（≥200 ms 断言 PASS）。首 token 绝对值含 worker 线程启动的固定常数，真实模型 / 音频端到端首响仍待真机量化。
 - **布局重做，沉浸式课堂。** `tutor/ui_stageflow.py` 重写为 284×296 双线卡片（CARD_W=284，CARD_H=296）：10 个节点（前台 6、后台 2、全局 2）、15 条可见边——前台耗时胶囊 e1–e5、跨线并行静默 e7a/e7b、后台耗时 e8、预思考汇入走廊线 e9、待命→解答虚线循环 e6、e10，以及底部点线「任意状态 → 暂停 / 错误」统括 e12–e15。边标签显示实测 ms，无数据时显示「预思考汇入」。右侧栏宽 300 px，摄像头 / 暂停 / 历史同一行，置顶复选框单行，三卡高 400 px，底部提示「说「加特林」唤醒 · 「结束」收尾」。不再出现水平滚动或裁切。
 - **发布阻塞式自检门禁。** `tutor/ui_gate_probe.py` 采集控件 rects/checks、`rail_scroll_max`、`text_fit`、状态流几何与网页探针（组件 rect、祖先裁切、控件越界、文本框、答案长度、滚动）。`tools/r11_ui_gate.py --run` 用真实打包应用离屏运行（`QT_QPA_PLATFORM=offscreen`），覆盖 9 个窗口尺寸：1000×820、1000×902、1000×920、1000×1000、1000×1068、1440×900、1512×982、1600×1000、2400×1080；4 个关键尺寸跑课堂 / 批改 / 待命 / 解答全场景，其余只跑课堂；做几何断言 + 像素探针（状态机右列墨迹、底部暂停 / 错误墨迹、右边界 2 px 列暗像素）。任一失败即阻塞发布。最终结果：GATE RESULT: PASS（21 组，失败 0 项）；报告 `docs/launch/evidence/r11_ui_gate_report.json`。`--scan` 对三张对外整窗截图复扫：SCAN RESULT: PASS（3 张）。
+- **强制发布自查。** 从 r11 起每次发布都必须附带一份按权威清单 [`docs/qa/RELEASE_SELF_CHECK.md`](docs/qa/RELEASE_SELF_CHECK.md) 逐项填写的自查报告（真实打包 App 多尺寸 GUI、右侧单题裁图、会话连续性、静默预思考、课堂环路、对外素材一致性、发布与合规）。打 tag 前运行 `tools/release_self_check.py --tag <tag>`：自动核对版本一致、报告与独立审核归档、UI 门禁报告、截图复扫、素材元数据与公开文档禁用词/链接，任何一项失败都拒绝放行。r11 报告见 [`docs/qa/reports/v0.1.0-r11.md`](docs/qa/reports/v0.1.0-r11.md)。
 > 预思考数字说明：来自离线确定性基准 `tutor/test_r11_prethink.py`，机器负载不同中位数会浮动（暖首提示约 0.7–2.2 ms，首 token 领先约 280–460 ms，断言 ≥200 ms）；最近一次运行的原始时序写在 `docs/launch/evidence/r11_prethink_harness.json`。单题裁图 4/4 来自同一种自写合成版式的 4 帧。
 
 ### 如何复现 r11 检查
@@ -124,7 +125,10 @@
 .venv/bin/pytest tutor/test_r11_crop.py tutor/test_r11_session.py tutor/test_r11_prethink.py -q
 QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu \
   .venv/bin/python tools/r11_ui_gate.py --run      # UI 门禁，9 个窗口尺寸
-.venv/bin/python tools/r11_ui_gate.py --scan      # 复扫三张整窗截图
+.venv/bin/python tools/r11_ui_gate.py --scan \
+  docs/screenshots/aitutorair_r11_classroom_teach_ask.png \
+  docs/screenshots/aitutorair_r11_classroom_grade_quiz.png \
+  docs/screenshots/aitutorair_r11_standby_silent.png   # 复扫三张整窗截图
 ```
 
 测试：`tutor/test_*.py` 共 50 个，48 PASS。两个失败测试（`test_dialog_scroll.py`、`test_motion_gate.py`）在 r11 之前就存在，在 HEAD r10 worktree 上复跑同样失败：前者断言弹性字号 ≥ 16.4 px，与 r9 起的一屏自适应紧凑 / 紧致排版冲突；后者用了陈旧的 `Dummy study_tracker` 属性。两者不是 r11 回归。16 个核心套件——含 `test_r11_crop`、`test_r11_session`、`test_r11_prethink`、`test_round3_ui`、`test_classroom_r10`、`test_quiz_card_r10`、`test_stageflow_visual`、`test_stateflow_dual`、`test_one_screen_layout`——全部 PASS。
@@ -367,10 +371,12 @@ python tutor/app.py
 .venv/bin/pytest tutor/ -q    # 家教端离线测试，不调用外部大模型
 .venv/bin/python tools/bench_local_500ms.py   # 复现本地延迟实测数据
 QT_QPA_PLATFORM=offscreen .venv/bin/python tools/r11_ui_gate.py --run   # UI 门禁，9 尺寸
+.venv/bin/python tools/release_self_check.py --tag v0.1.0-r11   # 发布自查（清单见 docs/qa/RELEASE_SELF_CHECK.md）
 ```
 
 - 修改打包的第三方资产前，请先阅读 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 版本记录见 [CHANGELOG.md](CHANGELOG.md) 与 [Releases](https://github.com/TerraShrine/AITutorAir/releases)。
+- 发布流程与强制自查：见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [发布自查清单](docs/qa/RELEASE_SELF_CHECK.md)。
 
 ---
 
@@ -446,6 +452,7 @@ AITutorAir 为原创实现；以下项目启发了其快速陪伴式交互、音
 - [r10 发布文案包](docs/launch/r10_launch_kit.md)：r10 一句话介绍、社媒文案与 GitHub topics（历史版本）
 - [r9 发布文案包](docs/launch/r9_launch_kit.md)：r9 一句话介绍、社媒文案与 GitHub topics
 - [r11 发布说明](docs/release_notes/v0.1.0-r11.md)：稳定裁图、保留白板、预思考暖路径、布局重做、UI 门禁
+- [r11 发布自查报告](docs/qa/reports/v0.1.0-r11.md) · [自查清单](docs/qa/RELEASE_SELF_CHECK.md)
 - [r10 发布说明](docs/release_notes/v0.1.0-r10.md)：课堂环路、当场批改、AI 同学、学习者记忆、`quiz_card`
 - 分享卡片：[横版 1600×900](docs/launch/social_cards_r11/card_wide_1600x900.png) · [方版 1080](docs/launch/social_cards_r11/card_square_1080.png) · [竖版 1242×1660 中文](docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png)
 - 技术文章：[本地首响 500 毫秒内](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [任意角度摆正](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md) · [English 1](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [English 2](docs/launch/blog_02_4k_any_angle_deskew.md)

@@ -454,12 +454,14 @@ def make_demo():
         vw.write(fr)
     vw.release()
 
+    # 每页一帧 + 每页真实时长（毫秒），GIF 与 MP4 总时长一致（约 44 s），避免重复帧被优化后时长缩水
     gif_frames = []
+    gif_durations = []
     for im, dur, _ in slides:
-        sm = im.resize((960, 540), Image.LANCZOS)
-        gif_frames.extend([sm] * max(1, int(dur * 0.8)))
+        gif_frames.append(im.resize((960, 540), Image.LANCZOS))
+        gif_durations.append(max(100, int(round(dur * 1000))))
     gif = OUT / "demo_aitutorair_r11.gif"
-    gif_frames[0].save(gif, save_all=True, append_images=gif_frames[1:], duration=900, loop=0, optimize=True)
+    gif_frames[0].save(gif, save_all=True, append_images=gif_frames[1:], duration=gif_durations, loop=0, optimize=False)
     return mp4, gif, sum(d for _, d, _ in slides)
 
 

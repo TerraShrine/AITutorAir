@@ -6,8 +6,8 @@ authors:
   - name: "TerraShrine"
     alias: "TerraShrine"
     affiliation: "Fudan University High School (Fudan Affiliated High School), Shanghai"
-version: "0.1.0-r10"
-date-released: "2026-12-28"
+version: "0.1.0-r11"
+date-released: "2026-12-29"
 license: Apache-2.0
 repository-code: "https://github.com/TerraShrine/AITutorAir"
 url: "https://github.com/TerraShrine/AITutorAir"

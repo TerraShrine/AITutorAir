@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aitutorair"
-version = "2.7.0"
+version = "2.8.0"
 description = "AITutorAir (ATA): always-on local-first open-source AI companion tutor for macOS with standby watch, pre-think, Socratic whiteboard coaching and offline interactive widgets"
 keywords = [
     "ai-tutor", "ai-tutoring", "ai-agent", "study-assistant", "local-first",

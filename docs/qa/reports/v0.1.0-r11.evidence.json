@@ -1,0 +1,408 @@
+{
+  "tag": "v0.1.0-r11",
+  "generated_at": "2026-12-29T08:11:52+08:00",
+  "commit": "38c3e56405ec0e0e366d1b4a1acfd8d9ec8e9f53",
+  "checklist": "docs/qa/RELEASE_SELF_CHECK.md",
+  "report": "docs/qa/reports/v0.1.0-r11.md",
+  "verdict": "PASS",
+  "versions": {
+    "app": "2.8.0 (28)",
+    "pyproject": "2.8.0",
+    "citation": "0.1.0-r11",
+    "date_released": "2026-12-29",
+    "changelog_top": "## v0.1.0-r11 — 2026-12-29 · 2.8.0 (build 28)"
+  },
+  "assets": {
+    "demo_gif": {
+      "path": "docs/launch/demo_aitutorair_r11.gif",
+      "size": [
+        960,
+        540
+      ],
+      "bytes": 845727,
+      "frames": 10,
+      "duration_ms": 44200
+    },
+    "demo_mp4": {
+      "path": "docs/launch/demo_aitutorair_r11.mp4",
+      "bytes": 8005393,
+      "size": [
+        1280,
+        720
+      ],
+      "fps": 10.0,
+      "frames": 442,
+      "duration_s": 44.2
+    },
+    "social_preview": {
+      "path": "docs/launch/social_preview_r11_1280x640.png",
+      "size": [
+        1280,
+        640
+      ],
+      "bytes": 183163
+    },
+    "card_wide": {
+      "path": "docs/launch/social_cards_r11/card_wide_1600x900.png",
+      "size": [
+        1600,
+        900
+      ],
+      "bytes": 315383
+    },
+    "card_square": {
+      "path": "docs/launch/social_cards_r11/card_square_1080.png",
+      "size": [
+        1080,
+        1080
+      ],
+      "bytes": 247533
+    },
+    "card_vertical_zh": {
+      "path": "docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png",
+      "size": [
+        1242,
+        1660
+      ],
+      "bytes": 417776
+    },
+    "shot_teach_ask": {
+      "path": "docs/screenshots/aitutorair_r11_classroom_teach_ask.png",
+      "size": [
+        1000,
+        1068
+      ],
+      "bytes": 187191
+    },
+    "shot_grade_quiz": {
+      "path": "docs/screenshots/aitutorair_r11_classroom_grade_quiz.png",
+      "size": [
+        1000,
+        1068
+      ],
+      "bytes": 189522
+    },
+    "shot_standby": {
+      "path": "docs/screenshots/aitutorair_r11_standby_silent.png",
+      "size": [
+        1000,
+        1068
+      ],
+      "bytes": 185603
+    },
+    "stateflow_big": {
+      "path": "docs/screenshots/aitutorair_r11_stateflow_big.png",
+      "size": [
+        568,
+        592
+      ],
+      "bytes": 91116
+    },
+    "stateflow_rail": {
+      "path": "docs/screenshots/aitutorair_r11_stateflow_rail.png",
+      "size": [
+        282,
+        296
+      ],
+      "bytes": 32470
+    },
+    "press_kit_zip": {
+      "path": "docs/launch/AITutorAir_press_kit.zip",
+      "bytes": 1589257,
+      "entries": [
+        "AITutorAir_press_kit/press_kit.md",
+        "AITutorAir_press_kit/r11_launch_kit.md",
+        "AITutorAir_press_kit/press_release.md",
+        "AITutorAir_press_kit/social_preview_r11_1280x640.png",
+        "AITutorAir_press_kit/demo_aitutorair_r11.gif",
+        "AITutorAir_press_kit/screenshots/aitutorair_r11_classroom_grade_quiz.png",
+        "AITutorAir_press_kit/screenshots/aitutorair_r11_classroom_teach_ask.png",
+        "AITutorAir_press_kit/screenshots/aitutorair_r11_standby_silent.png"
+      ]
+    },
+    "evidence_build": {
+      "path": "docs/launch/evidence/launch_assets_r11_build.json",
+      "bytes": 1343
+    },
+    "evidence_prethink": {
+      "path": "docs/launch/evidence/r11_prethink_harness.json",
+      "bytes": 1057
+    },
+    "evidence_gate": {
+      "path": "docs/launch/evidence/r11_ui_gate_report.json",
+      "bytes": 127653
+    }
+  },
+  "checks": [
+    {
+      "area": "versions",
+      "name": "build_board_app.sh sets app version",
+      "ok": true,
+      "detail": "2.8.0"
+    },
+    {
+      "area": "versions",
+      "name": "build_board_app.sh sets build number",
+      "ok": true,
+      "detail": "28"
+    },
+    {
+      "area": "versions",
+      "name": "pyproject version == App version",
+      "ok": true,
+      "detail": "2.8.0 vs 2.8.0"
+    },
+    {
+      "area": "versions",
+      "name": "CITATION version == release version",
+      "ok": true,
+      "detail": "0.1.0-r11 vs 0.1.0-r11"
+    },
+    {
+      "area": "versions",
+      "name": "CHANGELOG top heading has tag",
+      "ok": true,
+      "detail": "## v0.1.0-r11 — 2026-12-29 · 2.8.0 (build 28)"
+    },
+    {
+      "area": "versions",
+      "name": "CHANGELOG date == CITATION date-released",
+      "ok": true,
+      "detail": "2026-12-29 in '## v0.1.0-r11 — 2026-12-29 · 2.8.0 (build 28)'"
+    },
+    {
+      "area": "versions",
+      "name": "CHANGELOG top heading has App version",
+      "ok": true,
+      "detail": "## v0.1.0-r11 — 2026-12-29 · 2.8.0 (build 28)"
+    },
+    {
+      "area": "versions",
+      "name": "README.md badge tag (v0.1.0-r11)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "versions",
+      "name": "README.md links QA self-check checklist",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "versions",
+      "name": "README.zh-CN.md badge tag (v0.1.0-r11)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "versions",
+      "name": "README.zh-CN.md links QA self-check checklist",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "versions",
+      "name": "llms.txt mentions current short version",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "versions",
+      "name": "CONTRIBUTING.md documents release self-check",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "versions",
+      "name": "release notes exist & mention tag",
+      "ok": true,
+      "detail": "docs/release_notes/v0.1.0-r11.md"
+    },
+    {
+      "area": "versions",
+      "name": "release notes link QA self-check report",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "versions",
+      "name": "release notes link independent audit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "versions",
+      "name": "release notes mention App version",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "versions",
+      "name": "git tag v0.1.0-r11 exists locally",
+      "ok": true,
+      "detail": "v0.1.0-r11"
+    },
+    {
+      "area": "qa",
+      "name": "self-check report exists",
+      "ok": true,
+      "detail": "docs/qa/reports/v0.1.0-r11.md"
+    },
+    {
+      "area": "qa",
+      "name": "self-check report covers every checklist item",
+      "ok": true,
+      "detail": "missing=[]"
+    },
+    {
+      "area": "qa",
+      "name": "self-check report verdict PASS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "qa",
+      "name": "self-check report links checklist",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "qa",
+      "name": "independent audit report exists & PASS",
+      "ok": true,
+      "detail": "docs/qa/reports/v0.1.0-r11_audit.md"
+    },
+    {
+      "area": "qa",
+      "name": "authoritative checklist exists",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "qa",
+      "name": "checklist has template / blocking / exemption sections",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "gate",
+      "name": "UI gate report pass=true & 0 fails",
+      "ok": true,
+      "detail": "groups=21 fails=0 pass=True"
+    },
+    {
+      "area": "gate",
+      "name": "gate ran packaged app, relative path",
+      "ok": true,
+      "detail": "tutor/build/AITutorAir.app/Contents/MacOS/launcher"
+    },
+    {
+      "area": "gate",
+      "name": "gate covers required window sizes",
+      "ok": true,
+      "detail": "sizes=['1000x1000', '1000x1068', '1000x820', '1000x902', '1000x920', '1440x900', '1512x982', '1600x1000', '2400x1080'] missing=[]"
+    },
+    {
+      "area": "gate",
+      "name": "gate results include pixel probes (ink / dark counts)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "gate",
+      "name": "gate covers the four key scenes (classroom/grade/standby/solving)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "scan",
+      "name": "external screenshots rescan (3 shots)",
+      "ok": true,
+      "detail": "SCAN RESULT: PASS (3 张)"
+    },
+    {
+      "area": "assets",
+      "name": "all required launch assets exist",
+      "ok": true,
+      "detail": "15/15"
+    },
+    {
+      "area": "assets",
+      "name": "GIF duration agrees with MP4 (±2 s)",
+      "ok": true,
+      "detail": "gif=44.2s mp4=44.2s"
+    },
+    {
+      "area": "assets",
+      "name": "demo GIF is real animation (>= 5 frames, >= 20 s)",
+      "ok": true,
+      "detail": "frames=10 duration_ms=44200"
+    },
+    {
+      "area": "assets",
+      "name": "press kit zip non-trivial & no dump json",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "assets",
+      "name": "press kit contains no dump.json",
+      "ok": true,
+      "detail": "['AITutorAir_press_kit/press_kit.md', 'AITutorAir_press_kit/r11_launch_kit.md', 'AITutorAir_press_kit/press_release.md', 'AITutorAir_press_kit/social_preview_r11_1280x640.png', 'AITutorAir_press_kit/demo_aitutorair_r11.gif', 'AITutorAir_press_kit/screenshots/aitutorair_r11_classroom_grade_quiz.png', 'AITutorAir_press_kit/screenshots/aitutorair_r11_classroom_teach_ask.png', 'AITutorAir_press_kit/screenshots/aitutorair_r11_standby_silent.png']"
+    },
+    {
+      "area": "docs",
+      "name": "no forbidden internal names / local paths / secrets in public docs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "docs",
+      "name": "relative markdown links resolve",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "docs",
+      "name": "no stale previous version in live badges",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "tests",
+      "name": "tutor/test_r11_crop.py",
+      "ok": true,
+      "detail": "RESULT: PASS"
+    },
+    {
+      "area": "tests",
+      "name": "tutor/test_r11_session.py",
+      "ok": true,
+      "detail": "GPUInfo not initialized on GpuInfoUpdate"
+    },
+    {
+      "area": "tests",
+      "name": "tutor/test_r11_prethink.py",
+      "ok": true,
+      "detail": "RESULT: PASS"
+    },
+    {
+      "area": "tests",
+      "name": "tutor/test_round3_ui.py",
+      "ok": true,
+      "detail": "RESULT: PASS"
+    },
+    {
+      "area": "tests",
+      "name": "tutor/test_classroom_r10.py",
+      "ok": true,
+      "detail": "RESULT: PASS 122/122"
+    },
+    {
+      "area": "tests",
+      "name": "tutor/test_quiz_card_r10.py",
+      "ok": true,
+      "detail": "GPUInfo not initialized on GpuInfoUpdate"
+    }
+  ]
+}
