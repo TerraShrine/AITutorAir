@@ -162,12 +162,59 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
   #answer.tight .sec { margin: 5px 0 1px 0; font-size: 13px; }
   #answer.tight .widget-host { margin: 3px 0 5px 0; }
   #answer.tight .wcanvas { height: 170px; }
-  #answer.cols2 { column-gap: 28px; column-rule: 1px solid #eef1f8; }
+  /* r12：两栏不再限定 1500px 以上——1440×900 / 1512×982 / 1000×902 等常见窗口也允许双栏，让 教→问→练→批 与互动组件同屏可见 */
+  #answer.cols2 { column-count: 2; column-gap: 26px; column-rule: 1px solid #eef1f8; column-fill: balance; }
   #answer.cols2 .qblock { column-span: all; break-inside: avoid; }
-  #answer.cols2 .widget-host { break-inside: avoid; }
-  @media (min-width: 1500px) {
-    #answer.cols2 { column-count: 2; }
-  }
+  #answer.cols2 .widget-host, #answer.cols2 .widget { break-inside: avoid; }
+  /* 超紧致级别（ultra）：短窗口（如 1000×820 / 1440×900）仍要求题干、教/问/批改、互动组件全部在视口内 */
+  #answer.ultra { font-size: 12.8px; line-height: 1.42; }
+  #answer.ultra .qblock { padding: 6px 10px 5px 10px; margin-bottom: 4px; border-radius: 10px; }
+  #answer.ultra .qblock-body, #answer.ultra .body-block { font-size: 12.8px; line-height: 1.42; }
+  #answer.ultra .sec { margin: 3px 0 0 0; font-size: 12.5px; }
+  #answer.ultra p { margin: 0; }
+  #answer.ultra .widget-host { margin: 2px 0 3px 0; }
+  #answer.ultra .widget { padding: 4px 6px 2px 6px; }
+  #answer.ultra .wtitle { font-size: 11.5px; margin-bottom: 1px; }
+  #answer.ultra .whint { font-size: 10.5px; }
+  #answer.ultra .wreadout { font-size: 11.2px; padding: 1px 2px 0 2px; min-height: 14px; gap: 1px 10px; }
+  #answer.ultra .wrow { font-size: 11.2px; padding: 1px 2px 0 2px; gap: 6px; }
+  #answer.ultra .wrow label { margin-right: 4px; }
+  #answer.ultra .wrow input[type=range] { width: 92px; }
+  #answer.ultra .wreset { padding: 0 6px; font-size: 11px; }
+  /* quiz_card 在紧致/超紧致下收紧行距与选项内边距，保证题干+已判分反馈+解析同屏 */
+  #answer.tight .qc-stem, #answer.ultra .qc-stem { font-size: 13px; line-height: 1.42; }
+  #answer.tight .qc-opt, #answer.ultra .qc-opt { padding: 3px 8px; font-size: 12.6px; line-height: 1.38; }
+  #answer.ultra .qc-opt { padding: 2px 7px; font-size: 12.2px; }
+  #answer.tight .qc-fb, #answer.ultra .qc-fb { font-size: 12px; padding: 4px 8px; line-height: 1.4; }
+  #answer.tight .qc-btn, #answer.ultra .qc-btn { padding: 2px 10px; font-size: 12px; }
+  #answer.ultra .qc-wrap { gap: 3px; }
+  #answer.ultra .qc-opts { gap: 2px; margin-top: 1px; }
+  #answer.ultra .qc-opt { padding: 1px 7px; font-size: 12.2px; line-height: 1.3; gap: 5px; }
+  #answer.ultra .qc-opt .qc-key { width: 16px; height: 16px; font-size: 10.5px; margin-top: 0; }
+  #answer.ultra .qc-fb { padding: 2px 7px; line-height: 1.34; }
+  #answer.ultra .qc-row { margin-top: 0; gap: 5px; }
+  #answer.ultra .qc-btn { padding: 1px 8px; }
+  /* r12：极短窗口（1000×820 等）最后一级密度：题干/讲解/练习卡全部保留但进一步收行距与内边距 */
+  #answer.ultra.cols2 .qblock { column-span: none; break-inside: avoid; }
+  #answer.micro { font-size: 11.6px; line-height: 1.32; }
+  #answer.micro .qblock { padding: 3px 8px 2px 8px; margin-bottom: 3px; }
+  #answer.micro .qblock-body, #answer.micro .body-block { font-size: 11.6px; line-height: 1.32; }
+  #answer.micro .sec { margin: 1px 0 0 0; font-size: 11.4px; }
+  #answer.micro .widget-host { margin: 1px 0 2px 0; }
+  #answer.micro .widget { padding: 2px 4px 1px 4px; }
+  #answer.micro .wtitle { font-size: 10.4px; margin-bottom: 0; }
+  #answer.micro .whint { font-size: 9.6px; }
+  #answer.micro .wreadout, #answer.micro .wrow { font-size: 10.2px; padding: 0 1px; gap: 1px 6px; }
+  #answer.micro .wrow input[type=range] { width: 80px; }
+  #answer.micro .qc-wrap { gap: 2px; }
+  #answer.micro .qc-head { font-size: 10.4px; }
+  #answer.micro .qc-stem { font-size: 11.6px; line-height: 1.28; }
+  #answer.micro .qc-opts { gap: 1px; margin-top: 0; }
+  #answer.micro .qc-opt { padding: 0 5px; font-size: 10.8px; line-height: 1.22; gap: 4px; }
+  #answer.micro .qc-opt .qc-key { width: 14px; height: 14px; font-size: 9.5px; }
+  #answer.micro .qc-fb { font-size: 10.2px; padding: 1px 6px; line-height: 1.28; }
+  #answer.micro .qc-row { margin-top: 0; gap: 4px; }
+  #answer.micro .qc-btn { padding: 0 6px; font-size: 10.5px; }
   @media (min-width: 1500px) {
     #scroll { padding: 14px 22px 24px 22px; }
     #answer { font-size: 18px; line-height: 1.85; }
@@ -364,22 +411,49 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
     }
   }
 
-  // r9 I1 一面显示：fitAnswer 在内容少时放大字号；仍超出一屏则 紧凑 → 紧致 → 宽屏两栏 逐级压缩
+  // r9 I1 一面显示 → r12：逐级压缩（紧凑 → 紧致 → 双栏 → 超紧致 + 画布高度上限），
+  // 目标是题干、教→问→练→批、AI 同学、互动组件在视口内全部可见（短窗口 1000×820 / 1440×900 同样成立）。
+  function _applyDensity(clsList, cap) {
+    var answer = document.getElementById("answer");
+    if (!answer) return;
+    ["compact", "tight", "ultra", "cols2", "micro"].forEach(function (c) { answer.classList.remove(c); });
+    clsList.forEach(function (c) { answer.classList.add(c); });
+    cap = cap || 0;
+    if (window.__canvasCap !== cap) {
+      window.__canvasCap = cap;
+      widgetInstances.forEach(function (w) { try { w.resize && w.resize(); } catch (e) {} });
+    }
+  }
+
   function fitOneScreen() {
     var answer = document.getElementById("answer");
     var sc = document.getElementById("scroll");
     if (!answer || !sc || !answer.textContent.trim()) return null;
     answer.style.fontSize = "";
-    answer.classList.remove("compact", "tight", "cols2");
     var clientH = sc.clientHeight || window.innerHeight;
     function over() { return sc.scrollHeight > clientH + 4; }
-    var level = "normal";
-    if (over()) { answer.classList.add("compact"); level = "compact"; }
-    if (over()) { answer.classList.add("tight"); level = "tight"; }
-    if (over() && (window.innerWidth || 0) >= 1500) { answer.classList.add("cols2"); level = "tight+cols2"; }
+    var W = window.innerWidth || 0;
+    var plans = [
+      { c: [], cap: 0, lv: "normal" },
+      { c: ["compact"], cap: 190, lv: "compact" },
+      { c: ["compact", "tight"], cap: 170, lv: "tight" }
+    ];
+    if (W >= 1100) plans.push({ c: ["compact", "tight", "cols2"], cap: 170, lv: "tight+cols2" });
+    plans.push({ c: ["compact", "tight", "ultra"], cap: 130, lv: "ultra" });
+    if (W >= 900) plans.push({ c: ["compact", "tight", "ultra", "cols2"], cap: 130, lv: "ultra+cols2" });
+    if (W >= 900) plans.push({ c: ["compact", "tight", "ultra", "cols2"], cap: 96, lv: "ultra+cols2+96" });
+    if (W >= 900) plans.push({ c: ["compact", "tight", "ultra", "cols2", "micro"], cap: 72, lv: "micro" });
+    var chosen = plans[0], fits = false;
+    for (var i = 0; i < plans.length; i++) {
+      _applyDensity(plans[i].c, plans[i].cap);
+      chosen = plans[i];
+      if (!over()) { fits = true; break; }
+    }
+    _applyDensity(chosen.c, chosen.cap);
     window.__oneScreen = {
-      level: level, fits: !over(), scrollHeight: sc.scrollHeight, clientHeight: clientH,
-      cols: answer.classList.contains("cols2") ? 2 : 1
+      level: chosen.lv, fits: fits, scrollHeight: sc.scrollHeight, clientHeight: clientH,
+      cols: answer.classList.contains("cols2") ? 2 : 1, canvasCap: chosen.cap || 0,
+      overflow: Math.max(0, sc.scrollHeight - clientH)
     };
     return window.__oneScreen;
   }
@@ -453,10 +527,25 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
     return box;
   }
 
+  // r12：白板按视口高度分级压缩时，所有 Canvas 组件统一受 __canvasCap 约束（resizeCanvas 内统一钳位），
+  // 保证 33 种组件在短窗口下一屏可见，而不是只有 CSS 高度变了、画布内容/控件被裁掉。
+  window.__canvasCap = 0;
+  function capHeight(cv, height) {
+    if (cv) {
+      if (cv.__origH == null) cv.__origH = height;
+      else if (height < cv.__origH && !(window.__canvasCap && Math.abs(height - window.__canvasCap) <= 1)) cv.__origH = height;
+      else if (height > cv.__origH) cv.__origH = height;
+    }
+    var base = (cv && cv.__origH != null) ? cv.__origH : height;
+    return window.__canvasCap ? Math.min(base, window.__canvasCap) : base;
+  }
+
   function setupCanvas(box, height) {
     var canvas = document.createElement("canvas");
     canvas.className = "wcanvas";
     box.appendChild(canvas);
+    height = capHeight(canvas, height);
+    canvas.__origH = canvas.__origH || height;
     var w = Math.max(220, canvas.clientWidth || box.clientWidth - 16 || 560);
     canvas.style.height = height + "px";
     var dpr = window.devicePixelRatio || 1;
@@ -471,6 +560,7 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
     var parent = cv.parentElement;
     var w = Math.max(220, (parent && parent.clientWidth ? parent.clientWidth - 16 : 0) || cv.clientWidth || 560);
     var dpr = window.devicePixelRatio || 1;
+    height = capHeight(cv, height);
     cv.style.height = height + "px";
     // 重新设置 width/height 会清空位图并把上下文状态（含变换）复位，
     // 必须重新设置 dpr 变换，否则 retina 下后续绘制只挤在左上角、画布大面积空白。
@@ -1619,10 +1709,18 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
     window.__aaCount = (window.__aaCount || 0) + 1;
     renderMath(wrap);
     markFormulaLines(wrap);
+    window.__canvasCap = 0;
     mountWidgetsIn(wrap, extracted.specs);
     answer.classList.remove("streaming");
-    fitAnswer();
-    scrollToBottom();
+    fitOneScreen();
+    // 等一帧让组件按新密度完成 resize，再决定滚动位置：整段都在一屏内就回到顶部（截图/首屏能看到题干+教/问→互动），
+    // 只有累积多轮确实放不下时才滚到最新追加的末尾（不破坏“追问看最新”的会话体验）。
+    requestAnimationFrame(function () {
+      widgetInstances.forEach(function (w) { try { w.resize && w.resize(); } catch (e) {} });
+      fitOneScreen();
+      var os = window.__oneScreen || {};
+      if (os.fits) scrollToTop(); else scrollToBottom();
+    });
   }
 
   function render(payload) {
@@ -1720,6 +1818,7 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
       return;
     }
     if (payload.final) {
+      window.__canvasCap = 0;
       mountWidgets(extracted.specs);
       answer.classList.remove("streaming");
       answer.style.fontSize = "";

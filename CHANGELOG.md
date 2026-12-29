@@ -2,6 +2,64 @@
 
 本项目的正式版本记录。版本号与 Git tag / GitHub Release 一一对应。
 
+## v0.1.0-r12 — 2026-12-29 · 2.8.1 (build 29)
+
+> Tag: `v0.1.0-r12` · Patch release fixing five problems reported after testing the packaged app, and hardening the release gate so they cannot regress. Checklist extended with A12–A16 / B7 / F13.
+
+### Added
+
+- **Hybrid cloud ASR with strict three-stage gating (`tutor/hybrid_asr.py`, `tutor/board.py`).**
+  A low-cost energy gate drops silence before any model runs; a local SenseVoice-Small
+  probe checks a trailing window for `加特林` **anywhere in the sentence**. Nothing is
+  uploaded while the wake word is absent. When it is heard — even mid-sentence after a
+  long preamble — the locally buffered voiced audio from before the wake word, plus
+  subsequent voiced blocks, is uploaded in ordered chunks to the active provider's ASR
+  endpoint (DeepSeek `/v1/tools/asr`; OpenAI / SiliconFlow
+  `/v1/audio/transcriptions`). Silence is never uploaded, even in an active session and
+  even if `结束` is never spoken. Providers without a compatible ASR interface
+  (Moonshot/Kimi, Qwen compatible channel, Zhipu GLM) automatically stay on the local
+  SenseVoice model; cloud failures also fall back locally. The settings dialog gains an
+  automatic/local ASR selector, and `tutor/test_hybrid_asr.py` covers zero-upload
+  standby, mid-sentence retroactive upload, silent-session gating, provider fallback
+  and chunk ordering.
+
+### Fixed
+
+- **False PASS when the board was blank (`tools/r11_ui_gate.py`, `tutor/ui_gate_probe.py`).**
+  Every offscreen run now uses an isolated `HOME`, `XDG_*` directories and its own
+  Chromium `--user-data-dir`, so it renders correctly even while the real
+  `AITutorAir.app` is running. A missing `gate.web` probe is an immediate FAIL; the old
+  `if web:` skip that let four blank screenshots pass is removed. Demo injection waits
+  for `board.html loadFinished`; transient renderer failures may be retried in a fresh
+  isolated directory, but assertions are never skipped or weakened. Screenshots are
+  captured after a delayed repaint so the PNG matches the probed DOM.
+- **Short-window one-screen layout (`tutor/board.html`, `tools/make_r11_scenes.py`).**
+  The old scene script scrolled the board to the bottom and left only the widget (or
+  half a classmate line) in 1440×900 / 1512×982 screenshots. `fitOneScreen()` now steps
+  through graded densities (normal → compact → tight → two-column → ultra → micro, with a
+  canvas height cap); `appendAnswerBlock()` and `pick_quiz` re-fit and scroll to the top
+  when everything fits, and only long accumulated sessions scroll to the newest block.
+  All four scenes fit on one screen at 1440×900, 1512×982, 1000×902 and 1000×820.
+- **Viewport visibility assertions.** The probe checks each rendered marker capsule
+  (`教 / 问 / 同学·小π / 批改 / 错因 / 下一步`) and each widget rectangle against the real
+  screenshot viewport (`marks[].visible`, `widgets[].inView`, `oneScreen.fits`), instead of
+  merely checking DOM existence.
+- **State-flow error label (`tutor/ui_stageflow.py`).** The bottom `错误` node keeps its
+  full text (global nodes no longer reserve the background column width); its subtitle is
+  `异常提示` unless the state really is `error`. `暂停` still shows `已挂起`.
+- **Right-hand question region (`tutor/board.py`).** The crop is drawn as a centred white
+  paper card with subtle shadow/border, scaled proportionally to the panel width and
+  labelled `第 N 题 · 题干区域`; `region_has_pixmap` is asserted. The top-bar
+  `模型 / 语言…` entry is verified on-screen, clickable and with the full tooltip.
+
+### QA
+
+- Authoritative checklist extended with A12–A16, B7 and F13; `tools/release_self_check.py`
+  now enforces the extended report coverage and checks that every gate group has
+  `oneScreen.fits=true`, visible marks and in-view widgets.
+- New r12 report/audit/evidence and regenerated r12 screenshots, social preview/cards,
+  demo GIF/MP4 and press kit (r11 assets remain on disk but are no longer linked).
+
 ## v0.1.0-r11 — 2026-12-29 · 2.8.0 (build 28)
 
 > Tag: `v0.1.0-r11` · 定位：把三项用户反馈追到根因并修复——右侧题干裁图不稳、会话中途白板被清空、静默抓图与预思考提速；同时重做沉浸式课堂布局，并加上发布阻塞式 UI 自检门禁。全部本地确定性逻辑，离线可复现。

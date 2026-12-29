@@ -24,7 +24,7 @@ Use this as a working list. **Check each project's current contribution guidelin
 ## Tier 3 — places that are not awesome lists
 
 - **GitHub topic pages:** `#ai-tutor`, `#socratic-tutoring`, `#document-deskew`, `#local-first`, `#edtech`, `#openai-compatible` — already set in repository topics.
-- **Hugging Face Spaces / community posts:** show the r11 screenshot and benchmark; link to release.
+- **Hugging Face Spaces / community posts:** show the r12 screenshot and benchmark; link to release.
 - **Hacker News Show HN:** use `launch_kit_en.md`; best posted mid-week morning US Eastern time; reply to every technical question.
 - **Reddit:** r/edtech, r/selfhosted, r/LocalLLaMA, r/macapps — read each subreddit’s self-promotion rules first; use the tailored draft in `launch_kit_en.md`.
 - **Product Hunt:** schedule for a Tuesday/Wednesday; use the 1280×640 social preview and the Product Hunt draft.
@@ -43,7 +43,7 @@ pupil with staged hints. Local wake-gate, capture request and status update
 measured 324.9 ms median on a four-core Intel i7 Mac.
 
 - Repo: https://github.com/TerraShrine/AITutorAir
-- Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r11
+- Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r12
 - License: Apache-2.0
 - Platform: macOS (Intel tested); Python 3.11+/PySide6
 - Author: independent project founded by a mathematics enthusiast at Fudan

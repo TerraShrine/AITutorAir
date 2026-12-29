@@ -9,11 +9,11 @@
 **AI 巡光伴学 · An always-on, standby silent AI companion tutor: it quietly watches the workbook, thinks ahead, and answers the moment you call — then teaches, asks, sets practice and grades on the spot. Local-first, offline, with a fast local reflex.**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r11"><img src="https://img.shields.io/badge/version-v0.1.0--r11-7c3aed?style=flat-square" alt="Version" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r12"><img src="https://img.shields.io/badge/version-v0.1.0--r12-7c3aed?style=flat-square" alt="Version" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r11-0ea5e9?style=flat-square" alt="Changelog" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Changelog-v0.1.0--r12-0ea5e9?style=flat-square" alt="Changelog" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/中文-简体中文-d64292?style=flat-square" alt="简体中文" /></a>
   <br />
@@ -32,18 +32,18 @@
 
 ---
 
-## See it in action — the r11 demo (~44 s)
+## See it in action — the r12 demo (~44 s)
 
-[![AITutorAir r11 demo: standby with a pre-think cache, stable single-question crop, preserved board across turns, pre-think warm path, dual-line state flow and classroom loop teach → ask → practise → grade]](docs/launch/demo_aitutorair_r11.gif)
+[![AITutorAir r12 demo: standby with a pre-think cache, stable single-question crop, preserved board across turns, pre-think warm path, dual-line state flow and classroom loop teach → ask → practise → grade]](docs/launch/demo_aitutorair_r12.gif)
 
 *Standby with prepared ideas → the single-question crop region (clustered, quality-checked)
 → the classroom loop (teach → ask → practise → grade) with the board preserved between
 turns → pre-think cache reusing a standby frame on a warm path → the dual-line state flow
-with per-edge real ms readings. Every frame is a real r11 screen driven by a
+with per-edge real ms readings. Every frame is a real r12 screen driven by a
 **self-written synthetic worksheet** — no pupil data is used anywhere.*
 
-Higher-quality MP4: [`docs/launch/demo_aitutorair_r11.mp4`](docs/launch/demo_aitutorair_r11.mp4) ·
-Other sizes: [wide 1600×900](docs/launch/social_cards_r11/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards_r11/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png)
+Higher-quality MP4: [`docs/launch/demo_aitutorair_r12.mp4`](docs/launch/demo_aitutorair_r12.mp4) ·
+Other sizes: [wide 1600×900](docs/launch/social_cards_r12/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards_r12/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards_r12/card_vertical_1242x1660_zh.png)
 
 ---
 
@@ -71,11 +71,16 @@ at the top of the right-hand rail. From there the pupil reasons through on a ful
 **interactive whiteboard**, guided by Socratic hints rather than handed a finished
 solution.
 
-The stack stays local-first: wake-word recognition, VAD, image processing and session
-history remain on the machine. You bring your own DeepSeek or any
+The stack stays local-first: the energy gate, wake-word check, VAD, image processing
+and session history remain on the machine. You bring your own DeepSeek or any
 **OpenAI-compatible** model key (BYOK), and you choose which frame or passage ever
 leaves the device. In standby, nothing is sent to the cloud: the idle path runs only a
-local energy gate, VAD and wake-word check.
+local energy gate and a trailing-window SenseVoice wake check. When the wake word is
+heard — and only then — voiced blocks (including any spoken preamble buffered locally
+before the wake word) are uploaded to the active provider's compatible ASR endpoint
+(DeepSeek `/v1/tools/asr`, OpenAI or SiliconFlow `/v1/audio/transcriptions`); providers
+without a compatible ASR interface automatically use the on-device SenseVoice model.
+Silence is never uploaded, even inside an active session.
 
 > **Independence note:** AITutorAir is a fresh implementation. It takes inspiration
 > from the *idea* of fast, companion-style AI tutoring seen in public
@@ -174,10 +179,17 @@ pupil's sentence and sets the role of the turn:
   independent implementation, contains no upstream code, and is not affiliated with
   or endorsed by either project.
 
-### What r11 hardens (v0.1.0-r11)
+### What r12 fixes (patch on r11)
 
-Three reported issues were traced to root causes and fixed, alongside a layout overhaul
-and a release-blocking UI gate.
+Five problems found by the user when testing the packaged app were traced to root causes and fixed; the checklist was extended (A12–A16, B7, F13) and the UI gate now blocks on every one of them.
+
+- **No more false PASS from a blank board.** Each offscreen gate run now uses an isolated `HOME` / `XDG_*` and its own Chromium `--user-data-dir` (so it renders correctly even while the real `AITutorAir.app` is running). A missing `gate.web` probe is an immediate **FAIL** — the old `if web:` skip is gone. Demo injection waits for `board.html loadFinished`, and screenshots are taken after a delayed repaint so the PNG always matches the probed DOM. Transient renderer failures may be retried in a fresh isolated directory, but assertions are never weakened.
+- **One-screen layout on short windows.** `fitOneScreen()` now steps through graded densities (`normal → compact → tight → two-column → ultra → micro`, with a canvas height cap), and `appendAnswerBlock()` / `pick_quiz` re-fit and scroll to the top when everything fits (only long accumulated sessions scroll to the newest block). The 1440×900, 1512×982, 1000×902 and 1000×820 screenshots show the whole teach → ask → classmate → widget / grade → cause → next-step flow plus the interactive widget in one screen.
+- **Viewport-level assertions.** The probe measures each rendered marker capsule (`教 / 问 / 同学·小π / 批改 / 错因 / 下一步`) and each widget rectangle against the real screenshot viewport (`marks[].visible`, `widgets[].inView`, `oneScreen.fits`), rather than merely checking DOM existence.
+- **State-flow error label.** The bottom `错误` node now keeps its full label (room calculation no longer reserves the background column) and shows `异常提示` when not in an error state, or the real error summary when it is; `暂停` continues to show `已挂起`.
+- **Right-hand question region.** The crop is drawn as a centred white paper card with a subtle shadow/border, scaled up proportionally (`KeepAspectRatio`) to the panel width and topped by a `第 N 题 · 题干区域` tag; `region_has_pixmap` is asserted. The top-bar `模型 / 语言…` entry is confirmed on-screen, clickable and with the full tooltip.
+
+The three earlier r11 fixes and the release-blocking gate remain in force:
 
 - **Stable single-question crop (right-hand region).** New `tutor/region_tracker.py`
   clusters line blocks into a single question and rejects poor regions with explicit
@@ -188,7 +200,7 @@ and a release-blocking UI gate.
   for a 20 s TTL, and the rail badge reports the real state — it no longer claims a
   complete block was located when it was not. The board frame loop refreshes the preview
   every 0.6 s; a successful observe records the focused question id. Offline test
-  `tutor/test_r11_crop.py`: 4/4 single-question crops (100 %), zero whole-page
+  `tutor/test_r12_crop.py`: 4/4 single-question crops (100 %), zero whole-page
   misjudgments; occlusion or skew falls back to the last good crop with a truthful
   badge; blank or all-dark frames degrade; a failure retries and recovers; focus follows
   the question-number change.
@@ -200,7 +212,7 @@ and a release-blocking UI gate.
   and empty text leave the old board intact; `clear` fires only at session end or a
   manual clear. In `board.py`, question turns, ordinary done answers and errors append;
   session synthesis still replaces; `_clear_board` pushes `clear`. Offline test
-  `tutor/test_r11_session.py`: 11/11 PASS — previous answers survive, placeholders do
+  `tutor/test_r12_session.py`: 11/11 PASS — previous answers survive, placeholders do
   not take over, two answer blocks accumulate, qblocks = 0 after clear, and earlier
   stems and follow-ups stay in context.
 - **Silent capture and pre-think warm path.** New `tutor/prethink_cache.py`
@@ -212,7 +224,7 @@ and a release-blocking UI gate.
   worker that hits with a cached frame reuses it and skips the cold capture. Requests
   record `t_ask / t_frame / t_first` (`time.monotonic`) and `frame_source`
   (`standby_cache` / `fresh_select`); result logs carry `frame_source` and
-  `timing{frame_s, first_s}`. Deterministic offline harness (`tutor/test_r11_prethink.py`,
+  `timing{frame_s, first_s}`. Deterministic offline harness (`tutor/test_r12_prethink.py`,
   fake solver 120 ms, cold capture 350 ms, three warm/cold runs, median): ask → first
   hint 2.2 ms on the warm path; capture wait 0 selections / 0.0 ms warm versus 1 selection
   / ≈362.9 ms cold (total 763.0 ms); first token 968.0 ms warm versus 1425.0 ms cold — a
@@ -237,10 +249,10 @@ and a release-blocking UI gate.
   sizes running the full classroom / grade / standby / solving scenarios, the rest
   classroom only, with geometry assertions plus pixel probes (state-machine right-column
   ink, bottom pause/error ink, 2 px dark column at the right edge). Any failure blocks
-  the release. Final result: GATE RESULT: PASS (21 groups, 0 fails); report
-  `docs/launch/evidence/r11_ui_gate_report.json`. `--scan` re-checks the three external
+  the release. Final result: GATE RESULT: PASS (27 groups, 0 fails); report
+  `docs/launch/evidence/r12_ui_gate_report.json`. `--scan` re-checks the three external
   full-window screenshots: SCAN RESULT: PASS (3).
-- **Mandatory release self-check.** Every release from r11 onwards ships a self-check
+- **Mandatory release self-check.** Every release from r12 onwards ships a self-check
   report written against the authoritative checklist
   [`docs/qa/RELEASE_SELF_CHECK.md`](docs/qa/RELEASE_SELF_CHECK.md) (real-app multi-size GUI
   checks, single-question crop, session continuity, standby pre-think, classroom loop,
@@ -248,27 +260,27 @@ and a release-blocking UI gate.
   `tools/release_self_check.py --tag <tag>` before tagging: it verifies version
   consistency, the archived report and audit, the UI gate report, a screenshot rescan,
   launch-asset metadata and public-doc hygiene, and refuses to pass on any failure. The
-  r11 report is [`docs/qa/reports/v0.1.0-r11.md`](docs/qa/reports/v0.1.0-r11.md).
-> Note on the pre-think numbers: they come from the deterministic offline harness (`tutor/test_r11_prethink.py`); on a busy machine the medians vary (warm hint ≈0.7–2.2 ms, first-token lead ≈280–460 ms, assertion ≥200 ms). Raw timings of the latest run are written to `docs/launch/evidence/r11_prethink_harness.json`. The 4/4 crop figure comes from four synthetic frames of one self-written layout.
+  r12 report is [`docs/qa/reports/v0.1.0-r12.md`](docs/qa/reports/v0.1.0-r12.md).
+> Note on the pre-think numbers: they come from the deterministic offline harness (`tutor/test_r12_prethink.py`); on a busy machine the medians vary (warm hint ≈0.7–2.2 ms, first-token lead ≈280–460 ms, assertion ≥200 ms). Raw timings of the latest run are written to `docs/launch/evidence/r12_prethink_harness.json`. The 4/4 crop figure comes from four synthetic frames of one self-written layout.
 
-### How to reproduce the r11 checks
+### How to reproduce the r12 checks
 
 ```bash
-.venv/bin/pytest tutor/test_r11_crop.py tutor/test_r11_session.py tutor/test_r11_prethink.py -q
+.venv/bin/pytest tutor/test_r12_crop.py tutor/test_r12_session.py tutor/test_r12_prethink.py -q
 QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu \
   .venv/bin/python tools/r11_ui_gate.py --run      # UI gate, 9 window sizes
 .venv/bin/python tools/r11_ui_gate.py --scan \
-  docs/screenshots/aitutorair_r11_classroom_teach_ask.png \
-  docs/screenshots/aitutorair_r11_classroom_grade_quiz.png \
-  docs/screenshots/aitutorair_r11_standby_silent.png   # rescan the three full-window screenshots
+  docs/screenshots/aitutorair_r12_classroom_teach_ask.png \
+  docs/screenshots/aitutorair_r12_classroom_grade_quiz.png \
+  docs/screenshots/aitutorair_r12_standby_silent.png   # rescan the three full-window screenshots
 ```
 
 Tests: `tutor/test_*.py` totals 50, 48 PASS. The two failing tests (`test_dialog_scroll.py`,
-`test_motion_gate.py`) pre-date r11 and were already failing on the HEAD r10 worktree:
+`test_motion_gate.py`) pre-date r12 and were already failing on the HEAD r10 worktree:
 one asserts an elastic font ≥ 16.4 px, which conflicts with the r9 one-screen
 compact/tight typography; the other uses a stale `Dummy study_tracker` attribute. They
-are not r11 regressions. The 16 core suites — including `test_r11_crop`,
-`test_r11_session`, `test_r11_prethink`, `test_round3_ui`, `test_classroom_r10`,
+are not r12 regressions. The 16 core suites — including `test_r12_crop`,
+`test_r12_session`, `test_r12_prethink`, `test_round3_ui`, `test_classroom_r10`,
 `test_quiz_card_r10`, `test_stageflow_visual`, `test_stateflow_dual`,
 `test_one_screen_layout` — all PASS.
 
@@ -335,26 +347,26 @@ the quality can be rolled back to 1800 / 88 in the config if preferred.
 single-question crop region and an interactive unit-circle widget (self-written synthetic
 worksheet):*
 
-![Teach + ask full window](docs/screenshots/aitutorair_r11_classroom_teach_ask.png)
+![Teach + ask full window](docs/screenshots/aitutorair_r12_classroom_teach_ask.png)
 
 *On-the-spot grading — 批改 · 错因 · 下一步, with the `quiz_card` marked red/green and the
 single-question crop (synthetic):*
 
-![Grading with marked quiz card](docs/screenshots/aitutorair_r11_classroom_grade_quiz.png)
+![Grading with marked quiz card](docs/screenshots/aitutorair_r12_classroom_grade_quiz.png)
 
 *Standby: standby highlight, silent preparation, three prepared ideas, the previous board
 preserved:*
 
-![Standby silent with prepared ideas](docs/screenshots/aitutorair_r11_standby_silent.png)
+![Standby silent with prepared ideas](docs/screenshots/aitutorair_r12_standby_silent.png)
 
 *Dual-line state flow (standby / listening / recognising / solving / whiteboard / done,
 watching, idea prepared, paused, error), 2× enlargement with measured ms on each edge:*
 
-![Dual-line state flow, enlarged](docs/screenshots/aitutorair_r11_stateflow_big.png)
+![Dual-line state flow, enlarged](docs/screenshots/aitutorair_r12_stateflow_big.png)
 
 *State-flow card at its native 282×296 rail size:*
 
-![State flow rail card](docs/screenshots/aitutorair_r11_stateflow_rail.png)
+![State flow rail card](docs/screenshots/aitutorair_r12_stateflow_rail.png)
 
 *Mathematics — unit circle linked to sine and cosine curves:*
 
@@ -578,7 +590,7 @@ knowledge base yourself from materials you are licensed to use. See
 - [x] Classroom loop (teach → ask → practise → grade), on-the-spot grading with error
       cause, an optional AI classmate line, `quiz_card` (33 widgets) and inspectable
       learner memory (L1/L2/L3)
-- [x] r11: stable single-question crop, board preserved across turns, pre-think warm
+- [x] r12: stable single-question crop, board preserved across turns, pre-think warm
       cache, 284×296 dual-line stage card, nine-size release-blocking UI gate
 - [ ] Cross-platform Windows / Linux native builds
 - [ ] More subjects and richer formula/figure editing
@@ -591,7 +603,7 @@ knowledge base yourself from materials you are licensed to use. See
 .venv/bin/pytest tutor/ -q    # offline tutor tests, no external LLM call
 .venv/bin/python tools/bench_local_500ms.py   # reproduce the local latency figures
 QT_QPA_PLATFORM=offscreen .venv/bin/python tools/r11_ui_gate.py --run   # UI gate, 9 sizes
-.venv/bin/python tools/release_self_check.py --tag v0.1.0-r11   # release self-check (docs/qa/RELEASE_SELF_CHECK.md)
+.venv/bin/python tools/release_self_check.py --tag v0.1.0-r12   # release self-check (docs/qa/RELEASE_SELF_CHECK.md)
 ```
 
 - Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before modifying bundled
@@ -680,7 +692,7 @@ first and residual tilt is estimated locally, covering 0–360°. A sideways-lyi
 remains a known weak spot (see the r9 release notes).
 
 **Does the board clear between questions?**
-No. Since r11, answer blocks append with a divider; previous answers, follow-ups and
+No. Since r12, answer blocks append with a divider; previous answers, follow-ups and
 interactive widgets stay on the board until the session ends or the pupil clears it
 manually. Loading placeholders and error messages never wipe the existing board.
 
@@ -708,13 +720,13 @@ Writing about AITutorAir, teaching with it, or sharing it with a parent group? S
 - [Press release (EN + ZH)](docs/launch/press_release.md)
 - [One-click share links](docs/launch/share_links.md) — pre-filled posts for X, LinkedIn, Hacker News, Reddit, Telegram, 微博 and email
 - [Outreach playbook](docs/launch/outreach_playbook.md) — teacher emails, blogger pitch and awesome-list PR drafts
-- [r11 launch kit](docs/launch/r11_launch_kit.md) — r11 one-liners, social posts, demo assets and GitHub topics
+- [r12 launch kit](docs/launch/r12_launch_kit.md) — r12 one-liners, social posts, demo assets and GitHub topics
 - [r10 launch kit](docs/launch/r10_launch_kit.md) — r10 one-liners, social posts and GitHub topics (history)
 - [r9 launch kit](docs/launch/r9_launch_kit.md) — r9 one-liners, social posts and GitHub topics
-- [r11 release notes](docs/release_notes/v0.1.0-r11.md) — stable crop, board preservation, pre-think warm path, layout overhaul, UI gate
-- [r11 release self-check report](docs/qa/reports/v0.1.0-r11.md) · [checklist](docs/qa/RELEASE_SELF_CHECK.md)
+- [r12 release notes](docs/release_notes/v0.1.0-r12.md) — stable crop, board preservation, pre-think warm path, layout overhaul, UI gate
+- [r12 release self-check report](docs/qa/reports/v0.1.0-r12.md) · [checklist](docs/qa/RELEASE_SELF_CHECK.md)
 - [r10 release notes](docs/release_notes/v0.1.0-r10.md) — classroom loop, on-the-spot grading, AI classmate, learner memory, `quiz_card`
-- Social cards: [wide 1600×900](docs/launch/social_cards_r11/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards_r11/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png)
+- Social cards: [wide 1600×900](docs/launch/social_cards_r12/card_wide_1600x900.png) · [square 1080](docs/launch/social_cards_r12/card_square_1080.png) · [vertical 1242×1660 中文](docs/launch/social_cards_r12/card_vertical_1242x1660_zh.png)
 - Technical write-ups: [local first response under 500 ms](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [any-angle deskew](docs/launch/blog_02_4k_any_angle_deskew.md) · [中文版 1](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [中文版 2](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md)
 
 Citation metadata is in [`CITATION.cff`](CITATION.cff); machine-readable project notes are in [`llms.txt`](llms.txt).

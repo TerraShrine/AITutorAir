@@ -5,7 +5,7 @@ AITutorAir (ATA, 中文名 AI 巡光伴学) is an open-source, local-first, alwa
 
 ## Repo
 - Repository: https://github.com/TerraShrine/AITutorAir
-- Latest release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r11
+- Latest release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r12
 - Changelog: https://github.com/TerraShrine/AITutorAir/blob/main/CHANGELOG.md
 - Readme: https://github.com/TerraShrine/AITutorAir/blob/main/README.md
 - Readme (Chinese): https://github.com/TerraShrine/AITutorAir/blob/main/README.zh-CN.md
@@ -31,21 +31,21 @@ AITutorAir (ATA, 中文名 AI 巡光伴学) is an open-source, local-first, alwa
 - Tested primarily on macOS (Intel x86_64); Windows and Linux packaging is on the roadmap.
 
 ## Documentation
-- Launch kit: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/r11_launch_kit.md
-- Release notes (latest, r11): https://github.com/TerraShrine/AITutorAir/blob/main/docs/release_notes/v0.1.0-r11.md
+- Launch kit: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/r12_launch_kit.md
+- Release notes (latest, r12): https://github.com/TerraShrine/AITutorAir/blob/main/docs/release_notes/v0.1.0-r12.md
 - Release notes (r10): https://github.com/TerraShrine/AITutorAir/blob/main/docs/release_notes/v0.1.0-r10.md
 - FAQ (English): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/faq.md
 - FAQ (Chinese): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/faq.zh-CN.md
 - GitHub About description and topics: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/github_about.md
 - Outreach playbook: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/outreach_playbook.md
 - Local latency benchmark: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/local_500ms_benchmark.json
-- UI gate report: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/evidence/r11_ui_gate_report.json
+- UI gate report: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/evidence/r12_ui_gate_report.json
 
 ## Demo and assets
-- Demo clip (r11, ~44 s, MP4 1280x720): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r11.mp4
-- Demo clip (r11, GIF 960x540): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r11.gif
-- Social preview 1280x640: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/social_preview_r11_1280x640.png
-- Cards: wide 1600x900 / square 1080 / vertical Chinese 1242x1660 under `docs/launch/social_cards_r11/`
+- Demo clip (r12, ~44 s, MP4 1280x720): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r12.mp4
+- Demo clip (r12, GIF 960x540): https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r12.gif
+- Social preview 1280x640: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/social_preview_r12_1280x640.png
+- Cards: wide 1600x900 / square 1080 / vertical Chinese 1242x1660 under `docs/launch/social_cards_r12/`
 - Screens: teach+ask, grading+quiz_card, standby silent, state flow 2x and rail card under `docs/screenshots/`
 - Demo and screenshots use self-written synthetic worksheets; no pupil data.
 

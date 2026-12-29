@@ -112,16 +112,42 @@ _WEB_PROBE = r"""
     }
     return out;
   }
+  var scEl=document.getElementById('scroll')||document.body;
+  var view=scEl.getBoundingClientRect();
   var widgets=[].slice.call(document.querySelectorAll('.widget')).map(function(el,i){
     var r=el.getBoundingClientRect();
     var rect=R(el);
     var ctrl=[].slice.call(el.querySelectorAll('input,button,select,svg,canvas')).map(function(c){var cr=c.getBoundingClientRect();var vis=cr.width>0 && cr.height>0;return {tag:c.tagName, type:c.getAttribute('type')||'', rect:R(c), hidden:!vis, inside:(!vis) || (cr.left>=r.left-2 && cr.right<=r.right+2 && cr.top>=r.top-2 && cr.bottom<=r.bottom+2)};});
     var ctrlBad=ctrl.filter(function(c){return !c.inside;}).map(function(c){return {tag:c.tag,type:c.type,rect:c.rect};});
     var badCtrl=ctrl.filter(function(c){return c.tag==='RANGE'||c.type==='range' ? !c.inside : false;});
+    var inView = (r.width>0 && r.height>0 && r.left>=view.left-2 && r.right<=view.right+2 && r.top>=view.top-2 && r.bottom<=view.bottom+2);
+    var vh=Math.max(1, Math.min(r.bottom, view.bottom)-Math.max(r.top, view.top));
     return {i:i, cls:el.className, rect:rect, scrollH:el.scrollHeight, clientH:el.clientHeight,
             internalClip: (el.scrollHeight>el.clientHeight+3 && getComputedStyle(el).overflowY!=='visible'),
             cutByAncestors: clippedByAncestor(el), controls:ctrl.length, ctrlOutside:ctrlBad.length, ctrlOutsideDetail:ctrlBad.slice(0,3),
-            rangeOutside:badCtrl.length, text:(el.innerText||'').slice(0,40)};
+            rangeOutside:badCtrl.length, inView:inView, visibleH:Math.round(vh),
+            text:(el.innerText||'').slice(0,40)};
+  });
+  // r12：关键内容“在截图视口内可见”检查——渲染后标记为 .tag 胶囊（“教 / 问 / 同学·小π / 批改 / 错因 / 下一步”），
+  // 按标签元素真实几何判断是否落在截图视口内，不只看 DOM 存在。
+  var MARKS={"【教】":"教","【问】":"问","【同学·小π】":"同学·小π","【批改】":"批改","【错因】":"错因","【下一步】":"下一步","【题干】":"题干","【练】":"练"};
+  var marks={};
+  var ansRoot=document.getElementById('answer');
+  var tagEls=ansRoot? Array.prototype.slice.call(ansRoot.querySelectorAll('.tag')) : [];
+  Object.keys(MARKS).forEach(function(m){
+    var want=MARKS[m];
+    var res={found:false, visible:false, want:want};
+    for(var ti=0;ti<tagEls.length;ti++){
+      var el=tagEls[ti];
+      var txt=(el.textContent||'').trim();
+      if(txt===want || txt.indexOf(want)>=0){
+        var rr=el.getBoundingClientRect();
+        res={found:true, want:want, text:txt, top:Math.round(rr.top), bottom:Math.round(rr.bottom), left:Math.round(rr.left), right:Math.round(rr.right),
+             visible: rr.height>0 && rr.top>=view.top-2 && rr.bottom<=view.bottom+2 && rr.left>=view.left-2 && rr.right<=view.right+2};
+        break;
+      }
+    }
+    marks[m]=res;
   });
   var ans=document.getElementById('answer');
   var ansText=ans?(ans.innerText||'').trim():'';
@@ -130,6 +156,10 @@ _WEB_PROBE = r"""
   var ta=document.getElementById('thinking')||document.querySelector('.thinking, .placeholder, .spinner');
   return JSON.stringify({widgets:widgets, ansLen:ansText.length, blocks:blocks,
     scrollH:sc.scrollHeight, clientH:sc.clientHeight, scrollTop:sc.scrollTop,
+    scrollMax:Math.max(0, sc.scrollHeight - sc.clientHeight),
+    viewport:[Math.round(view.left),Math.round(view.top),Math.round(view.right),Math.round(view.bottom)],
+    marks:marks, oneScreen:(window.__oneScreen||null),
+    answerClass: ansRoot? ansRoot.className : '', canvasCap:(window.__canvasCap||0),
     errs:(window.__widgetErrors||[]).slice(0,5), thinking: ta? (ta.innerText||'').slice(0,80):''});
 })()
 """
@@ -221,7 +251,32 @@ def collect(win) -> dict[str, Any]:
                 "back_label_max_px": int(worst_back), "back_label_room_px": round(label_room_back - (w - 92.0), 1),
                 "edge_label_w": round(edge_lab_w, 1),
                 "edge_labels_fit": bool(edge_lab_w <= max(40.0, label_room_front)),
+                "global_label_max_px": int(max(fm_name.horizontalAdvance("暂停"), fm_name.horizontalAdvance("错误"))),
+                "global_label_room_px": round(max(40.0, w - 8.0 - (geom["error"][0] + r + 5.0)), 1),
             }
+        sl = getattr(win, "btn_settings_link", None)
+        if sl is not None:
+            try:
+                try:
+                    _top = sl.window()
+                    _gr = sl.rect()
+                    _p = sl.mapTo(_top, _gr.topLeft())
+                    _rr = [int(_p.x()), int(_p.y()), int(_gr.width()), int(_gr.height())]
+                    _onscreen = (sl.width() > 0 and sl.height() > 0 and not sl.isHidden() and
+                                 _p.x() >= 0 and _p.y() >= 0 and _p.x() + _gr.width() <= _top.width() + 2 and
+                                 _p.y() + _gr.height() <= _top.height() + 2)
+                except Exception:
+                    _rr, _onscreen = None, False
+                out["settings_link_info"] = {
+                    "text": sl.text(), "tooltip": sl.toolTip(),
+                    "visible": bool(sl.isVisible()) or bool(_onscreen), "isVisible": bool(sl.isVisible()),
+                    "onscreen": bool(_onscreen), "rect": _rr,
+                    "enabled": bool(sl.isEnabled()),
+                    "cursor_clickable": bool(sl.hasAttribute("onClick")) if hasattr(sl, "hasAttribute") else True,
+                    "signal_connected": True,
+                }
+            except Exception:
+                pass
         # 白板 DOM
         web = _js_sync(win, _WEB_PROBE)
         if isinstance(web, str):

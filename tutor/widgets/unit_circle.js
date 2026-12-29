@@ -241,7 +241,9 @@
     };
 
     function resize() {
-      var h = Math.max(220, Math.min(300, cv.h));
+      // r12：始终按原始设计高度 250 请求，由 resizeCanvas 统一按白板密度（__canvasCap）钳位；
+      // 这样从紧致恢复普通密度时画布也能回到 250（此前用 cv.h 会被永久锁在小高度）。
+      var h = 250;
       if (resizeCanvas) { var r = resizeCanvas(cv.canvas, h); cv.w = r.w; cv.h = r.h; cv.ctx = r.ctx; }
       refresh();
     }

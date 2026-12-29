@@ -20,6 +20,6 @@
   "e9_prethink_solving": 240
  },
  "pick_quiz": 0,
- "scroll_js": "(function(){var sc=document.getElementById('scroll'); if(sc){sc.scrollTop=sc.scrollHeight;} return 1;})()",
+ "scroll_js": "(function(){try{if(window.fitOneScreen){window.fitOneScreen();}var sc=document.getElementById('scroll'); var os=window.__oneScreen||{}; if(sc){sc.scrollTop=(os.fits?0:sc.scrollHeight);} return 1;}catch(e){return 0;}})()",
  "scroll_delay_ms": 4400
 }

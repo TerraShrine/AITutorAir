@@ -43,14 +43,14 @@ EVIDENCE = ROOT / "docs" / "launch" / "evidence"
 
 REQUIRED_SIZES = ["1440x900", "1512x982", "1600x1000", "2400x1080", "1000x820"]
 
-# Checklist item ids that every report must mention (A1..A11, B1..B6, C1..C5, D1..D6, E1..E6, F1..F12, G1..G11)
+# Checklist item ids that every report must mention (r12: A1..A16, B1..B7, C1..C5, D1..D6, E1..E6, F1..F13, G1..G11)
 REQUIRED_ITEMS = (
-    [f"A{i}" for i in range(1, 12)]
-    + [f"B{i}" for i in range(1, 7)]
+    [f"A{i}" for i in range(1, 17)]
+    + [f"B{i}" for i in range(1, 8)]
     + [f"C{i}" for i in range(1, 6)]
     + [f"D{i}" for i in range(1, 7)]
     + [f"E{i}" for i in range(1, 7)]
-    + [f"F{i}" for i in range(1, 13)]
+    + [f"F{i}" for i in range(1, 14)]
     + [f"G{i}" for i in range(1, 12)]
 )
 
@@ -225,6 +225,25 @@ class Checker:
                  all(k in blob for k in ("stageflow_ink", "right_dark", "bottom_dark", "edge_dark")))
         self.add("gate", "gate covers the four key scenes (classroom/grade/standby/solving)",
                  all(any((r.get("scene") == sc) for r in rep.get("results", []) or []) for sc in ("classroom", "grade", "standby", "solving_ms")))
+        # r12：门禁必须真的检查视口可见/一屏/状态机错误标签/顶栏入口，而不是只看 DOM 存在
+        self.add("gate", "gate enforces r12 viewport/one-screen/label/settings probes",
+                 all(k in blob for k in ("oneScreen", "marks", "inView", "global_label_room_px", "settings_link_info", "region_has_pixmap")),
+                 "oneScreen/marks/inView/global_label_room_px/settings_link_info/region_has_pixmap")
+        r12_ok = True
+        r12_detail = []
+        for r in rep.get("results", []) or []:
+            w = (r.get("stats", {}) or {}).get("web", {}) or {}
+            if not w or w.get("oneScreen", {}).get("fits") is not True:
+                r12_ok = False
+                r12_detail.append(f"{r.get('size')}/{r.get('scene')} no-fit")
+            if any(m.get("visible") is not True for m in (w.get("marks") or {}).values() if m.get("found")):
+                r12_ok = False
+                r12_detail.append(f"{r.get('size')}/{r.get('scene')} mark-out")
+            for wg in w.get("widgets", []) or []:
+                if wg.get("inView") is not True:
+                    r12_ok = False
+                    r12_detail.append(f"{r.get('size')}/{r.get('scene')} widget-out")
+        self.add("gate", "every gate group has fits=true & visible marks/widgets", r12_ok, "; ".join(r12_detail[:5]) or "all groups visible in viewport")
 
     # ---------- 4. screenshot rescan ----------
     def check_scan(self, skip=False):

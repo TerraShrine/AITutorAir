@@ -67,7 +67,7 @@ def main() -> int:
         "flow_node": "solving", "prethink_hit": True, "prethink_count": 3,
         "edge_ms": {"e1_standby_listening": 420, "e2_listening_recognizing": 310, "e3_recognizing_solving": 180,
                     "e8_bg_watch_prethink": 95, "e9_prethink_solving": 240},
-        "scroll_js": "(function(){var sc=document.getElementById('scroll'); if(sc){sc.scrollTop=sc.scrollHeight;} return 1;})()",
+        "scroll_js": "(function(){try{if(window.fitOneScreen){window.fitOneScreen();}var sc=document.getElementById('scroll'); var os=window.__oneScreen||{}; if(sc){sc.scrollTop=(os.fits?0:sc.scrollHeight);} return 1;}catch(e){return 0;}})()",
         "scroll_delay_ms": 2600,
     })
     # S2 当场批改：批改/错因/下一步 + quiz_card 点错选项后红绿对照
@@ -81,7 +81,7 @@ def main() -> int:
         "edge_ms": {"e1_standby_listening": 420, "e2_listening_recognizing": 310, "e3_recognizing_solving": 160,
                     "e4_solving_board": 210, "e8_bg_watch_prethink": 95, "e9_prethink_solving": 240},
         "pick_quiz": 0,
-        "scroll_js": "(function(){var sc=document.getElementById('scroll'); if(sc){sc.scrollTop=sc.scrollHeight;} return 1;})()",
+        "scroll_js": "(function(){try{if(window.fitOneScreen){window.fitOneScreen();}var sc=document.getElementById('scroll'); var os=window.__oneScreen||{}; if(sc){sc.scrollTop=(os.fits?0:sc.scrollHeight);} return 1;}catch(e){return 0;}})()",
         "scroll_delay_ms": 4400,
     })
     # S3 静默陪教 standby：待命 + 静默准备 + 静默上行 60s；白板保留上一题讲解（会话未结束不清空）
@@ -94,7 +94,7 @@ def main() -> int:
         "flow_node": "standby", "prethink_ready": 3,
         "silent_upload": {"enabled": True, "status": "done", "interval_s": 60},
         "edge_ms": {"e1_standby_listening": 420, "e8_bg_watch_prethink": 95},
-        "scroll_js": "(function(){var sc=document.getElementById('scroll'); if(sc){sc.scrollTop=sc.scrollHeight;} return 1;})()",
+        "scroll_js": "(function(){try{if(window.fitOneScreen){window.fitOneScreen();}var sc=document.getElementById('scroll'); var os=window.__oneScreen||{}; if(sc){sc.scrollTop=(os.fits?0:sc.scrollHeight);} return 1;}catch(e){return 0;}})()",
         "scroll_delay_ms": 2600,
     })
     # S4 状态机“解答”态（预思考汇入 e9 高亮 + 边 ms 余辉）

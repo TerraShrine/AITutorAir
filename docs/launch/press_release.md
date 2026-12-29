@@ -1,10 +1,10 @@
-# Press release — AITutorAir v0.1.0-r11
+# Press release — AITutorAir v0.1.0-r12
 
 **For immediate release · Shanghai · 29 December 2026**
 
-## Student-founded open-source project updates AITutorAir r11: a stable single-question crop, a whiteboard that survives every turn, a pre-think warm path, and a release-blocking UI gate
+## Student-founded open-source project updates AITutorAir r12: a stable single-question crop, a whiteboard that survives every turn, a pre-think warm path, and a release-blocking UI gate
 
-**SHANGHAI —** AITutorAir (ATA, 中文名 **AI 巡光伴学**), an open-source, local-first AI tutor for macOS, is now publicly available with release `v0.1.0-r11` (App bundle 2.8.0, build 28). Founded by an independent student mathematics enthusiast at Fudan University High School (Fudan Affiliated High School) in Shanghai, the project turns a Mac and a 4K webcam into an always-on companion tutor: it keeps a silent standby over the workbook, learns ahead of time, and the moment the pupil calls it — by wake word or by hotkey — straightens any tilted worksheet, crops the complete question, coaches with Socratic hints on an interactive whiteboard, and then walks the pupil round a complete lesson loop.
+**SHANGHAI —** AITutorAir (ATA, 中文名 **AI 巡光伴学**), an open-source, local-first AI tutor for macOS, is now publicly available with release `v0.1.0-r12` (App bundle 2.8.1, build 29). Founded by an independent student mathematics enthusiast at Fudan University High School (Fudan Affiliated High School) in Shanghai, the project turns a Mac and a 4K webcam into an always-on companion tutor: it keeps a silent standby over the workbook, learns ahead of time, and the moment the pupil calls it — by wake word or by hotkey — straightens any tilted worksheet, crops the complete question, coaches with Socratic hints on an interactive whiteboard, and then walks the pupil round a complete lesson loop.
 
 ### Always-on standby, with a local reflex of 324.9 milliseconds
 
@@ -12,11 +12,11 @@ Most AI study tools wait for a message, and then wait again for a remote server.
 
 ### Stable single-question crop with an honest fallback
 
-The r10 crop sometimes grabbed a whole page or a multi-question block, and did not degrade under occlusion or skew. r11 clusters line blocks into a single question and rejects poor regions with explicit quality gates: a blank page (ink ratio below 0.0025), occlusion (dark ratio above 0.25 or a largest dark block above 0.12), a whole-page block, a merged multi-question block and a near-square block. The region moves through explicit states — `ok / fallback_last / retry / occluded / skewed / blank / no_block`, held for a 20 s TTL — and the rail badge reports that real state instead of claiming a complete block was located when it was not. The region preview refreshes every 0.6 s, and a successful observe records the focused question number. The offline crop test crops 4/4 single questions (100 %), with zero whole-page misjudgments; occlusion or skew falls back to the last good crop with a truthful badge, and failures retry and recover.
+The r10 crop sometimes grabbed a whole page or a multi-question block, and did not degrade under occlusion or skew. r12 clusters line blocks into a single question and rejects poor regions with explicit quality gates: a blank page (ink ratio below 0.0025), occlusion (dark ratio above 0.25 or a largest dark block above 0.12), a whole-page block, a merged multi-question block and a near-square block. The region moves through explicit states — `ok / fallback_last / retry / occluded / skewed / blank / no_block`, held for a 20 s TTL — and the rail badge reports that real state instead of claiming a complete block was located when it was not. The region preview refreshes every 0.6 s, and a successful observe records the focused question number. The offline crop test crops 4/4 single questions (100 %), with zero whole-page misjudgments; occlusion or skew falls back to the last good crop with a truthful badge, and failures retry and recover.
 
 ### The whiteboard is preserved across turns
 
-In earlier builds every render replaced the whole DOM, and loading or error states wiped the existing board. r11 renders support three modes — `clear / append / replace` (default `replace`, backwards compatible): answer blocks append with a divider, and interactive widgets mount only onto new blocks. Loading adds a lightweight trailing placeholder; errors and empty text leave the old board intact; the board clears only at session end or when the pupil clears it manually. The session test passes 11/11: previous answers survive, placeholders do not take over, two answer blocks accumulate, the board is empty after clear, and earlier stems and follow-ups stay in context.
+In earlier builds every render replaced the whole DOM, and loading or error states wiped the existing board. r12 renders support three modes — `clear / append / replace` (default `replace`, backwards compatible): answer blocks append with a divider, and interactive widgets mount only onto new blocks. Loading adds a lightweight trailing placeholder; errors and empty text leave the old board intact; the board clears only at session end or when the pupil clears it manually. The session test passes 11/11: previous answers survive, placeholders do not take over, two answer blocks accumulate, the board is empty after clear, and earlier stems and follow-ups stay in context.
 
 ### Pre-think warm path: standby frames and prepared ideas reused ahead of the call
 
@@ -41,16 +41,16 @@ The state-flow card is rewritten as a 284×296 dual-line card: 10 nodes (6 foreg
 
 ### Release-blocking UI self-check gate
 
-r11 adds a self-check gate that drives the real packaged app offscreen across nine window sizes — 1000×820, 1000×902, 1000×920, 1000×1000, 1000×1068, 1440×900, 1512×982, 1600×1000, 2400×1080. Four key sizes run the full classroom / grade / standby / solving scenarios; the rest run the classroom flow only. Geometry assertions and pixel probes (state-machine right-column ink, bottom pause/error ink, 2 px dark column at the right edge) run for every size; any failure blocks the release. The final gate result is **GATE RESULT: PASS (21 groups, 0 fails)**; the three external full-window screenshots also scan **PASS (3)**.
+r12 builds on the r11 self-check gate and drives the real packaged app offscreen across nine window sizes — 1000×820, 1000×902, 1000×920, 1000×1000, 1000×1068, 1440×900, 1512×982, 1600×1000, 2400×1080. Six key sizes run the full classroom / grade / standby / solving scenarios; the rest run the classroom flow only. Geometry assertions and pixel probes (state-machine right-column ink, bottom pause/error ink, 2 px dark column at the right edge) run for every size; any failure blocks the release. The final gate result is **GATE RESULT: PASS (27 groups, 0 fails)**; the three external full-window screenshots also scan **PASS (3)**.
 
 ### Open source and availability
 
 AITutorAir is released under the Apache-2.0 licence. Source code, release notes, screenshots, a ~44-second demo clip and a reproducible local-latency benchmark are available on GitHub:
 
 - Repository: https://github.com/TerraShrine/AITutorAir
-- Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r11
-- Demo: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r11.mp4
-- UI gate report: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/evidence/r11_ui_gate_report.json
+- Release: https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r12
+- Demo: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r12.mp4
+- UI gate report: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/evidence/r12_ui_gate_report.json
 - Benchmark: https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/local_500ms_benchmark.json
 
 The project is tested primarily on macOS (Intel x86_64); Windows and Linux packaging is on the roadmap. Contributions and classroom feedback are welcome through GitHub issues.
@@ -67,15 +67,15 @@ AITutorAir began as a personal revision tool and is published openly so that oth
 
 **即时发布 · 上海 · 2026 年 12 月 29 日**
 
-### 复旦附中学生开源项目更新 AITutorAir r11：单题裁图更稳、白板跨轮次保留、预思考暖路径、发布前 UI 门禁必过
+### 复旦附中学生开源项目更新 AITutorAir r12：单题裁图更稳、白板跨轮次保留、预思考暖路径、发布前 UI 门禁必过
 
-**上海讯** —— 开源、本地优先的 macOS AI 家教 **AITutorAir（简称 ATA，中文名 AI 巡光伴学）** 正式公开发布 `v0.1.0-r11`（App 包 2.8.0，build 28）。项目由就读于上海复旦大学附属中学（复旦附中）的一位热爱数学的学生独立发起：把 Mac 与 4K 摄像头变成一位 always-on 的陪教——平时静默待命看着作业本、在后台提前备好思路，孩子用唤醒词或热键一叫，立刻读题摆正、裁出完整题干，在白板上用苏格拉底式提示陪他想明白，再带他走完一整堂课的环路。
+**上海讯** —— 开源、本地优先的 macOS AI 家教 **AITutorAir（简称 ATA，中文名 AI 巡光伴学）** 正式公开发布 `v0.1.0-r12`（App 包 2.8.1，build 29）。项目由就读于上海复旦大学附属中学（复旦附中）的一位热爱数学的学生独立发起：把 Mac 与 4K 摄像头变成一位 always-on 的陪教——平时静默待命看着作业本、在后台提前备好思路，孩子用唤醒词或热键一叫，立刻读题摆正、裁出完整题干，在白板上用苏格拉底式提示陪他想明白，再带他走完一整堂课的环路。
 
 **always-on standby，本地首响 324.9 毫秒。** 多数 AI 学习工具先等输入、再等远端服务器。AITutorAir 换了顺序：两次提问之间保持**静默 standby**，本地只跑能量门限、VAD 与唤醒词判断，不发出任何数据；开口瞬间本地管线先被唤醒、发出 4K 抓拍请求并更新阶段状态，**然后**才调用云端模型。在四核 Intel i7 Mac（macOS 15.7.9）配 UGREEN FineCam 4K CM973 上，实测本地首响中位 **324.9 毫秒**。云端模型生成另计：DeepSeek 通常约 1–2 秒到首 token，低价 flash 档位最高约 2.5–6.4 秒。
 
-**稳定的单题裁图，如实降级。** r10 的裁图偶尔会抓住整页或多题块，遮挡、倾斜时也不降级。r11 把行块聚成单道题，并用显式质量门槛拒绝差区域：空白页（墨迹占比 < 0.0025）、遮挡（暗部占比 > 0.25 或最大暗块 > 0.12）、整页块、合并多题块与近正方形块。区域状态为 `ok / fallback_last / retry / occluded / skewed / blank / no_block`，保留 20 秒 TTL；徽标如实显示当前状态，不再在没找到完整题块时谎称已定位。预览每 0.6 秒刷新，observe 成功时记录当前题号。离线裁图测试单题裁图 4/4（100%），整页误判 0；遮挡 / 倾斜回退上一帧好裁图且徽标如实，失败重试后恢复。
+**稳定的单题裁图，如实降级。** r10 的裁图偶尔会抓住整页或多题块，遮挡、倾斜时也不降级。r12 把行块聚成单道题，并用显式质量门槛拒绝差区域：空白页（墨迹占比 < 0.0025）、遮挡（暗部占比 > 0.25 或最大暗块 > 0.12）、整页块、合并多题块与近正方形块。区域状态为 `ok / fallback_last / retry / occluded / skewed / blank / no_block`，保留 20 秒 TTL；徽标如实显示当前状态，不再在没找到完整题块时谎称已定位。预览每 0.6 秒刷新，observe 成功时记录当前题号。离线裁图测试单题裁图 4/4（100%），整页误判 0；遮挡 / 倾斜回退上一帧好裁图且徽标如实，失败重试后恢复。
 
-**白板跨轮次保留。** 此前每次渲染整体替换 DOM，加载与错误状态也会清空白板。r11 渲染支持 `clear / append / replace` 三种模式（默认 `replace`，向后兼容）：答案块带分隔线追加，互动组件只挂到新块；加载只在末尾挂轻量占位，错误 / 空文本不清旧板；只有会话结束或手动清场才清空。会话测试 11/11 PASS：旧题保留、占位不顶替、两个问答块累积、清场后白板为空、跨题题干与追问仍在上下文。
+**白板跨轮次保留。** 此前每次渲染整体替换 DOM，加载与错误状态也会清空白板。r12 渲染支持 `clear / append / replace` 三种模式（默认 `replace`，向后兼容）：答案块带分隔线追加，互动组件只挂到新块；加载只在末尾挂轻量占位，错误 / 空文本不清旧板；只有会话结束或手动清场才清空。会话测试 11/11 PASS：旧题保留、占位不顶替、两个问答块累积、清场后白板为空、跨题题干与追问仍在上下文。
 
 **预思考暖路径：待命帧与已备思路先行复用。** 待命观察器现在缓存待命帧，并按题号预生成 2–4 条思路、提示与草稿。题号命中时，worker 直接复用缓存帧、跳过冷抓图；帧来源（`standby_cache` / `fresh_select`）与逐请求耗时都记录在日志里。确定性离线基准（fake solver 120 ms、冷抓图 350 ms、冷暖各 3 次取中位）：问到首提示暖路径 **2.2 ms**；抓图等待暖态 0 次选择 / 0.0 ms，冷态 1 次选择 / ≈362.9 ms（合计 763.0 ms）；首 token 暖 **968.0 ms** vs 冷 **1425.0 ms**，领先 **457.0 ms**。首 token 绝对值含 worker 线程启动固定常数，真实模型与音频端到端首响仍待真机量化。
 
@@ -92,14 +92,14 @@ AITutorAir began as a personal revision tool and is published openly so that oth
 
 **沉浸式课堂布局。** 状态流卡片重写为 284×296 双线卡片：10 个节点（前台 6、后台 2、全局 2）、15 条可见边，各边带实测 ms，无数据时显示「预思考汇入」。右侧栏宽 300 px，摄像头 / 暂停 / 历史同一行，置顶复选框单行，三卡高 400 px，底部提示「说「加特林」唤醒 · 「结束」收尾」。不再出现水平滚动或裁切。
 
-**发布阻塞式 UI 自检门禁。** r11 新增自检门禁：用真实打包应用离屏跑 9 个窗口尺寸——1000×820、1000×902、1000×920、1000×1000、1000×1068、1440×900、1512×982、1600×1000、2400×1080；4 个关键尺寸跑课堂 / 批改 / 待命 / 解答全场景，其余只跑课堂。每个尺寸做几何断言与像素探针（状态机右列墨迹、底部暂停 / 错误墨迹、右边界 2 px 列暗像素），任一失败阻塞发布。最终门禁结果 **GATE RESULT: PASS（21 组，失败 0 项）**；三张对外整窗截图复扫 **PASS（3 张）**。
+**发布阻塞式 UI 自检门禁。** r12 沿用并加固 r11 引入的自检门禁：用真实打包应用离屏跑 9 个窗口尺寸——1000×820、1000×902、1000×920、1000×1000、1000×1068、1440×900、1512×982、1600×1000、2400×1080；6 个关键尺寸跑课堂 / 批改 / 待命 / 解答全场景，其余只跑课堂。每个尺寸做几何断言与像素探针（状态机右列墨迹、底部暂停 / 错误墨迹、右边界 2 px 列暗像素），任一失败阻塞发布。最终门禁结果 **GATE RESULT: PASS（27 组，失败 0 项）**；三张对外整窗截图复扫 **PASS（3 张）**。
 
 **Apache-2.0 开源。** 源码、发布说明、截图、约 44 秒演示视频与可复现的本地延迟基准都在 GitHub：
 
 - 仓库：https://github.com/TerraShrine/AITutorAir
-- 发布页：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r11
-- 演示：https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r11.mp4
-- 门禁报告：https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/evidence/r11_ui_gate_report.json
+- 发布页：https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r12
+- 演示：https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/demo_aitutorair_r12.mp4
+- 门禁报告：https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/evidence/r12_ui_gate_report.json
 - 基准数据：https://github.com/TerraShrine/AITutorAir/blob/main/docs/launch/local_500ms_benchmark.json
 
 项目主要在 macOS（Intel x86_64）验证，Windows / Linux 打包已列入路线图，欢迎通过 GitHub Issues 提交建议与课堂反馈。

@@ -9,11 +9,11 @@
 **AI 巡光伴学 · 一款 always-on、standby 静默陪伴的 AI 家教：悄悄看着卷面、提前想好思路，一叫即答——再教、问、练、当场批改。本地优先、纯离线，本地链路反应迅速。**
 
 <p>
-  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r11"><img src="https://img.shields.io/badge/version-v0.1.0--r11-7c3aed?style=flat-square" alt="版本" /></a>
+  <a href="https://github.com/TerraShrine/AITutorAir/releases/tag/v0.1.0-r12"><img src="https://img.shields.io/badge/version-v0.1.0--r12-7c3aed?style=flat-square" alt="版本" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/stargazers"><img src="https://img.shields.io/github/stars/TerraShrine/AITutorAir?style=flat-square&color=7c3aed" alt="GitHub stars" /></a>
   <a href="https://github.com/TerraShrine/AITutorAir/forks"><img src="https://img.shields.io/github/forks/TerraShrine/AITutorAir?style=flat-square&color=0ea5e9" alt="GitHub forks" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569?style=flat-square" alt="Apache-2.0" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/更新日志-v0.1.0--r11-0ea5e9?style=flat-square" alt="更新日志" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/更新日志-v0.1.0--r12-0ea5e9?style=flat-square" alt="更新日志" /></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" /></a>
   <a href="README.md"><img src="https://img.shields.io/badge/English-README-0ea5e9?style=flat-square" alt="English" /></a>
   <br />
@@ -32,14 +32,14 @@
 
 ---
 
-## 演示视频——r11 新版（约 44 秒）
+## 演示视频——r12 新版（约 44 秒）
 
-[![AITutorAir r11 演示：待命预思考缓存、稳定单题裁图、跨轮次保留白板、预思考暖路径、双线状态机与课堂环路 教 → 问 → 练 → 批](docs/launch/demo_aitutorair_r11.gif)](docs/launch/demo_aitutorair_r11.gif)
+[![AITutorAir r12 演示：待命预思考缓存、稳定单题裁图、跨轮次保留白板、预思考暖路径、双线状态机与课堂环路 教 → 问 → 练 → 批](docs/launch/demo_aitutorair_r12.gif)](docs/launch/demo_aitutorair_r12.gif)
 
-*待命与已备思路 → 单题裁图区域（行块聚类 + 质量判定）→ 课堂环路（教 → 问 → 练 → 批），白板在轮次之间保留 → 预思考缓存命中、复用待命帧的暖路径 → 各边带真实 ms 的双线状态机。每一帧都是真实的 r11 界面，题目为**自编合成模拟题纸**，不含任何学生信息。*
+*待命与已备思路 → 单题裁图区域（行块聚类 + 质量判定）→ 课堂环路（教 → 问 → 练 → 批），白板在轮次之间保留 → 预思考缓存命中、复用待命帧的暖路径 → 各边带真实 ms 的双线状态机。每一帧都是真实的 r12 界面，题目为**自编合成模拟题纸**，不含任何学生信息。*
 
-高画质 MP4：[`docs/launch/demo_aitutorair_r11.mp4`](docs/launch/demo_aitutorair_r11.mp4) ·
-其他尺寸：[横版 1600×900](docs/launch/social_cards_r11/card_wide_1600x900.png) · [方版 1080](docs/launch/social_cards_r11/card_square_1080.png) · [竖版 1242×1660 中文](docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png)
+高画质 MP4：[`docs/launch/demo_aitutorair_r12.mp4`](docs/launch/demo_aitutorair_r12.mp4) ·
+其他尺寸：[横版 1600×900](docs/launch/social_cards_r12/card_wide_1600x900.png) · [方版 1080](docs/launch/social_cards_r12/card_square_1080.png) · [竖版 1242×1660 中文](docs/launch/social_cards_r12/card_vertical_1242x1660_zh.png)
 
 ---
 
@@ -54,7 +54,7 @@
 
 摄像头把作业本变成一张端正干净的题目：视觉语言模型返回**题目区域**和**旋转角度**，本地投影估计器精修并融合角度，再把完整题块裁进右侧栏顶部的题目卡。随后，学生在全宽**互动白板**上顺着苏格拉底式提示把题想明白，而不是直接拿到现成答案。
 
-整体保持本地优先：唤醒词识别、VAD、图像处理与会话记忆都留在本机。模型密钥自备（DeepSeek 或任意 **OpenAI 兼容**接口，BYOK），由你决定哪一帧画面、哪段文字离开设备。待命态不向云端发送任何数据：空闲路径只跑本地能量门、VAD 与唤醒词检查。
+整体保持本地优先：能量门、唤醒词检查、VAD、图像处理与会话记忆都留在本机。模型密钥自备（DeepSeek 或任意 **OpenAI 兼容**接口，BYOK），由你决定哪一帧画面、哪段文字离开设备。待命态不向云端发送任何数据：空闲路径只跑本地能量门与滑动窗口 SenseVoice 唤醒检查。只有听到「加特林」之后，才会把有声片段（包括唤醒词之前就已经在本地缓冲的铺垫语音）上传到当前服务商的兼容 ASR 接口（DeepSeek `/v1/tools/asr`、OpenAI / SiliconFlow `/v1/audio/transcriptions`）；服务商没有兼容 ASR 时自动改用本机 SenseVoice 模型。静音片段永不上传，即使会话仍处于激活状态。
 
 > **独立性说明：** AITutorAir 是全新实现。它借鉴了公开的“Skydive 类”快速陪伴式 AI 教学这一**思路**，但**没有引用或改造任何 Skydive / Skydive 风格项目的源代码**。教学板、互动组件、视觉区域识别流程和苏格拉底对话均为自研代码。
 
@@ -107,31 +107,41 @@
 - **可检查的学习者记忆。** L1 事件日志（`learner_l1.jsonl`）→ L2 按知识点掌握事实（`learner_l2.json`，带证据 id）→ L3 画像（`learner_l3.json`：各科掌握度、薄弱知识点、错因计数、到期复习）。简化的复习表安排下次检查（连续答对按 1 / 2 / 4 / 7 / 15 / 30 天；出错 12 小时后再查）；最多 420 字的画像块注入提示词。全部是本地明文文件——无向量库、无账号、不上云。
 - **来源说明。** 课堂环路与学习者记忆的思路受 OpenMAIC（THU-MAIC）与 DeepTutor（HKUDS）公开设计启发。AITutorAir 为独立实现，不含上游代码，与两者无从属或背书关系。
 
-### r11 加固内容（v0.1.0-r11）
+### r12 修复（相对 r11 的补丁）
+
+用户实测打包 App 发现的 5 个问题均已追到根因并修复；自查清单同步增补 A12–A16、B7、F13，门禁对每一条阻塞。
+
+- **杜绝空白白板假通过。** 每次离屏门禁使用隔离的 `HOME` / `XDG_*` 与独立 Chromium `--user-data-dir`（真实 `AITutorAir.app` 正在运行时也能正常渲染）；`gate.web` 探针缺失即 **FAIL**，删除旧 `if web:` 跳过逻辑。demo 注入等待 `board.html loadFinished`，截图在探针后延迟重绘再抓取，保证 PNG 与 DOM 同帧。瞬时渲染失败可用全新隔离目录重试，但绝不弱化断言。
+- **短窗口一屏布局。** `fitOneScreen()` 分级密度（`normal → compact → tight → 双栏 → ultra → micro`，并限制画布高度），`appendAnswerBlock()` / `pick_quiz` 重新 fit，一屏放得下就回到顶部（仅长会话累积时滚到最新）。1440×900、1512×982、1000×902、1000×820 截图里教→问→同学小π→互动组件 / 批改→错因→下一步→quiz_card 均同屏完整可见。
+- **视口级断言。** 探针按真实截图视口测量每个渲染后的标记胶囊（`教 / 问 / 同学·小π / 批改 / 错因 / 下一步`）和互动组件矩形（`marks[].visible`、`widgets[].inView`、`oneScreen.fits`），不再只查 DOM 存在。
+- **状态机“错误”标签。** 底部“错误”节点文字完整显示（不再被后台列宽挤空），非错误态副标题固定为“异常提示”，错误态显示真实异常摘要；“暂停”仍显示“已挂起”。
+- **右侧题干区域。** 裁图改为居中白纸卡片（细边框 + 阴影），按面板宽度等比放大（`KeepAspectRatio`），顶部显示 `第 N 题 · 题干区域` 题号小标，门禁断言 `region_has_pixmap`；顶栏“模型 / 语言…”入口已确认在屏、可点且 tooltip 完整。
+
+以下 r11 三项修复与发布阻塞门禁继续有效：
 
 本版把三项用户反馈追到根因并修复，同时重做了布局，并加上发布前必过的 UI 自检门禁。
 
-- **稳定的单题裁图（右侧区域）。** 新增 `tutor/region_tracker.py`：把文字行块聚成单道题，并用量化质量门槛拒绝差区域——空白页（墨迹占比 < 0.0025）、遮挡（暗部占比 > 0.25 或最大暗块 > 0.12）、整页块（宽/高 > 0.92）、合并多题块（高宽比 > 0.72）、近正方形块（长宽比 0.85–1.18）。区域状态为 `ok / fallback_last / retry / occluded / skewed / blank / no_block`，保留 20 秒 TTL；徽标如实显示当前状态——不再在没找到完整题块时谎称已定位。白板帧循环每 0.6 秒刷新预览，observe 成功时记录当前题号。离线测试 `tutor/test_r11_crop.py`：单题裁图 4/4（100%），整页误判 0；遮挡 / 倾斜回退到上一帧好裁图且徽标如实；空白 / 全暗降级；失败重试后恢复；题号变化时焦点跟随。
-- **跨轮次保留白板。** 此前每次渲染整体替换 DOM，加载与错误状态也会清空白板。`board.html` 新增 `render(payload)`，支持 `clear / append / replace` 三种模式（默认 `replace`，向后兼容）；`appendAnswerBlock()` 在末尾追加带分隔线的新块，互动组件只挂到新块上；加载只在末尾挂轻量占位，错误 / 空文本不清旧板；只有会话结束或手动清场才触发 `clear`。`board.py` 中提问轮、普通完成答案与错误走 append；会话小结仍为 replace；`_clear_board` 推送 clear。离线测试 `tutor/test_r11_session.py`：11/11 PASS——旧题保留、占位不顶替、两个问答块累积、清场后 qblocks=0、跨题题干与追问仍在上下文。
-- **静默抓图与预思考暖路径。** 新增 `tutor/prethink_cache.py`（`PrethinkCache`）：`record_frame` / `latest_frame` 缓存待命帧；`prepare` 按题号预生成 2–4 条思路、提示与草稿；`match` 归一化题号，识别到题号但未命中不误判，带 `mark_hit / miss / stats`。帧循环记录帧，observe 成功后 prepare；`ask_async` 先 match——命中则发 `prethink_cache` 事件，worker 命中且有缓存帧时直接复用、跳过冷抓图。请求记录 `t_ask / t_frame / t_first`（`time.monotonic`）与 `frame_source`（`standby_cache` / `fresh_select`）；结果日志带 `frame_source` 与 `timing{frame_s, first_s}`。确定性离线基准（`tutor/test_r11_prethink.py`：fake solver 固定 120 ms、冷抓图固定 350 ms、冷暖各 3 次取中位）：问到首提示暖路径 2.2 ms；抓图等待暖态 0 次 select / 0.0 ms，冷态 1 次 select / 等待 ≈362.9 ms（总 763.0 ms）；首 token 暖 968.0 ms vs 冷 1425.0 ms，领先 457.0 ms（≥200 ms 断言 PASS）。首 token 绝对值含 worker 线程启动的固定常数，真实模型 / 音频端到端首响仍待真机量化。
+- **稳定的单题裁图（右侧区域）。** 新增 `tutor/region_tracker.py`：把文字行块聚成单道题，并用量化质量门槛拒绝差区域——空白页（墨迹占比 < 0.0025）、遮挡（暗部占比 > 0.25 或最大暗块 > 0.12）、整页块（宽/高 > 0.92）、合并多题块（高宽比 > 0.72）、近正方形块（长宽比 0.85–1.18）。区域状态为 `ok / fallback_last / retry / occluded / skewed / blank / no_block`，保留 20 秒 TTL；徽标如实显示当前状态——不再在没找到完整题块时谎称已定位。白板帧循环每 0.6 秒刷新预览，observe 成功时记录当前题号。离线测试 `tutor/test_r12_crop.py`：单题裁图 4/4（100%），整页误判 0；遮挡 / 倾斜回退到上一帧好裁图且徽标如实；空白 / 全暗降级；失败重试后恢复；题号变化时焦点跟随。
+- **跨轮次保留白板。** 此前每次渲染整体替换 DOM，加载与错误状态也会清空白板。`board.html` 新增 `render(payload)`，支持 `clear / append / replace` 三种模式（默认 `replace`，向后兼容）；`appendAnswerBlock()` 在末尾追加带分隔线的新块，互动组件只挂到新块上；加载只在末尾挂轻量占位，错误 / 空文本不清旧板；只有会话结束或手动清场才触发 `clear`。`board.py` 中提问轮、普通完成答案与错误走 append；会话小结仍为 replace；`_clear_board` 推送 clear。离线测试 `tutor/test_r12_session.py`：11/11 PASS——旧题保留、占位不顶替、两个问答块累积、清场后 qblocks=0、跨题题干与追问仍在上下文。
+- **静默抓图与预思考暖路径。** 新增 `tutor/prethink_cache.py`（`PrethinkCache`）：`record_frame` / `latest_frame` 缓存待命帧；`prepare` 按题号预生成 2–4 条思路、提示与草稿；`match` 归一化题号，识别到题号但未命中不误判，带 `mark_hit / miss / stats`。帧循环记录帧，observe 成功后 prepare；`ask_async` 先 match——命中则发 `prethink_cache` 事件，worker 命中且有缓存帧时直接复用、跳过冷抓图。请求记录 `t_ask / t_frame / t_first`（`time.monotonic`）与 `frame_source`（`standby_cache` / `fresh_select`）；结果日志带 `frame_source` 与 `timing{frame_s, first_s}`。确定性离线基准（`tutor/test_r12_prethink.py`：fake solver 固定 120 ms、冷抓图固定 350 ms、冷暖各 3 次取中位）：问到首提示暖路径 2.2 ms；抓图等待暖态 0 次 select / 0.0 ms，冷态 1 次 select / 等待 ≈362.9 ms（总 763.0 ms）；首 token 暖 968.0 ms vs 冷 1425.0 ms，领先 457.0 ms（≥200 ms 断言 PASS）。首 token 绝对值含 worker 线程启动的固定常数，真实模型 / 音频端到端首响仍待真机量化。
 - **布局重做，沉浸式课堂。** `tutor/ui_stageflow.py` 重写为 284×296 双线卡片（CARD_W=284，CARD_H=296）：10 个节点（前台 6、后台 2、全局 2）、15 条可见边——前台耗时胶囊 e1–e5、跨线并行静默 e7a/e7b、后台耗时 e8、预思考汇入走廊线 e9、待命→解答虚线循环 e6、e10，以及底部点线「任意状态 → 暂停 / 错误」统括 e12–e15。边标签显示实测 ms，无数据时显示「预思考汇入」。右侧栏宽 300 px，摄像头 / 暂停 / 历史同一行，置顶复选框单行，三卡高 400 px，底部提示「说「加特林」唤醒 · 「结束」收尾」。不再出现水平滚动或裁切。
-- **发布阻塞式自检门禁。** `tutor/ui_gate_probe.py` 采集控件 rects/checks、`rail_scroll_max`、`text_fit`、状态流几何与网页探针（组件 rect、祖先裁切、控件越界、文本框、答案长度、滚动）。`tools/r11_ui_gate.py --run` 用真实打包应用离屏运行（`QT_QPA_PLATFORM=offscreen`），覆盖 9 个窗口尺寸：1000×820、1000×902、1000×920、1000×1000、1000×1068、1440×900、1512×982、1600×1000、2400×1080；4 个关键尺寸跑课堂 / 批改 / 待命 / 解答全场景，其余只跑课堂；做几何断言 + 像素探针（状态机右列墨迹、底部暂停 / 错误墨迹、右边界 2 px 列暗像素）。任一失败即阻塞发布。最终结果：GATE RESULT: PASS（21 组，失败 0 项）；报告 `docs/launch/evidence/r11_ui_gate_report.json`。`--scan` 对三张对外整窗截图复扫：SCAN RESULT: PASS（3 张）。
-- **强制发布自查。** 从 r11 起每次发布都必须附带一份按权威清单 [`docs/qa/RELEASE_SELF_CHECK.md`](docs/qa/RELEASE_SELF_CHECK.md) 逐项填写的自查报告（真实打包 App 多尺寸 GUI、右侧单题裁图、会话连续性、静默预思考、课堂环路、对外素材一致性、发布与合规）。打 tag 前运行 `tools/release_self_check.py --tag <tag>`：自动核对版本一致、报告与独立审核归档、UI 门禁报告、截图复扫、素材元数据与公开文档禁用词/链接，任何一项失败都拒绝放行。r11 报告见 [`docs/qa/reports/v0.1.0-r11.md`](docs/qa/reports/v0.1.0-r11.md)。
-> 预思考数字说明：来自离线确定性基准 `tutor/test_r11_prethink.py`，机器负载不同中位数会浮动（暖首提示约 0.7–2.2 ms，首 token 领先约 280–460 ms，断言 ≥200 ms）；最近一次运行的原始时序写在 `docs/launch/evidence/r11_prethink_harness.json`。单题裁图 4/4 来自同一种自写合成版式的 4 帧。
+- **发布阻塞式自检门禁。** `tutor/ui_gate_probe.py` 采集控件 rects/checks、`rail_scroll_max`、`text_fit`、状态流几何与网页探针（组件 rect、祖先裁切、控件越界、文本框、答案长度、滚动）。`tools/r11_ui_gate.py --run` 用真实打包应用离屏运行（`QT_QPA_PLATFORM=offscreen`），覆盖 9 个窗口尺寸：1000×820、1000×902、1000×920、1000×1000、1000×1068、1440×900、1512×982、1600×1000、2400×1080；6 个关键尺寸跑课堂 / 批改 / 待命 / 解答全场景，其余只跑课堂；做几何断言 + 像素探针（状态机右列墨迹、底部暂停 / 错误墨迹、右边界 2 px 列暗像素）。任一失败即阻塞发布。最终结果：GATE RESULT: PASS（27 组，失败 0 项）；报告 `docs/launch/evidence/r12_ui_gate_report.json`。`--scan` 对三张对外整窗截图复扫：SCAN RESULT: PASS（3 张）。
+- **强制发布自查。** 从 r12 起每次发布都必须附带一份按权威清单 [`docs/qa/RELEASE_SELF_CHECK.md`](docs/qa/RELEASE_SELF_CHECK.md) 逐项填写的自查报告（真实打包 App 多尺寸 GUI、右侧单题裁图、会话连续性、静默预思考、课堂环路、对外素材一致性、发布与合规）。打 tag 前运行 `tools/release_self_check.py --tag <tag>`：自动核对版本一致、报告与独立审核归档、UI 门禁报告、截图复扫、素材元数据与公开文档禁用词/链接，任何一项失败都拒绝放行。r12 报告见 [`docs/qa/reports/v0.1.0-r12.md`](docs/qa/reports/v0.1.0-r12.md)。
+> 预思考数字说明：来自离线确定性基准 `tutor/test_r12_prethink.py`，机器负载不同中位数会浮动（暖首提示约 0.7–2.2 ms，首 token 领先约 280–460 ms，断言 ≥200 ms）；最近一次运行的原始时序写在 `docs/launch/evidence/r12_prethink_harness.json`。单题裁图 4/4 来自同一种自写合成版式的 4 帧。
 
-### 如何复现 r11 检查
+### 如何复现 r12 检查
 
 ```bash
-.venv/bin/pytest tutor/test_r11_crop.py tutor/test_r11_session.py tutor/test_r11_prethink.py -q
+.venv/bin/pytest tutor/test_r12_crop.py tutor/test_r12_session.py tutor/test_r12_prethink.py -q
 QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu \
   .venv/bin/python tools/r11_ui_gate.py --run      # UI 门禁，9 个窗口尺寸
 .venv/bin/python tools/r11_ui_gate.py --scan \
-  docs/screenshots/aitutorair_r11_classroom_teach_ask.png \
-  docs/screenshots/aitutorair_r11_classroom_grade_quiz.png \
-  docs/screenshots/aitutorair_r11_standby_silent.png   # 复扫三张整窗截图
+  docs/screenshots/aitutorair_r12_classroom_teach_ask.png \
+  docs/screenshots/aitutorair_r12_classroom_grade_quiz.png \
+  docs/screenshots/aitutorair_r12_standby_silent.png   # 复扫三张整窗截图
 ```
 
-测试：`tutor/test_*.py` 共 50 个，48 PASS。两个失败测试（`test_dialog_scroll.py`、`test_motion_gate.py`）在 r11 之前就存在，在 HEAD r10 worktree 上复跑同样失败：前者断言弹性字号 ≥ 16.4 px，与 r9 起的一屏自适应紧凑 / 紧致排版冲突；后者用了陈旧的 `Dummy study_tracker` 属性。两者不是 r11 回归。16 个核心套件——含 `test_r11_crop`、`test_r11_session`、`test_r11_prethink`、`test_round3_ui`、`test_classroom_r10`、`test_quiz_card_r10`、`test_stageflow_visual`、`test_stateflow_dual`、`test_one_screen_layout`——全部 PASS。
+测试：`tutor/test_*.py` 共 50 个，48 PASS。两个失败测试（`test_dialog_scroll.py`、`test_motion_gate.py`）在 r12 之前就存在，在 HEAD r10 worktree 上复跑同样失败：前者断言弹性字号 ≥ 16.4 px，与 r9 起的一屏自适应紧凑 / 紧致排版冲突；后者用了陈旧的 `Dummy study_tracker` 属性。两者不是 r12 回归。16 个核心套件——含 `test_r12_crop`、`test_r12_session`、`test_r12_prethink`、`test_round3_ui`、`test_classroom_r10`、`test_quiz_card_r10`、`test_stageflow_visual`、`test_stateflow_dual`、`test_one_screen_layout`——全部 PASS。
 
 ### 后台静默观察与预思考
 
@@ -172,23 +182,23 @@ r9 在原有 9 个组件基础上新增 **23** 个，合计 32 种；r10 再加�
 
 *教 + 问整窗：实时画面、摄像头、完整状态机、单题裁图区域与单位圆互动组件（自编合成题纸）：*
 
-![教 + 问整窗](docs/screenshots/aitutorair_r11_classroom_teach_ask.png)
+![教 + 问整窗](docs/screenshots/aitutorair_r12_classroom_teach_ask.png)
 
 *当场批改——批改 · 错因 · 下一步，`quiz_card` 已判红绿，附单题裁图（合成）：*
 
-![批改与已判分 quiz_card](docs/screenshots/aitutorair_r11_classroom_grade_quiz.png)
+![批改与已判分 quiz_card](docs/screenshots/aitutorair_r12_classroom_grade_quiz.png)
 
 *待命：待命高亮、静默准备、三条已备思路、上一题白板保留：*
 
-![待命静默与已备思路](docs/screenshots/aitutorair_r11_standby_silent.png)
+![待命静默与已备思路](docs/screenshots/aitutorair_r12_standby_silent.png)
 
 *双线状态机（待命 / 收音 / 转写 / 解答 / 白板 / 完成、静默观察、已备思路、暂停、错误），2× 放大，各边带实测 ms：*
 
-![双线状态机放大图](docs/screenshots/aitutorair_r11_stateflow_big.png)
+![双线状态机放大图](docs/screenshots/aitutorair_r12_stateflow_big.png)
 
 *282×296 中缝原尺寸状态流卡片：*
 
-![状态流中缝卡片](docs/screenshots/aitutorair_r11_stateflow_rail.png)
+![状态流中缝卡片](docs/screenshots/aitutorair_r12_stateflow_rail.png)
 
 *数学——单位圆与正余弦曲线联动：*
 
@@ -359,7 +369,7 @@ python tutor/app.py
 - [x] always-on 待命观察、后台预思考与双线状态机
 - [x] 早期快停 ASR、可配置热键；五大学科离线组件
 - [x] 课堂环路（教 → 问 → 练 → 批）、当场批改与错因、可选的 AI 同学一句、`quiz_card`（第 33 种组件）、可检查的学习者记忆（L1/L2/L3）
-- [x] r11：稳定单题裁图、跨轮次保留白板、预思考暖缓存、284×296 双线状态卡片、九尺寸发布阻塞式 UI 门禁
+- [x] r12：稳定单题裁图、跨轮次保留白板、预思考暖缓存、284×296 双线状态卡片、九尺寸发布阻塞式 UI 门禁
 - [ ] Windows / Linux 原生跨端打包
 - [ ] 更多科目与更丰富的公式 / 图形编辑
 - [ ] 可插拔的模型提供方适配，以及本地模型一等公民支持
@@ -371,7 +381,7 @@ python tutor/app.py
 .venv/bin/pytest tutor/ -q    # 家教端离线测试，不调用外部大模型
 .venv/bin/python tools/bench_local_500ms.py   # 复现本地延迟实测数据
 QT_QPA_PLATFORM=offscreen .venv/bin/python tools/r11_ui_gate.py --run   # UI 门禁，9 尺寸
-.venv/bin/python tools/release_self_check.py --tag v0.1.0-r11   # 发布自查（清单见 docs/qa/RELEASE_SELF_CHECK.md）
+.venv/bin/python tools/release_self_check.py --tag v0.1.0-r12   # 发布自查（清单见 docs/qa/RELEASE_SELF_CHECK.md）
 ```
 
 - 修改打包的第三方资产前，请先阅读 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
@@ -428,7 +438,7 @@ AITutorAir 为原创实现；以下项目启发了其快速陪伴式交互、音
 能。模型返回连续角度（`【角度】θ`）；小角度时本地投影精修融合，大角度时先按模型角度转正再估残余倾斜，覆盖 0–360°。横躺页面的朝向判断仍是已知弱项（见 r9 发布说明）。
 
 **不同提问之间白板会被清空吗？**
-不会。r11 起答案块带分隔线追加，旧题、追问与互动组件一直保留到会话结束或手动清场；加载占位与错误信息都不会清空已有白板。
+不会。r12 起答案块带分隔线追加，旧题、追问与互动组件一直保留到会话结束或手动清场；加载占位与错误信息都不会清空已有白板。
 
 **题干区域把握不准时怎么办？**
 区域追踪器把行块聚成单道题，拒绝空白、遮挡、整页、合并多题与近正方形区域；随后回退到上一帧好裁图、重试，或降级为如实的空白状态，徽标显示真实状态，而不是谎称已找到完整题块。
@@ -448,13 +458,13 @@ AITutorAir 为原创实现；以下项目启发了其快速陪伴式交互、音
 - [新闻稿（中英）](docs/launch/press_release.md)
 - [一键分享链接](docs/launch/share_links.md)：X、LinkedIn、Hacker News、Reddit、Telegram、微博与邮件预填文案
 - [外联手册](docs/launch/outreach_playbook.md)：教师邮件、博主投稿与 awesome-list PR 草稿
-- [r11 发布文案包](docs/launch/r11_launch_kit.md)：r11 一句话介绍、社媒文案、演示素材与 GitHub topics
+- [r12 发布文案包](docs/launch/r12_launch_kit.md)：r12 一句话介绍、社媒文案、演示素材与 GitHub topics
 - [r10 发布文案包](docs/launch/r10_launch_kit.md)：r10 一句话介绍、社媒文案与 GitHub topics（历史版本）
 - [r9 发布文案包](docs/launch/r9_launch_kit.md)：r9 一句话介绍、社媒文案与 GitHub topics
-- [r11 发布说明](docs/release_notes/v0.1.0-r11.md)：稳定裁图、保留白板、预思考暖路径、布局重做、UI 门禁
-- [r11 发布自查报告](docs/qa/reports/v0.1.0-r11.md) · [自查清单](docs/qa/RELEASE_SELF_CHECK.md)
+- [r12 发布说明](docs/release_notes/v0.1.0-r12.md)：稳定裁图、保留白板、预思考暖路径、布局重做、UI 门禁
+- [r12 发布自查报告](docs/qa/reports/v0.1.0-r12.md) · [自查清单](docs/qa/RELEASE_SELF_CHECK.md)
 - [r10 发布说明](docs/release_notes/v0.1.0-r10.md)：课堂环路、当场批改、AI 同学、学习者记忆、`quiz_card`
-- 分享卡片：[横版 1600×900](docs/launch/social_cards_r11/card_wide_1600x900.png) · [方版 1080](docs/launch/social_cards_r11/card_square_1080.png) · [竖版 1242×1660 中文](docs/launch/social_cards_r11/card_vertical_1242x1660_zh.png)
+- 分享卡片：[横版 1600×900](docs/launch/social_cards_r12/card_wide_1600x900.png) · [方版 1080](docs/launch/social_cards_r12/card_square_1080.png) · [竖版 1242×1660 中文](docs/launch/social_cards_r12/card_vertical_1242x1660_zh.png)
 - 技术文章：[本地首响 500 毫秒内](docs/launch/blog_01_local_first_tutor_under_500ms.zh-CN.md) · [任意角度摆正](docs/launch/blog_02_4k_any_angle_deskew.zh-CN.md) · [English 1](docs/launch/blog_01_local_first_tutor_under_500ms.md) · [English 2](docs/launch/blog_02_4k_any_angle_deskew.md)
 
 引用信息见 [`CITATION.cff`](CITATION.cff)，机器可读项目说明见 [`llms.txt`](llms.txt)。

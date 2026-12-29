@@ -863,6 +863,11 @@ class StageFlow(QWidget):
                 bw = max(72.0, float(QFontMetrics(f_name).horizontalAdvance(label)) + 10.0)
                 name_rect = QRectF(cx - r - 6.0 - bw, cy - 8.5, bw, 12.0)
                 align = Qt.AlignRight | Qt.AlignVCenter
+            elif line == "global":
+                # 底部全局节点（暂停 / 错误）：标签向右余下整行都可用，不再为后台列预留宽度，
+                # 否则 x=0.60w 的“错误”文字会被 elide 成空（r12 修复）
+                name_rect = QRectF(cx + r + 5.0, cy - 8.5, max(40.0, w - 8.0 - (cx + r + 5.0)), 12.0)
+                align = Qt.AlignLeft | Qt.AlignVCenter
             else:
                 name_rect = QRectF(cx + r + 5.0, cy - 8.5, w - self.X_BACK_PAD - (cx + r + 5.0) - 78.0, 12.0)
                 align = Qt.AlignLeft | Qt.AlignVCenter
@@ -875,7 +880,10 @@ class StageFlow(QWidget):
                 f_sub = self._font(6.8)
                 p.setFont(f_sub)
                 p.setPen(QColor("#999ea7"))
-                sub_rect = QRectF(cx + r + 5.0, cy + 2.0, w - self.X_BACK_PAD - (cx + r + 5.0) - 78.0, 9.5)
+                if line == "global":
+                    sub_rect = QRectF(cx + r + 5.0, cy + 2.0, max(40.0, w - 8.0 - (cx + r + 5.0)), 9.5)
+                else:
+                    sub_rect = QRectF(cx + r + 5.0, cy + 2.0, w - self.X_BACK_PAD - (cx + r + 5.0) - 78.0, 9.5)
                 sub_txt = QFontMetrics(f_sub).elidedText(sub_txt, Qt.ElideRight, int(sub_rect.width()))
                 p.drawText(sub_rect, Qt.AlignLeft | Qt.AlignVCenter, sub_txt)
 
@@ -925,7 +933,8 @@ class StageFlow(QWidget):
         if nid == "paused":
             return "已挂起"
         if nid == "error":
-            return str(self._detail or "失败")[:10]
+            # 只有当前状态确实处于 error 时才显示具体异常信息，其余时候给固定说明，避免把普通进度文字挂在“错误”下面
+            return str(self._detail or "异常提示")[:10] if self.node == "error" else "异常提示"
         return ""
 
     # ===================================================================

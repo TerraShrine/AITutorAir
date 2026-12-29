@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-12-29",
+  "feature": "Hybrid cloud ASR: energy gate -> local SenseVoice wake check -> retroactive voiced-buffer upload",
+  "machine": "four-core Intel i7 Mac, macOS 15.7.9",
+  "provider": "DeepSeek ASR (POST /v1/tools/asr)",
+  "synthetic_test": {
+    "file": "tutor/test_hybrid_asr.py",
+    "checks": 22,
+    "passed": 22,
+    "coverage": [
+      "provider ASR capability resolution (DeepSeek/OpenAI/SiliconFlow cloud, Qwen/Moonshot/Zhipu local fallback)",
+      "no wake word -> zero cloud uploads",
+      "mid-sentence wake word -> retroactive upload of full pre-wake voiced buffer",
+      "active session long silence -> zero uploads without saying end",
+      "cloud failure -> local SenseVoice fallback",
+      "long audio ordered chunk stitching without silence",
+      "pre-wake rolling buffer cap and trim"
+    ]
+  },
+  "real_vector_run": {
+    "note": "Real local SenseVoice-Small int8 wake probe and real DeepSeek ASR endpoint; voiced blocks selected by the production energy gate (RMS >= 55 or peak >= 220 with RMS >= 32).",
+    "vectors": [
+      {"name": "mid1.wav", "kind": "mid_sentence_wake", "wake_hits": 1, "finals": ["老师，你先别急，我想问一下加特林这题怎么做？"], "voiced_bytes": 141120, "uploaded_bytes": 141120, "cloud_uploads": 1, "probe_calls": 8, "skipped_silence_ms": 1290},
+      {"name": "wake_q21.wav", "kind": "startup_wake", "wake_hits": 1, "finals": ["加特林第21题怎么做？"], "voiced_bytes": 76800, "uploaded_bytes": 76800, "cloud_uploads": 1, "probe_calls": 2, "skipped_silence_ms": 1020},
+      {"name": "neg_weather.wav", "kind": "negative_no_wake", "wake_hits": 0, "finals": [], "voiced_bytes": 91200, "uploaded_bytes": 0, "cloud_uploads": 0, "probe_calls": 8, "skipped_silence_ms": 990},
+      {"name": "pause_12.wav", "kind": "wake_pause_followup", "wake_hits": 1, "finals": ["加特林。", "第21题第二小问怎么做？"], "voiced_bytes": 102720, "uploaded_bytes": 102720, "cloud_uploads": 2, "probe_calls": 2, "skipped_silence_ms": 1980},
+      {"name": "end.wav", "kind": "active_session_end", "wake_hits": 0, "finals": ["结束。"], "voiced_bytes": 15360, "uploaded_bytes": 15360, "cloud_uploads": 1, "probe_calls": 0, "skipped_silence_ms": 750}
+    ],
+    "assertions": {
+      "mid_sentence_preamble_fully_included": true,
+      "negative_vector_zero_cloud_upload": true,
+      "uploaded_bytes_equal_voiced_bytes_only": true,
+      "silence_skipped_from_upload": true
+    }
+  },
+  "latency_benchmark": {
+    "cloud_asr_warm_median_ms": 372,
+    "cloud_asr_warm_range_ms": [244, 580],
+    "cloud_asr_first_call_range_ms": [356, 747],
+    "local_sensevoice_median_ms": 368.2,
+    "cloud_asr_median_ms": 366.1,
+    "hybrid_end_to_end_median_ms": 722,
+    "local_end_to_end_median_ms": 845,
+    "hybrid_cpu_time_median_ms": 190,
+    "local_cpu_time_median_ms": 1181,
+    "note": "Hybrid pipeline keeps local wake gate and uses cloud ASR for final text; main gains are lower CPU, no cold start and stable accuracy/latency under contention."
+  }
+}

@@ -1,4 +1,4 @@
-# GitHub repository About & topics — r11
+# GitHub repository About & topics — r12
 
 The public repository does not carry a machine-readable About/topics metadata file;
 this document holds the settings to apply after publishing. No GitHub API call is made
@@ -14,7 +14,7 @@ Always-on local-first AI tutor: standby watch, pre-think cache, single-question 
 
 - Length: 172 characters (within the ≤200 character summary).
 - Homepage: `https://github.com/TerraShrine/AITutorAir`
-- Social preview: `docs/launch/social_preview_r11_1280x640.png` (upload again if
+- Social preview: `docs/launch/social_preview_r12_1280x640.png` (upload again if
   the visual assets are refreshed).
 
 ## Topics (20 — GitHub's ceiling)
@@ -48,7 +48,7 @@ GitHub accepts at most **20 topics**, each lowercase Latin letters, digits or hy
 (no Chinese, no spaces, no `+`). The earlier r9 list (17 Latin topics: the Skydive
 family plus seamless / always-on / standby / real-time / local-fast-response / companion /
 proactive / k12 / ai-tutor / offline, and 3 Chinese topics that GitHub's normaliser
-may reject) was replaced so the r11 capabilities and the two benchmark projects are
+may reject) was replaced so the r12 capabilities and the two benchmark projects are
 discoverable:
 
 | Search intent | Topics |
@@ -88,6 +88,6 @@ the README keyword cluster instead.
 
 ## Source
 
-- r11 launch kit: [`r11_launch_kit.md`](r11_launch_kit.md)
-- r11 release notes: [`../release_notes/v0.1.0-r11.md`](../release_notes/v0.1.0-r11.md)
+- r12 launch kit: [`r12_launch_kit.md`](r12_launch_kit.md)
+- r12 release notes: [`../release_notes/v0.1.0-r12.md`](../release_notes/v0.1.0-r12.md)
 - r10 release notes: [`../release_notes/v0.1.0-r10.md`](../release_notes/v0.1.0-r10.md)

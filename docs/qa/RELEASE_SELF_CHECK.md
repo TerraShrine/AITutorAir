@@ -1,6 +1,6 @@
 # AITutorAir release self-check — authoritative checklist
 
-**Status:** authoritative for every release (v0.1.0-r11 onwards). · **Owner:** release author + independent reviewer.
+**Status:** authoritative for every release (v0.1.0-r11 onwards; r12 版增补 A12–A16 / B7 / F13). · **Owner:** release author + independent reviewer.
 **语言 / Language:** this checklist is bilingual at the heading level; reports may be written in English, Chinese or both, as long as every item is marked.
 
 > 这份清单把前几轮用户提出的所有自查要求（真窗口多尺寸几何/像素自检、右侧单题题干区域、会话连续性、静默抓图与预思考、沉浸式课堂与互动组件、对外素材一致性、发布与合规）固化成一个**发布门禁**。
@@ -43,7 +43,7 @@
 | 一键自检（版本/报告/门禁/素材/禁用词/链接） | `.venv/bin/python tools/release_self_check.py --tag v0.1.0-r11`（可加 `--run-tests`、`--run-gate`） |
 | 真打包 App 多尺寸 UI 门禁 | `QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu .venv/bin/python tools/r11_ui_gate.py --run` |
 | 对外截图复扫 | `.venv/bin/python tools/r11_ui_gate.py --scan docs/screenshots/aitutorair_r11_classroom_teach_ask.png docs/screenshots/aitutorair_r11_classroom_grade_quiz.png docs/screenshots/aitutorair_r11_standby_silent.png` |
-| r11 功能自检 | `tutor/test_r11_crop.py`、`tutor/test_r11_session.py`、`tutor/test_r11_prethink.py`、`tutor/test_round3_ui.py`、`tutor/test_classroom_r10.py`、`tutor/test_quiz_card_r10.py` … |
+| r11 功能自检 | `tutor/test_r12_crop.py`、`tutor/test_r12_session.py`、`tutor/test_r12_prethink.py`、`tutor/test_round3_ui.py`、`tutor/test_classroom_r10.py`、`tutor/test_quiz_card_r10.py` … |
 | 截图生成 | `tools/make_r11_screens.py`（真实打包 App 离屏、合成卷面、无真实照片） |
 | 素材生成（Pillow + OpenCV 确定性绘制） | `tools/build_launch_assets_r11.py` |
 | 门禁 / 素材证据 | `docs/launch/evidence/` |
@@ -73,6 +73,11 @@
 - [ ] A9 像素探针：状态机右列（后台节点/标签）有墨迹、底部（暂停/错误）有墨迹、最右 2 px 列无“被裁到半字”的暗像素；右侧题干区有且只有当前单题。
 - [ ] A10 白板正文非空（standby 场景也保留上一题，不空白）；三张对外整窗截图 `--scan` PASS。
 - [ ] A11 门禁失败必须阻塞：脚本以非 0 退出且报告 `pass=false`；不得只打印警告。（检查 `tools/r11_ui_gate.py` 的 `raise SystemExit` 路径）
+- [ ] A12 **禁止 `web=None` 假通过**：白板 DOM 探针缺失（`gate.web` 为空/`web_raw=None`）必须直接 FAIL，不得用 `if web:` 跳过“白板正文非空/互动组件挂载”等断言；每次离屏运行必须使用**隔离的 HOME / XDG_CONFIG_HOME / XDG_CACHE_HOME / XDG_DATA_HOME 与独立 Chromium `--user-data-dir`**，保证真实 `AITutorAir.app` 正在运行时门禁仍能正常渲染（用户实测漏洞，r12 修复）。瞬时渲染失败允许在同一场景用全新隔离目录重跑（至多 3 次），但绝不允许降级断言或把空白算 PASS；demo 注入必须等 `board.html loadFinished` 后再执行，截图必须在探针之后延迟重绘再抓取（截图与 DOM 同帧）。
+- [ ] A13 **关键内容在截图视口内可见**（不是只查 DOM 存在）：课堂/待命/解答场景的 `教 / 问 / 同学·小π` 标记胶囊、批改场景的 `批改 / 错因 / 下一步` 标记胶囊，按真实 Range/元素几何必须落在白板截图视口内；互动组件矩形必须 `inView`（完整可见、不被滚出/裁切）；白板必须满足 `fitOneScreen.fits == true`（`scrollHeight <= clientHeight`）。
+- [ ] A14 **短窗口一屏布局**：1440×900、1512×982、1000×902、1000×820 下不得把题干/教学开头滚出视野只留底部组件或半行同学小π；必须通过分级密度（normal → compact → tight → 双栏 → ultra → micro + 画布高度上限）与智能滚动（一屏放得下回顶部，放不下才滚最新）保证教→问→练→批与互动组件同屏完整可见；场景脚本不得再无脑 `scrollTop = scrollHeight`。门禁覆盖尺寸须包含 1440×900、1512×982、1000×902 的全场景。
+- [ ] A15 状态机全局节点（暂停 / 错误）**文字标签完整**：底部“错误”节点必须显示“错误”文字与副标题（非 error 状态默认“异常提示”，error 状态显示真实异常摘要），不得只剩三角 icon；门禁核对 `global_label_room_px >= global_label_max_px`。
+- [ ] A16 顶栏 `模型 / 语言…` 入口**可见、可点、提示完整**：`ClickableLabel` 实际在窗口内（`onscreen`）、`enabled=true`、有 `clicked → _open_config_dialog` 连接，tooltip 长度 ≥ 8 且说明服务商/API Key/Base URL/模型名/语言（⌘,）；省略号只能出现在文字本身，不能是控件被裁。
 
 ### B. 右侧「识别出的题干区域」：单题裁图 [P0]
 
@@ -80,15 +85,16 @@
 - [ ] B2 空白（ink < 0.0025）、全暗/手指遮挡（dark ratio > 0.25 或最大暗块 > 0.12）、倾斜/透视、近正方形（0.85–1.18）、整页（b/w 或 b/h > 0.92）、多题合并（b/h > 0.72）都必须被拒绝或降级，而不是误报为「已定位完整题块」。
 - [ ] B3 遮挡/倾斜时回退到上次好裁图（`fallback_last`），并**如实显示徽标/状态文案**；空白/无块时显示提示而非旧题图。
 - [ ] B4 换题（题号变化）后区域跟随新题，**不得停留在旧题**；`observe` 成功后更新焦点题号；TTL 到期回到中性状态。
-- [ ] B5 有测试证据与成功率：`tutor/test_r11_crop.py` 等，覆盖多角度/多题/换题/遮挡/空白/失败→重试→恢复；报告写明样本量与合成版式数量（样本少时如实写「局限」）。
+- [ ] B5 有测试证据与成功率：`tutor/test_r12_crop.py` 等，覆盖多角度/多题/换题/遮挡/空白/失败→重试→恢复；报告写明样本量与合成版式数量（样本少时如实写「局限」）。
 - [ ] B6 整窗截图里右侧区域为自写合成卷面的单题（第 7 题）裁图，不是整页 7–13 题，且不是真实学生作业。
+- [ ] B7 右侧「识别出的题干区域」面板适配：裁图必须真实绘制（`region_has_pixmap=true`，不是空白占位/纯灰底）；宽屏（如 1512×982）下用白纸卡片 + 细边框/阴影居中呈现，**等比放大到可用宽度**（`KeepAspectRatio`，不拉伸、不二次裁切），并显示题号小标（`第 N 题 · 题干区域`）；不得只占顶部一条、下面大片空白灰底。真实照片裁图须保持清晰（不糊、不压扁）。
 
 ### C. 会话连续性：未「结束」前白板只追加不清空 [P0]
 
 - [ ] C1 未说「结束」、未手动清空前，新问题与追问在**同一看板追加**，旧题块、旧讲解、旧互动图均保留；可上下回看。
 - [ ] C2 **不得整页刷新清空**；`render` 的默认行为不再是无条件替换；只有「结束」/手动清空（`mode=clear`）才 clear 并可回到占位。
 - [ ] C3 loading 只在末尾挂轻量思考占位，不遮/不顶替旧内容；**streaming 流式分片**只写末尾临时块（`.stream-live`），final 落地时临时块被最终块替换、不重复；**error** 不清旧白板（错误提示追加/显示在旁）。
-- [ ] C4 连续多题 + 追问的上下文测试：`tutor/test_r11_session.py`（含流式分片用例）PASS；跨题引用（「上面第二题」）历史题干仍在上下文（`_build_messages` 测试）。
+- [ ] C4 连续多题 + 追问的上下文测试：`tutor/test_r12_session.py`（含流式分片用例）PASS；跨题引用（「上面第二题」）历史题干仍在上下文（`_build_messages` 测试）。
 - [ ] C5 白板在 standby 时保留上一题讲解（`aitutorair_r11_standby_silent.png` 可见），不做成空白页。
 
 ### D. 静默抓图与预思考加速 [P0]
@@ -96,7 +102,7 @@
 - [ ] D1 待机（standby）期间持续抓帧 + 题面/ROI 识别 + 预生成思路/互动草稿缓存；缓存按题号（归一化）匹配，识别到题号但未命中不误命中。
 - [ ] D2 开口/唤醒立即复用 `standby_frame` 与预思考缓存：命中时跳过冷抓图（`select_frame` 0 次、抓图等待 0 ms），冷路径承担固定抓图等待（≈350 ms 设定）。
 - [ ] D3 逐请求记录 `frame_source`（`standby_cache` / `fresh_select`）与 `timing{frame_s, first_s}`、命中/未中统计、首提示事件与首 token 对比。
-- [ ] D4 有**可复现基准**与回归测试：`tutor/test_r11_prethink.py`（离线假模型 120 ms + 冷抓图 350 ms、各 3 次中位数），输出落盘 `docs/launch/evidence/r11_prethink_harness.json`；断言暖/冷差异（≥200 ms）并打印命中率。
+- [ ] D4 有**可复现基准**与回归测试：`tutor/test_r12_prethink.py`（离线假模型 120 ms + 冷抓图 350 ms、各 3 次中位数），输出落盘 `docs/launch/evidence/r11_prethink_harness.json`；断言暖/冷差异（≥200 ms）并打印命中率。
 - [ ] D5 **如实注明**：离线假模型数据的首 token 绝对值含线程启动常数、随机器负载浮动（复跑区间写入报告）；真实模型/音频端到端首响仍待真机量化（或提供真机实测数据）。
 - [ ] D6 状态机上有「预」/已备思路角标、静默准备状态与边耗时标签（真实事件驱动，不是静态图）。
 
@@ -123,6 +129,7 @@
 - [ ] F10 **媒体证据记录在案**：demo GIF（像素、帧数、时长、字节）、MP4（像素、fps、时长、字节）、social preview/cards（像素）、截图（像素、字节、sha256 可选）写入 `docs/qa/reports/<tag>.evidence.json` 与 `docs/launch/evidence/*`。
 - [ ] F11 清理本机路径：公开提交的 JSON/MD/脚本中不得含 `/Users/<name>/…` 绝对路径（场景文件用仓库相对路径；证据里只写相对路径）。
 - [ ] F12 不含 `*.dump.json`、`.venv`、密钥、token、`.env`、个人配置。
+- [ ] F13 **对外截图必须一屏完整表达卖点**：整窗截图里教→问→同学小π→互动组件（classroom/standby）与批改→错因→下一步→quiz_card 红绿对照（grade）必须同屏完整可见，不能只截到底部互动图/半行同学小π；截图尺寸须覆盖用户实机短窗口（1440×900 等），且截图为探针之后的重绘同帧，不含空白占位/旧占位文字。
 
 ### G. 发布与合规 [P0]
 
@@ -210,5 +217,6 @@
 
 | 版本 | 自查报告 | 独立审核 | 备注 |
 | :--- | :--- | :--- | :--- |
-| v0.1.0-r11 | [`reports/v0.1.0-r11.md`](reports/v0.1.0-r11.md) | [`reports/v0.1.0-r11_audit.md`](reports/v0.1.0-r11_audit.md) | 本清单首次回填 |
+| v0.1.0-r12 | [`reports/v0.1.0-r12.md`](reports/v0.1.0-r12.md) | [`reports/v0.1.0-r12_audit.md`](reports/v0.1.0-r12_audit.md) | 补丁版：门禁假通过/短窗口一屏/错误标签/右侧题干面板/顶栏入口 5 项实测修复；清单增补 A12–A16、B7、F13 |
+| v0.1.0-r11 | [`reports/v0.1.0-r11.md`](reports/v0.1.0-r11.md) | [`reports/v0.1.0-r11_audit.md`](reports/v0.1.0-r11_audit.md) | 本清单首次回填（r12 增补后仍保留历史记录） |
 | v0.1.0-r10 及更早 | —（当时未固化为统一清单） | 见历史审核文档 | 旧证据见 `docs/launch/evidence/`、`docs/独立审核报告_*.md` |

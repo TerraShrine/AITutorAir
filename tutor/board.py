@@ -72,6 +72,10 @@ try:
     import context_keeper as _context_keeper_mod  # type: ignore
 except Exception:
     _context_keeper_mod = None
+try:
+    import hybrid_asr as _hybrid_asr_mod  # type: ignore
+except Exception:
+    _hybrid_asr_mod = None
 
 Frame = legacy.Frame
 APPDIR = legacy.APPDIR
@@ -194,6 +198,12 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "always_on_top": False,  # 第四轮：默认不窗口置顶（用户要求）
     # 服务商预设与界面语言（providers/i18n 模块就绪后由其接管；缺失时降级为内置 DeepSeek/中文）
     "provider": "deepseek",
+    "asr_mode": "",                 # 空=自动：服务商有兼容 ASR 用云端混合，否则本地 SenseVoice
+    "cloud_asr_chunk_s": 12.0,      # 云端分块上传：每块约 12 秒有声，切在低能量点避免截断字词
+    "cloud_asr_prewake_max_s": 110.0,  # 唤醒前本地滚动缓冲上限（平台限制 120s/8MiB）
+    "cloud_asr_probe_window_s": 1.6,   # 本地唤醒检测滑动窗口
+    "cloud_asr_probe_interval_s": 0.45,
+    "cloud_asr_end_pause_ms": 350,     # 停顿 350ms 触发云端收尾
     "language": "zh",
     "app_name": "AITutorAir",
     # 静默式上行：后台定时把当前卷面截图作为“上下文准备”轻量上行，默认关闭；
@@ -795,6 +805,9 @@ class BoardEngine:
         self.asr = None
         self.asr_ready = False
         self.asr_lock = threading.Lock()
+        self._hybrid_lock = threading.RLock()
+        self._hybrid_ctrl: Any = None
+        self._hybrid_mode_logged = ""
         self._final_asr_pending: deque[tuple[bytes, int, float, float]] = deque()
         self._final_asr_lock = threading.Lock()
         self._final_asr_draining = False
@@ -889,6 +902,7 @@ class BoardEngine:
         if not MEMORY_MD_PATH.exists():
             self._save_memory()
         self._threads: list[threading.Thread] = []
+        self._audio_thread_handle: threading.Thread | None = None
 
     # ---- events
     def _http(self) -> httpx.Client:
@@ -1338,6 +1352,8 @@ class BoardEngine:
         t = threading.Thread(target=fn, name=name, daemon=True)
         t.start()
         self._threads.append(t)
+        if name == "audio-loop":
+            self._audio_thread_handle = t
 
     def shutdown(self) -> None:
         self.stop_evt.set()
@@ -2148,6 +2164,11 @@ class BoardEngine:
             self.api_key = api_key.strip()
             self._save_api_key(self.api_key)
         self._persist_settings()
+        # 云端/本地 ASR 模式随服务商/Key/设置即时重算（下一次音频循环立即生效）
+        try:
+            self._reset_hybrid_backend()
+        except Exception as exc:
+            log(f"刷新 ASR 模式失败（忽略）：{exc}")
         # 热键/唤醒监听模式立即生效（无需重启）
         try:
             self._sync_hotkey_settings()
@@ -2172,7 +2193,7 @@ class BoardEngine:
             cur: dict[str, Any] = {}
             if BOARD_CONFIG_PATH.exists():
                 cur = json.loads(BOARD_CONFIG_PATH.read_text(encoding="utf-8"))
-            for k in ("model", "api_base_url", "provider", "language", "wake_mode", "always_on_top",
+            for k in ("model", "api_base_url", "provider", "language", "wake_mode", "always_on_top", "asr_mode",
                       "wake_listen_mode", "wake_hotkey", "background_tutor_enabled",
                       "background_observe_min_interval_s", "background_observe_heartbeat_s",
                       "background_analysis_max_tokens", "background_context_ttl_s",
@@ -2216,6 +2237,109 @@ class BoardEngine:
         except Exception as exc:
             log(f"ASR 加载失败: {exc}\n{traceback.format_exc()}")
             self._emit("error", message=f"本地语音模型加载失败：{exc}")
+
+    # ---- 云端混合 ASR（本地能量门 + SenseVoice 唤醒 + 云端正式转写）
+    def _hybrid_status(self) -> dict[str, Any]:
+        if _hybrid_asr_mod is None:
+            return {"enabled": False, "supported": False, "reason": "hybrid_asr 模块缺失，使用本地 SenseVoice"}
+        try:
+            return _hybrid_asr_mod.cloud_asr_status(self.cfg, getattr(self, "api_key", "") or "")
+        except Exception as exc:
+            return {"enabled": False, "supported": False, "reason": f"ASR 能力检测失败：{exc}"}
+
+    def _hybrid_plan(self) -> Any:
+        if _hybrid_asr_mod is None:
+            return None
+        try:
+            return _hybrid_asr_mod.resolve_cloud_asr(self.cfg, getattr(self, "api_key", "") or "")
+        except Exception:
+            return None
+
+    def _use_hybrid_asr(self) -> bool:
+        return self._hybrid_plan() is not None
+
+    def _ensure_hybrid_controller(self) -> Any:
+        """Lazily construct the hybrid controller; local SenseVoice is shared for wake/fallback."""
+        with self._hybrid_lock:
+            if self._hybrid_ctrl is not None:
+                return self._hybrid_ctrl
+            plan = self._hybrid_plan()
+            if plan is None or _hybrid_asr_mod is None:
+                return None
+            self._load_asr()
+            if self.asr is None:
+                return None
+            ctrl = _hybrid_asr_mod.HybridASRController(
+                plan,
+                self.asr,
+                self.asr_lock,
+                on_final=self._on_hybrid_final,
+                on_partial=self._on_hybrid_partial,
+                on_log=log,
+                on_wake=self._on_hybrid_wake,
+                is_session_active=lambda: bool(self.session_active),
+            )
+            self._hybrid_ctrl = ctrl
+            self._hybrid_mode_logged = f"{plan.provider}:{plan.endpoint}:{plan.model}"
+            log(f"语音识别：云端混合模式（{plan.label} · {plan.provider} · {plan.endpoint}）；"
+                f"本地 SenseVoice 仅做唤醒词守门与失败回退，未命中「加特林」绝不上传")
+            return ctrl
+
+    def _reset_hybrid_backend(self) -> None:
+        with self._hybrid_lock:
+            old = self._hybrid_ctrl
+            self._hybrid_ctrl = None
+            self._hybrid_mode_logged = ""
+        if old is not None:
+            try:
+                old.close()
+            except Exception:
+                pass
+        # 让正在运行的音频循环重新判断走本地还是云端（下次循环/重连立即生效）
+        try:
+            if getattr(self, "_audio_thread_handle", None) is not None:
+                self._mic_restart_evt.set()
+        except Exception:
+            pass
+
+    def _on_hybrid_wake(self, meta: dict[str, Any]) -> None:
+        try:
+            log(f"本地唤醒词命中（任意位置）→ 开始追溯上传云端 ASR：{str(meta.get('probe_text') or '')[:40]!r}")
+            self._stage("receive", "本地唤醒「加特林」→ 追溯上传前面这段有声内容")
+            self._prefetch_frame_for_speech()
+            if not self.session_active:
+                self.set_state("listening", "已唤醒 · 正在云端识别这句话")
+        except Exception as exc:
+            log(f"唤醒命中回调异常（忽略）：{exc}")
+
+    def _on_hybrid_partial(self, text: str) -> None:
+        if text and text != getattr(self, "_partial_last_text", ""):
+            self._partial_last_text = text
+            try:
+                self._emit("transcript", text=text, final=False)
+            except Exception:
+                pass
+
+    def _on_hybrid_final(self, text: str, meta: dict[str, Any]) -> None:
+        text = (text or "").strip()
+        if not text:
+            try:
+                self._emit("transcript", text="", final=True)
+                if self.state in ("listening", "recognizing"):
+                    self.set_state("idle", self._idle_wait_detail())
+            except Exception:
+                pass
+            return
+        # 本地已经听到“加特林”，但云端文本偶发漏字/数字格式变化时补回触发词，
+        # 确保 _route_utterance 正常开启新 session，不把问题当待命闲聊丢掉。
+        if meta.get("wake_triggered") and not _WAKE_RE.search(text):
+            text = "加特林，" + text
+        log(f"云端ASR最终文本（source={meta.get('source')} 块={meta.get('chunks')} "
+            f"有声={float(meta.get('bytes') or 0) / 32000:.2f}s 端到端={float(meta.get('latency_ms') or 0):.0f}ms）：{text!r}")
+        try:
+            self._route_utterance(text)
+        except Exception as exc:
+            log(f"路由云端 ASR 文本失败：{exc}")
 
     @staticmethod
     def _norm_dev_name(s: str) -> str:
@@ -2503,6 +2627,224 @@ class BoardEngine:
                 pass
 
     def _audio_loop(self) -> None:
+        """根据当前服务商 ASR 能力，自动选择云端混合链路或纯本地链路。"""
+        if self._use_hybrid_asr():
+            return self._audio_loop_hybrid()
+        st = self._hybrid_status()
+        reason = str(st.get("reason") or "当前服务商无兼容云端 ASR")
+        if self._hybrid_mode_logged != reason:
+            self._hybrid_mode_logged = reason
+            log(f"语音识别：使用本地 SenseVoice（{reason}）")
+        return self._audio_loop_local()
+
+    def _audio_loop_hybrid(self) -> None:
+        """能量门 → 本地 SenseVoice 任意位置查「加特林」→ 追溯上传云端 ASR（静音零上传）。"""
+        try:
+            import sounddevice as sd
+        except Exception as exc:
+            log(f"云端混合 ASR 麦克风初始化失败: {exc}")
+            self._emit("error", message=f"麦克风初始化失败：{exc}")
+            return
+        try:
+            self._load_asr()
+        except Exception as exc:
+            log(f"云端混合 ASR 需要本地唤醒模型，但加载失败：{exc}；回退本地链路")
+            self._emit("error", message=f"本地语音模型加载失败：{exc}")
+            return
+        ctrl = self._ensure_hybrid_controller()
+        if ctrl is None:
+            log("云端混合 ASR 控制器初始化失败，回退本地 SenseVoice 链路")
+            return self._audio_loop_local()
+
+        blocksize = 480  # 30 ms @ 16 kHz
+
+        def _cb(indata, frames, t, status):
+            if self.stop_evt.is_set():
+                return
+            if self._hotkey_mode_evt.is_set() and not self._hotkey_down.is_set():
+                return
+            try:
+                raw = bytes(indata)
+                if raw.strip(b"\x00"):
+                    self._mic_last_signal_ts = time.time()
+                self.audio_q.put_nowait(raw)
+            except queue.Full:
+                pass
+
+        gate_rms_floor = float(self.cfg.get("audio_gate_rms", 55))
+        gate_peak_floor = float(self.cfg.get("audio_gate_peak", 220))
+        gate_start_ms = int(self.cfg.get("audio_gate_start_ms", 60))
+        gate_wake_start_ms = max(gate_start_ms, int(self.cfg.get("audio_gate_wake_start_ms", 300)))
+        gate_preroll_ms = max(int(self.cfg.get("audio_gate_preroll_ms", 300)), gate_wake_start_ms)
+        gate_preroll_n = max(1, gate_preroll_ms // 30)
+        gate_hang_ms = int(self.cfg.get("vad_hangover_ms", 1400)) + 500
+        noise_rms = 18.0
+        loud_ms = 0
+        quiet_ms = 0
+        gate_active = False
+        preroll: deque[tuple[bytes, bool]] = deque(maxlen=gate_preroll_n)
+        gate_stat = {"blocks": 0, "skipped": 0, "activations": 0, "uploaded": 0}
+        hotkey_sleeping = False
+        first_open = True
+
+        while not self.stop_evt.is_set():
+            if not self._use_hybrid_asr():
+                log("当前服务商无兼容 ASR：切换回本地 SenseVoice 音频链路")
+                try:
+                    ctrl.reset()
+                except Exception:
+                    pass
+                threading.Thread(target=self._audio_loop, daemon=True, name="audio-loop").start()
+                return
+            self._mic_restart_evt.clear()
+            try:
+                defaults = sd.default.device
+                default_in = int(defaults[0]) if isinstance(defaults, (list, tuple)) and defaults and defaults[0] is not None and int(defaults[0]) >= 0 else None
+                cands = self.resolve_mic_candidates(None, default_in)
+            except Exception:
+                cands = [(None, "系统默认输入", "系统默认")]
+            stream = None
+            chosen: tuple[int | None, str, str] = (None, "系统默认输入", "系统默认")
+            for idx, label, source in cands:
+                try:
+                    kwargs: dict[str, Any] = {}
+                    if idx is not None:
+                        kwargs["device"] = idx
+                    st_obj = sd.RawInputStream(samplerate=16000, blocksize=blocksize, channels=1,
+                                               dtype="int16", callback=_cb, **kwargs)
+                    st_obj.start()
+                    stream = st_obj
+                    chosen = (idx, label, source)
+                    break
+                except Exception as exc:
+                    log(f"打开麦克风失败：{label}（device={idx}，来源={source}）：{exc}；自动尝试下一个候选")
+            if stream is None:
+                log("麦克风监听异常：所有候选麦克风都无法打开")
+                self._emit("error", message="麦克风监听不可用：所有候选麦克风都无法打开")
+                return
+            self.mic_device_index, self.mic_device_name, self.mic_source = chosen
+            self._mic_last_signal_ts = time.time()
+            try:
+                log(f"麦克风选择：{self.mic_device_name}（device={self.mic_device_index}，来源={self.mic_source}）")
+                if first_open:
+                    self._emit("mic_ready")
+                    log("麦克风监听已启动（云端混合 ASR：静音不跑模型、不上传）")
+                    first_open = False
+                else:
+                    log("麦克风监听已重新连接（摄像头/设备切换后）")
+            except Exception:
+                pass
+            try:
+                while not self.stop_evt.is_set() and not self._mic_restart_evt.is_set():
+                    try:
+                        pcm = self.audio_q.get(timeout=0.2)
+                    except queue.Empty:
+                        pcm = None
+                    if self._hotkey_mode_evt.is_set() and not self._hotkey_down.is_set():
+                        self._flush_audio()
+                        if not hotkey_sleeping:
+                            hotkey_sleeping = True
+                            gate_active = False
+                            loud_ms = 0
+                            quiet_ms = 0
+                            preroll.clear()
+                            try:
+                                ctrl.reset()
+                            except Exception:
+                                pass
+                        continue
+                    hotkey_sleeping = False
+                    if pcm is not None:
+                        if self.paused or self.tts_active:
+                            self._flush_audio()
+                            ctrl.reset()
+                            gate_active = False
+                            loud_ms = 0
+                            quiet_ms = 0
+                            preroll.clear()
+                            continue
+                        try:
+                            _arr = np.frombuffer(pcm, dtype=np.int16).astype(np.float32)
+                            _rms = float(np.sqrt(np.mean(_arr * _arr))) if _arr.size else 0.0
+                            _peak = float(np.max(np.abs(_arr))) if _arr.size else 0.0
+                        except Exception:
+                            _rms, _peak = 0.0, 0.0
+                        gate_stat["blocks"] += 1
+                        if not gate_active and _rms < max(gate_rms_floor, noise_rms * 2.2):
+                            noise_rms = noise_rms * 0.96 + _rms * 0.04
+                        _thr = max(gate_rms_floor, noise_rms * 2.6)
+                        _is_loud = (_rms >= _thr) or (_peak >= gate_peak_floor and _rms >= noise_rms * 1.8)
+                        if not gate_active:
+                            if _is_loud:
+                                loud_ms += 30
+                                preroll.append((pcm, True))
+                                _need_ms = gate_start_ms if (self.session_active or not bool(self.cfg.get("wake_mode", True))) else gate_wake_start_ms
+                                if loud_ms >= _need_ms:
+                                    gate_active = True
+                                    quiet_ms = 0
+                                    gate_stat["activations"] += 1
+                                    feed_list = list(preroll)
+                                    preroll.clear()
+                                    # 只把有声预卷交给混合控制器；静音块永不进入上传缓冲
+                                    for _pf, _loud in feed_list:
+                                        if _loud:
+                                            ctrl.feed_voiced(_pf)
+                                    if self.session_active:
+                                        try:
+                                            self._begin_listening_reply()
+                                        except Exception:
+                                            pass
+                            else:
+                                loud_ms = 0
+                                preroll.append((pcm, False))
+                            gate_stat["skipped"] += 1
+                        else:
+                            if _is_loud:
+                                quiet_ms = 0
+                                self._quiet_run_ms = 0
+                                ctrl.feed_voiced(pcm)
+                            else:
+                                quiet_ms += 30
+                                self._quiet_run_ms += 30
+                                ctrl.feed_silence(30)
+                            if quiet_ms >= gate_hang_ms:
+                                gate_active = False
+                                loud_ms = 0
+                                quiet_ms = 0
+                                preroll.clear()
+                            if gate_stat["blocks"] % 2000 == 0 and gate_active:
+                                st = getattr(ctrl, "stats", {}) if ctrl is not None else {}
+                                gate_stat["uploaded"] = int(st.get("cloud_uploads", 0))
+                                log(f"能量门统计（云端混合）：{gate_stat} / {st}")
+                    now = time.time()
+                    warn_s = float(self.cfg.get("mic_silence_warn_s", 10.0))
+                    if (warn_s > 0 and now - self._mic_last_signal_ts > warn_s
+                            and now - self._mic_last_warn_ts > 60):
+                        self._mic_last_warn_ts = now
+                        log(f"麦克风 {self.mic_device_name} 已 {warn_s:.0f}s 没有任何输入信号：可能被系统静音、授权未生效或设备选错；仍保持监听并等待声音")
+            finally:
+                try:
+                    stream.stop()
+                    stream.close()
+                except Exception:
+                    pass
+            self._flush_audio()
+            try:
+                ctrl.reset()
+            except Exception:
+                pass
+            if self.stop_evt.is_set():
+                break
+            if self._mic_restart_evt.is_set():
+                self._mic_last_signal_ts = time.time()
+                self._mic_last_warn_ts = 0.0
+                self.mic_switch_count += 1
+                log("摄像头切换/设备变化或 ASR 模式变更：重新选择麦克风并重建监听（ASR 模型不重载）")
+                self._mic_restart_evt.clear()
+                continue
+        log("麦克风监听已停止")
+
+    def _audio_loop_local(self) -> None:
         try:
             import sounddevice as sd
             from skydive_agent.audio.vad import VADConfig, make_vad
@@ -2554,6 +2896,10 @@ class BoardEngine:
 
         first_open = True
         while not self.stop_evt.is_set():
+            if self._use_hybrid_asr():
+                log("语音识别模式切换为云端混合：重启音频链路")
+                threading.Thread(target=self._audio_loop, daemon=True, name="audio-loop").start()
+                return
             self._mic_restart_evt.clear()
             try:
                 defaults = sd.default.device
@@ -4797,7 +5143,7 @@ def filter_widget_blocks(text: str, enabled: bool = True) -> str:
 
 
 def run_gui(cfg: dict[str, Any]) -> int:
-    from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, QUrl, Signal
+    from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt, QTimer, QUrl, Signal
     from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut
     from PySide6.QtWebEngineCore import QWebEngineSettings
     from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -4867,6 +5213,60 @@ def run_gui(cfg: dict[str, Any]) -> int:
         p.drawPixmap(int(round(dx)), int(round(dy)), src)
         p.end()
         return out
+
+    def region_paper_pixmap(pm: QPixmap, w: int, h: int, radius: int, label: str = "",
+                            dpr: float = 1.0) -> QPixmap:
+        """右侧“识别出的题干区域”：把裁图作为一张白纸卡片（阴影 + 细边框 + 题号小标）居中放进面板，
+        等比放大到可用宽度（绝不二次裁切、绝不拉伸变形）。r12：解决宽屏下裁图只占顶部一条、下方大片灰色空白。"""
+        dpr = max(1.0, float(dpr or 1.0))
+        pw, ph = max(1, int(round(w * dpr))), max(1, int(round(h * dpr)))
+        out = QPixmap(pw, ph)
+        out.setDevicePixelRatio(dpr)
+        out.fill(Qt.transparent)
+        p = QPainter(out)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        path = QPainterPath()
+        path.addRoundedRect(0.0, 0.0, float(w), float(h), float(radius), float(radius))
+        p.setClipPath(path)
+        p.fillPath(path, QColor("#eef1f5"))
+        # 纸片尺寸：左右各留 10px，标题条 22px（有题号时），底部留 10px
+        pad = 10.0
+        head_h = 22.0 if label else 0.0
+        avail_w = max(40.0, w - 2.0 * pad)
+        avail_h = max(40.0, h - 2.0 * pad - head_h)
+        scaled = pm.scaled(int(avail_w * dpr), int(avail_h * dpr), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        scaled.setDevicePixelRatio(dpr)
+        iw = scaled.width() / dpr
+        ih = scaled.height() / dpr
+        paper_w = min(float(w) - 8.0, iw + 2.0 * pad)
+        paper_h = min(float(h) - 8.0, ih + 2.0 * pad + head_h)
+        px = (w - paper_w) / 2.0
+        py = (h - paper_h) / 2.0
+        paper = QRectF(px, py, paper_w, paper_h)
+        # 阴影
+        for k, a in ((3.0, 18), (1.5, 26)):
+            sp = QPainterPath()
+            sp.addRoundedRect(paper.adjusted(-1.0, k * 0.6, 1.0, k), 9.0, 9.0)
+            p.fillPath(sp, QColor(0, 0, 0, a))
+        # 白纸
+        p.setPen(QPen(QColor("#d7dbe3"), 1.0))
+        p.setBrush(QColor("#ffffff"))
+        p.drawRoundedRect(paper, 9.0, 9.0)
+        if label:
+            f = QFont("PingFang SC")
+            f.setPointSizeF(7.6)
+            f.setBold(True)
+            p.setFont(f)
+            p.setPen(QColor("#6e6e73"))
+            p.drawText(QRectF(px + pad, py + 5.0, paper_w - 2.0 * pad, 14.0),
+                       Qt.AlignLeft | Qt.AlignVCenter, label)
+        ix = px + (paper_w - iw) / 2.0
+        iy = py + pad + head_h + max(0.0, (paper_h - 2.0 * pad - head_h - ih) / 2.0)
+        p.drawPixmap(QRectF(ix, iy, iw, ih), scaled, QRectF(0, 0, scaled.width(), scaled.height()))
+        p.end()
+        return out
+
 
     class HeaderFrame(QFrame):
         doubleClicked = Signal()
@@ -4986,6 +5386,18 @@ def run_gui(cfg: dict[str, Any]) -> int:
             self.edit_model.setPlaceholderText("deepseek-flash")
             form.addRow("模型名", self.edit_model)
 
+            self.cmb_asr = QComboBox()
+            self.cmb_asr.addItem("自动（服务商有兼容 ASR 用云端，否则本地 SenseVoice）", "auto")
+            self.cmb_asr.addItem("仅本地 SenseVoice（不上传语音）", "local")
+            _asr0 = str(cfg.get("asr_mode") or "auto").strip().lower()
+            _asr_idx = self.cmb_asr.findData("local" if _asr0 in ("local", "off", "disabled") else "auto")
+            self.cmb_asr.setCurrentIndex(_asr_idx if _asr_idx >= 0 else 0)
+            self.cmb_asr.setToolTip(
+                "自动模式：DeepSeek / OpenAI / SiliconFlow 等有兼容转写接口时，本地 SenseVoice 只做「加特林」唤醒，"
+                "命中后才把有声片段（含唤醒前铺垫）上传云端；其他服务商没有兼容 ASR 时自动改用本地 SenseVoice。"
+                "仅本地模式：任何服务商都不上传语音。")
+            form.addRow("语音识别", self.cmb_asr)
+
             self.cmb_lang = QComboBox()
             for code, label in langs:
                 self.cmb_lang.addItem(label, code)
@@ -5065,6 +5477,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 "provider": str(self.cmb_provider.currentData() or "deepseek"),
                 "api_base_url": self.edit_base.text().strip(),
                 "model": self.edit_model.text().strip(),
+                "asr_mode": str(self.cmb_asr.currentData() or "auto"),
                 "language": str(self.cmb_lang.currentData() or "zh"),
                 "wake_listen_mode": str(self.cmb_listen_mode.currentData() or "standby"),
                 "wake_hotkey": str(self.cmb_hotkey.currentData() or "left_ctrl"),
@@ -5477,7 +5890,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 QLabel#settingsLink:hover { color:#0077ed; }
                 QLabel#panelTitle { color:#1d1d1f; font-size:13px; font-weight:700; }
                 QLabel#video { background:#111114; color:#86868b; border-radius:12px; font-size:12px; }
-                QLabel#regionView { background:#fafafa; color:#86868b; border:1px dashed #d2d2d7; border-radius:12px; font-size:13px; }
+                QLabel#regionView { background:#eef1f5; color:#6e6e73; border:1px solid #e3e6ec; border-radius:12px; font-size:13px; }
                 QComboBox { background:#f5f5f7; color:#1d1d1f; border:1px solid #d2d2d7; border-radius:8px;
                             padding:4px 7px; font-family:"PingFang SC"; font-size:11px; font-weight:600; }
                 QComboBox:hover { background:#ebebf0; }
@@ -6143,6 +6556,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
         def _set_region_placeholder(self, text: str, badge: str, bg: str = "#f2f2f7", fg: str = "#6e6e73") -> None:
             self._zoom_pm = None
             self._region_key = None
+            self._region_label = ""
             self.region_view.clear()
             self.region_view.setText(text)
             self._set_region_badge(badge, bg, fg)
@@ -6171,6 +6585,13 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 return
             self._region_key = key
             self._zoom_pm = pm
+            qlabel = str(info.get("question") or "").strip()
+            # 题号小标：取题干开头（如“第 7 题 · 二次函数最值（合成示例）” → “第 7 题 · 题干区域”）
+            if rc:
+                m = re.match(r"\s*(第\s*\d+\s*题)", qlabel)
+                self._region_label = (m.group(1) + " · 题干区域") if m else "识别出的题干区域"
+            else:
+                self._region_label = "整张纸面（未定位单题）"
             self._refresh_region_view()
             if rc:
                 ang = 0.0
@@ -6198,7 +6619,9 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 dpr = float(self.region_view.devicePixelRatioF())
             except Exception:
                 dpr = 1.0
-            self.region_view.setPixmap(rounded_pixmap_contain(self._zoom_pm, w, h, 12, dpr=dpr))
+            self.region_view.setPixmap(region_paper_pixmap(
+                self._zoom_pm, self.region_view.width(), self.region_view.height(), 12,
+                label=getattr(self, "_region_label", "") or "", dpr=dpr))
 
         def _zoom_region(self) -> None:
             if self._zoom_pm is None or self._zoom_pm.isNull():
@@ -6575,7 +6998,8 @@ def run_gui(cfg: dict[str, Any]) -> int:
                                 "(function(){var b=document.querySelector('.widget');"
                                 "if(b&&b.__quiz_card){b.__quiz_card.pick(%d);"
                                 "setTimeout(function(){var sc=document.getElementById('scroll')||document.scrollingElement;"
-                                "if(sc){sc.scrollTop=sc.scrollHeight;}},350);return 1;}return 0;})()" % _pi,
+                                "if(window.fitOneScreen){window.fitOneScreen();}var os=window.__oneScreen||{};"
+                                "if(sc){sc.scrollTop=(os.fits?0:sc.scrollHeight);}},350);return 1;}return 0;})()" % _pi,
                                 lambda r: setattr(win, "_r11_pick_res", r))
                         elif tries < 110:
                             QTimer.singleShot(120, lambda: _try_pick(tries + 1))
@@ -6589,12 +7013,21 @@ def run_gui(cfg: dict[str, Any]) -> int:
 
     _demo_path = os.environ.get("AI_FUZHU_GUI_DEMO_JSON", "")
     if _demo_path:
-        QTimer.singleShot(700, lambda: _apply_gui_demo(_demo_path))
+        # r12：必须等 board.html 真正 loadFinished 后再注入 demo。此前固定 700ms 在字体冷启动/负载高时
+        # 页面还没就绪，_on_done 的 runJavaScript 直接丢失 → 截图空白/占位（门禁会抓到 ansLen=0）。
+        def _start_demo(tries: int = 0) -> None:
+            if not getattr(win, "_board_ready", False) and tries < 80:
+                QTimer.singleShot(150, lambda: _start_demo(tries + 1))
+                return
+            _apply_gui_demo(_demo_path)
+        QTimer.singleShot(500, _start_demo)
 
     _smoke_ms = int(os.environ.get("AI_FUZHU_SMOKE_MS", "0") or 0)
-    if _smoke_ms > 0:  # 仅离线界面自检用：到点自动退出
-        QTimer.singleShot(_smoke_ms, win.close)
     _dump_path = os.environ.get("AI_FUZHU_GUI_DUMP", "")
+    if _smoke_ms > 0:  # 仅离线界面自检用：到点自动退出
+        # r12：有 dump 时不能按 smoke 时刻直接 close，否则探针之后延迟重绘捕获的截图还没保存事件循环就退出了。
+        # 给截图保存留足时间（兜底 close 延后 3.5s；gate 场景保存完成后 os._exit）。
+        QTimer.singleShot(_smoke_ms + (3500 if _dump_path else 0), win.close)
     if _dump_path and _smoke_ms > 0:  # 仅离线界面自检用：导出顶部栏文本与窗口截图
         def _dump_ui() -> None:
             try:
@@ -6709,18 +7142,31 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 except Exception as _ge:
                     info["gate"] = {"ok": False, "error": f"{type(_ge).__name__}: {_ge}"}
                 Path(_dump_path).write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
-                try:
-                    win.grab().save(str(Path(_dump_path).with_suffix(".png")))
-                except Exception:
-                    pass
-                try:
-                    if os.environ.get("AI_FUZHU_GATE_QUIT"):
-                        QTimer.singleShot(50, lambda: os._exit(0))
-                except Exception:
-                    pass
+                # r12：QWebEngine 离屏渲染在探针执行后可能还差一帧才重绘到 Qt 窗口；
+                # 立刻 grab 偶发抓到旧占位帧（探针 DOM 已是新内容、截图却仍是空占位）。延迟 ~0.45s 再截图，保证截图与探针同帧。
+                _png_path = Path(_dump_path).with_suffix(".png")
+                def _save_shot_and_quit(tries: int = 0) -> None:
+                    ok = False
+                    try:
+                        pm = win.grab()
+                        if pm is not None and not pm.isNull():
+                            ok = bool(pm.save(str(_png_path)))
+                    except Exception:
+                        ok = False
+                    if not ok and tries < 4:
+                        QTimer.singleShot(250, lambda: _save_shot_and_quit(tries + 1))
+                        return
+                    try:
+                        if os.environ.get("AI_FUZHU_GATE_QUIT"):
+                            os._exit(0)
+                        else:
+                            win.close()
+                    except Exception:
+                        pass
+                QTimer.singleShot(600, _save_shot_and_quit)
             except Exception:
                 pass
-        QTimer.singleShot(max(500, _smoke_ms - 250), _dump_ui)
+        QTimer.singleShot(max(500, _smoke_ms - 900), _dump_ui)
     return app.exec()
 
 
