@@ -43,8 +43,8 @@ _OLD9 = {
     "geometry", "function_slider", "function_graph", "number_line", "flowchart",
     "geometry3d", "circuit", "chemistry_lab", "periodic_table",
 }
-check(_OLD9.issubset(set(board.WIDGET_TYPES)) and len(board.WIDGET_TYPES) == 33 and "quiz_card" in board.WIDGET_TYPES,
-      f"WIDGET_TYPES 含原 9 种 + r9 新增 23 种 + r10 quiz_card = 33（实际 {len(board.WIDGET_TYPES)}）")
+check(_OLD9.issubset(set(board.WIDGET_TYPES)) and len(board.WIDGET_TYPES) == 34 and "quiz_card" in board.WIDGET_TYPES and "livebook" in board.WIDGET_TYPES,
+      f"WIDGET_TYPES 含原 9 种 + r9 新增 23 种 + r10 quiz_card + r13 livebook = 34（实际 {len(board.WIDGET_TYPES)}）")
 
 samples = {
     "geometry3d": {"type": "geometry3d", "preset": "cube", "title": "正方体"},

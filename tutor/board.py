@@ -43,6 +43,7 @@ import classroom_loop
 import edu_skills
 import interaction_skills
 import learner_memory
+import livebook_server
 import kb
 import prethink_cache
 import qtypes
@@ -232,7 +233,7 @@ WIDGET_TYPES: tuple[str, ...] = (
     "unit_circle", "sequence_board", "dist_histogram", "scatter_regression", "vector_board", "complex_plane", "feasible_region", "venn_diagram",
     "mechanics_slope", "projectile", "optics_ray", "wave", "collision", "atom_structure", "equilibrium", "electrochem", "titration_curve",
     "poetry_timeline", "classical_word", "literary_tags", "tense_switch", "word_root", "roleplay_dialog",
-    "quiz_card",
+    "quiz_card", "livebook",
 )
 
 BOARD_SYSTEM = """你是一位严谨、速度优先的高中全科辅导老师，正在通过摄像头看学生的纸质试卷/作业。你会收到两张图：图1是摄像头原始画面，图2是自动摆正放大的纸面区域（可能没有）。只依据图片中真实可见的内容作答，绝不能编造看不到的题干、选项或数据。
@@ -256,7 +257,10 @@ BOARD_SYSTEM = """你是一位严谨、速度优先的高中全科辅导老师�
 - 先暴露直觉：如果学生最容易在这里想错/误判，用一句话点出这个直觉陷阱，再让思路或互动图来检验它。
 - 让图会说话：能动手拖的优先做互动图；图里每个点/线/滑块都要有存在理由，拖动时读数/图形实时变化，而不是摆一张静态图。
 - 颜色只用来区分概念（同一个概念同一种颜色），不堆装饰；最后用一句“改变哪个条件会怎样”引导学生自己做变式检验。
-- 适合时给出多媒体/互动图（白板内置 33 种本地组件：下列为通用 9 种，23 种按学科列在下方互动技能块与台账里，另有练习卡 quiz_card 由课堂环路练习轮调用）：数学立体几何/正方体/棱柱/棱锥/二面角/线面角→geometry3d（可拖拽旋转、滚轮缩放）；物理电路/电表/滑动变阻器/伏安法/测电动势内阻/小灯泡→circuit（拖滑片、点开关，读数与亮度实时变）；化学实验/试剂/滴定/制气/放热/沉淀→chemistry_lab（烧杯/试管/锥形瓶/滴定管/胶头滴管/酒精灯，颜色/沉淀/气泡/放热动画）；元素周期表/周期律→periodic_table（可点元素看详情）；平面几何/受力/向量→geometry（可带 aux 辅助线、连辅助线、中点）；任意函数图像/曲线/描点/渐近线/学生要求“画图、画函数图”→function_graph；含参数函数/最值/零点/图像变换→function_slider；不等式解集/区间→number_line；思路步骤/分类讨论/知识结构→flowchart（步骤图）。图要服务于思路，不要为了炫技硬加。
+- 适合时给出多媒体/互动图（白板内置 34 种本地组件：下列为通用 9 种，23 种按学科列在下方互动技能块与台账里，另有练习卡 quiz_card 与 LiveBook 3D/2D 活页 livebook）：数学立体几何/正方体/棱柱/棱锥/二面角/线面角→geometry3d（可拖拽旋转、滚轮缩放）；物理电路/电表/滑动变阻器/伏安法/测电动势内阻/小灯泡→circuit（拖滑片、点开关，读数与亮度实时变）；化学实验/试剂/滴定/制气/放热/沉淀→chemistry_lab（烧杯/试管/锥形瓶/滴定管/胶头滴管/酒精灯，颜色/沉淀/气泡/放热动画）；元素周期表/周期律→periodic_table（可点元素看详情）；平面几何/受力/向量→geometry（可带 aux 辅助线、连辅助线、中点）；任意函数图像/曲线/描点/渐近线/学生要求“画图、画函数图”→function_graph；含参数函数/最值/零点/图像变换→function_slider；不等式解集/区间→number_line；思路步骤/分类讨论/知识结构→flowchart（步骤图）。图要服务于思路，不要为了炫技硬加。
+- 【LiveBook 活页课本 · 3D/2D 完整互动实验】已内置 240 张本地活页（物理 101 / 化学 75 / 数学 12 / 地理 32 / 英语 20，覆盖 33 册人教版教材）：有 3D 装置、可拖拽器材、先预测再动手、步骤栏、实时读数、数据表格与图像、错误操作后果和结论。物理/化学/数学题只要涉及实验装置、现象探究、控制变量、测量读数、电路/力学/光学/化学实验，优先在 ```widget 里输出 livebook：
+  · livebook: {"type":"livebook","title":"探究加速度与力、质量的关系","lesson":"newtoncart","book":"wuli-hs1","subject":"物理","note":"拖垫块平衡阻力→只改拉力→只改质量→纸带打点"}
+  · lesson 和 book 从下方「活页课本 · 3D/2D 互动实验」块给出的匹配课例里原样抄，不要编造 id；没有贴切课例就用普通学科组件。点开会直接打开完整 3D/2D 实验，不需要模型自己复述操作步骤。
 - 【必须能画图】你完全可以在白板上直接画函数图像：白板自带本地 function_graph 组件，会真实画出曲线并支持平移、缩放、拖动曲线上的点。学生只要说“画图/画函数图/画个图像/把图像画出来/作图/曲线长什么样”，你就必须输出 function_graph，绝不能回答“我无法画图/无法直接生成图片”，也不能让学生“自己在草稿纸上画”。学生没给解析式时，从图片题目里读出函数式；只给文字描述时，按描述写出表达式（如 y=1+2^(x-1)、y=x^2-2x-3、y=sin(x)、y=ln(x)）。
 
 【互动图 JSON 规范（```widget 代码块内只能放一个合法 JSON，不能有注释或多余文字）】
@@ -4254,6 +4258,15 @@ class BoardEngine:
                 meta["interaction_skill"] = str(interaction_skills.subject_of(question) or (soc_meta.get("socratic") if soc_on else "") or "")
         except Exception as exc:
             log(f"互动技能提示注入失败（忽略，不影响解题）：{exc}")
+        # 3.1) LiveBook 240 张本地 3D/2D 活页：按题面匹配课例，让模型直接输出 livebook widget
+        try:
+            _lbk = interaction_skills.livebook_block(
+                question, subject=(str(soc_meta.get("socratic") or "") or None) if soc_on else None)
+            if _lbk:
+                system_prompt += "\n\n" + _lbk
+                meta["livebook_block"] = 1
+        except Exception as exc:
+            log(f"活页课本提示注入失败（忽略，不影响解题）：{exc}")
         # 1) 本地题型技能库：Socratic 模式下不再用旧的“题型必讲点/强制 widget”块，避免与
         #    “一次只给一层≤60字提示、绝不泄漏中间结论”冲突。图形需求由 Socratic 契约按学生要求放行。
         if bool(self.cfg.get("qtypes_enabled", True)) and not soc_on:
@@ -4302,7 +4315,8 @@ class BoardEngine:
                 "最后另起一行隐藏定位【区域】x1,y1,x2,y2（把当前图片看成 1000×1000 的像素坐标，框住你抄录的整道题：从题号到最后一小问全部覆盖，四周留 2%~4% 安全边距；宁可稍大也不要切掉题号/行首/最后一问/图形；框不准写 0,0,1000,1000；看不到题写【区域】none；这行学生看不到）。"
                 "再另起一行隐藏【角度】θ（-180~180 的浮点数，顺时针为正，可带小数如 -15.3 或 20.5）：表示你看到的这张图还需顺时针旋转 θ° 才能让所有文字行完全水平正向横排；正向写 0，倒置写 180，横躺写 90 或 270，轻微拍斜（5°/15°/20°/-12° 等）必须给出真实连续角度而不是只写四档；不确定写 0；可另写【方向】0|90|180|270 作粗方向兜底；这行学生看不到）。"
                 "需要互动图时（立体几何→geometry3d、电路→circuit、化学实验→chemistry_lab、"
-                "元素周期表→periodic_table、平面几何→geometry、函数图像→function_graph），"
+                "元素周期表→periodic_table、平面几何→geometry、函数图像→function_graph、"
+                "有匹配课例的实验/3D过程→livebook），"
                 "可在正文之后附最多 1 个 ```widget（只画题面结构，不标任何结论）。"
             )
         # r10：本回合是「当场批改 / 练习 / 复盘」时，在最后压轴重申回合格式（避免被上面的“最终提醒”稀释）
@@ -5840,6 +5854,11 @@ def run_gui(cfg: dict[str, Any]) -> int:
             ptitle.setObjectName("panelTitle")
             bar.addWidget(ptitle)
             bar.addStretch(1)
+            self.btn_livebook = QPushButton("活页实验室")
+            self.btn_livebook.setObjectName("btnGhost")
+            self.btn_livebook.setToolTip("打开内置 LiveBook 活页课本：33 册教材、240 张 3D/2D 互动实验（本地离线）")
+            self.btn_livebook.clicked.connect(self._open_livebook_lab)
+            bar.addWidget(self.btn_livebook)
             self.btn_clear = QPushButton("清空白板")
             self.btn_clear.setObjectName("btnGhost")
             self.btn_clear.setToolTip("清空当前白板，回到待机提示")
@@ -5857,7 +5876,15 @@ def run_gui(cfg: dict[str, Any]) -> int:
             except Exception:
                 pass
             self.view.loadFinished.connect(self._on_board_loaded)
-            self.view.load(QUrl.fromLocalFile(str(BOARD_HTML)))
+            self._livebook_port = None
+            try:
+                self._livebook_port = livebook_server.ensure_server()
+            except Exception as exc:
+                log(f"活页课本本地服务启动失败，回退 file:// 白板：{exc}")
+            if self._livebook_port:
+                self.view.load(QUrl(livebook_server.board_url(self._livebook_port)))
+            else:
+                self.view.load(QUrl.fromLocalFile(str(BOARD_HTML)))
             bv.addWidget(self.view, 1)
             bl.addWidget(bottom, 1)
             outer.addWidget(body, 1)
@@ -6182,6 +6209,14 @@ def run_gui(cfg: dict[str, Any]) -> int:
                 "已回到历史问题：" + (q[:46] + ("…" if len(q) > 46 else "")) +
                 "　继续说「加特林 + 你的新要求」会接着这道题讨论；说「结束」可收尾，下一个「加特林」照常开新会话。"
             )
+
+        def _open_livebook_lab(self) -> None:
+            """打开内置 LiveBook 活页课本书架（全屏覆盖层，白板不丢）。"""
+            try:
+                if self._board_ready:
+                    self.view.page().runJavaScript("window.openLivebookLab && window.openLivebookLab();")
+            except Exception as exc:
+                log(f"打开活页实验室失败：{exc}")
 
         def _clear_board(self) -> None:
             """配置条“清空白板”：清掉当前解答和右侧题图，回到待机。"""
@@ -7110,7 +7145,7 @@ def run_gui(cfg: dict[str, Any]) -> int:
                     "caption_left": win.cam_label.text(),
                     "caption_right": "识别出的题干区域",
                     "panel_title": "解题思路",
-                    "buttons_all": [win.btn_history.text(), win.btn_pause.text(), win.btn_clear.text()],
+                    "buttons_all": [win.btn_history.text(), win.btn_pause.text(), win.btn_livebook.text(), win.btn_clear.text()],
                     "shortcuts": [win.sc_pause.key().toString(), win.sc_history.key().toString(),
                                   win.sc_settings.key().toString(), win.sc_max.key().toString()],
                     "silent_upload": {

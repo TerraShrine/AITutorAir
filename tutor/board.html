@@ -38,6 +38,8 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
 <script src="widgets/word_root.js"></script>
 <script src="widgets/roleplay_dialog.js"></script>
 <script src="widgets/quiz_card.js"></script>
+<script src="livebook/catalog.js"></script>
+<script src="widgets/livebook.js"></script>
 <style>
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #f5f5f7; }
   body {
@@ -227,6 +229,37 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
     .wcanvas { height: 300px; }
     #widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 12px; align-items: start; }
   }
+/* ---- LiveBook 活页课本 3D/2D 互动实验 ---- */
+  .lb-card { border: 1px solid #e2e5ec; border-radius: 14px; background: linear-gradient(180deg, #ffffff 0%, #f7f9fc 100%); padding: 14px 16px; box-sizing: border-box; }
+  .lb-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lb-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: #eaf2ff; color: #1d4ed8; font-size: 11px; font-weight: 700; letter-spacing: .2px; }
+  .lb-badge.lb-3d { background: #eef7ee; color: #257a3e; }
+  .lb-title { font-size: 16px; font-weight: 700; color: #1d1d1f; line-height: 1.35; }
+  .lb-meta { margin-top: 4px; font-size: 11.5px; color: #6e6e73; }
+  .lb-note { margin-top: 8px; font-size: 13px; color: #33363d; line-height: 1.55; }
+  .lb-feats { margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .lb-feat { font-size: 11px; color: #4b5563; background: #fff; border: 1px solid #e5e7eb; border-radius: 7px; padding: 3px 7px; }
+  .lb-actions { margin-top: 11px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lb-btn { appearance: none; border: none; border-radius: 9px; background: #1d4ed8; color: #fff; font-size: 12.5px; font-weight: 600; padding: 8px 14px; cursor: pointer; font-family: inherit; }
+  .lb-btn:hover { background: #1a44bd; }
+  .lb-btn.lb-ghost { background: #fff; color: #1d4ed8; border: 1px solid #cfdcf8; }
+  .lb-btn.lb-ghost:hover { background: #f4f8ff; }
+  .lb-hint { font-size: 11px; color: #8a8f98; }
+  .lb-stage { margin-top: 12px; border: 1px solid #e2e5ec; border-radius: 12px; overflow: hidden; background: #211b14; display: none; }
+  .lb-stage.lb-open { display: block; }
+  .lb-stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: #f4f5f8; border-bottom: 1px solid #e2e5ec; font-size: 11px; color: #555; }
+  .lb-stage-bar button { border: none; background: transparent; color: #1d4ed8; cursor: pointer; font-size: 11px; font-family: inherit; }
+  .lb-frame { display: block; width: 100%; height: 560px; border: none; background: #1d1710; }
+  .lb-fallback { padding: 16px; color: #6e6e73; font-size: 13px; line-height: 1.6; }
+  #lb-modal { position: fixed; inset: 0; z-index: 9999; display: none; background: rgba(18, 18, 22, .58); padding: 2.2vh 2vw; box-sizing: border-box; }
+  #lb-modal .lb-modal-box { height: 100%; background: #fff; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 24px 80px rgba(0,0,0,.35); }
+  #lb-modal .lb-modal-bar { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #e5e7eb; background: #fbfbfd; }
+  #lb-modal .lb-modal-title { font-size: 13px; font-weight: 700; color: #1d1d1f; }
+  #lb-modal .lb-modal-sub { font-size: 11px; color: #86868b; flex: 1; }
+  #lb-modal .lb-modal-btn { border: 1px solid #d7dbe3; background: #fff; color: #33363d; border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
+  #lb-modal .lb-modal-btn:hover { background: #f5f7fa; }
+  #lb-modal iframe { flex: 1; width: 100%; border: none; background: #1d1710; }
+  @media (max-width: 760px) { .lb-frame { height: 430px; } }
 </style>
 </head>
 <body>
@@ -481,7 +514,7 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
                       "geometry3d", "circuit", "chemistry_lab", "periodic_table",
                       "unit_circle", "sequence_board", "dist_histogram", "scatter_regression", "vector_board", "complex_plane", "feasible_region", "venn_diagram",
                       "mechanics_slope", "projectile", "optics_ray", "wave", "collision", "atom_structure", "equilibrium", "electrochem", "titration_curve",
-                      "poetry_timeline", "classical_word", "literary_tags", "tense_switch", "word_root", "roleplay_dialog", "quiz_card"];
+                      "poetry_timeline", "classical_word", "literary_tags", "tense_switch", "word_root", "roleplay_dialog", "quiz_card", "livebook"];
 
   function extractWidgets(text) {
     var specs = [];
@@ -528,7 +561,7 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
   }
 
   // r12：白板按视口高度分级压缩时，所有 Canvas 组件统一受 __canvasCap 约束（resizeCanvas 内统一钳位），
-  // 保证 33 种组件在短窗口下一屏可见，而不是只有 CSS 高度变了、画布内容/控件被裁掉。
+  // 保证 34 种组件在短窗口下一屏可见，而不是只有 CSS 高度变了、画布内容/控件被裁掉。
   window.__canvasCap = 0;
   function capHeight(cv, height) {
     if (cv) {
@@ -1849,6 +1882,62 @@ window.SkydiveWidgets = window.SkydiveWidgets || { defs: {}, order: [], register
   window.showError = function (message) {
     render({ question: lastQuestion, error: message, timestamp: "" });
   };
+
+  // ---- LiveBook 活页课本：统一 URL 与全屏书架覆盖层 ----
+  function livebookBase() {
+    if (location.protocol === 'http:' || location.protocol === 'https:') return '/livebook/index.html';
+    try { return new URL('livebook/dist/index.html', location.href).href; } catch (e) { return 'livebook/dist/index.html'; }
+  }
+  function livebookUrl(lesson, book) {
+    var base = livebookBase();
+    var q = book ? ('?book=' + encodeURIComponent(String(book))) : '';
+    var h = lesson ? ('#live=' + encodeURIComponent(String(lesson))) : '';
+    return base + q + h;
+  }
+  window.livebookBase = livebookBase;
+  window.livebookUrl = livebookUrl;
+  window.openLivebookLab = function (lesson, book) {
+    var modal = document.getElementById('lb-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'lb-modal';
+      modal.innerHTML =
+        '<div class="lb-modal-box">' +
+          '<div class="lb-modal-bar">' +
+            '<span class="lb-modal-title">活页课本 · 3D/2D 互动实验室</span>' +
+            '<span class="lb-modal-sub">33 册人教版教材 · 240 张活页 · 本地离线运行</span>' +
+            '<button class="lb-modal-btn" id="lb-home-btn" type="button">书架</button>' +
+            '<button class="lb-modal-btn" id="lb-close-btn" type="button">关闭</button>' +
+          '</div>' +
+          '<iframe id="lb-modal-frame" allowfullscreen></iframe>' +
+        '</div>';
+      document.body.appendChild(modal);
+      modal.addEventListener('click', function (ev) { if (ev.target === modal) window.closeLivebookLab(); });
+      var hb = modal.querySelector('#lb-home-btn');
+      if (hb) hb.addEventListener('click', function () {
+        var fr = modal.querySelector('#lb-modal-frame');
+        if (fr) fr.src = livebookUrl('', '');
+      });
+      var cb = modal.querySelector('#lb-close-btn');
+      if (cb) cb.addEventListener('click', window.closeLivebookLab);
+    }
+    var frame = modal.querySelector('#lb-modal-frame');
+    if (frame) frame.src = livebookUrl(lesson || '', book || '');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  };
+  window.closeLivebookLab = function () {
+    var modal = document.getElementById('lb-modal');
+    if (modal) {
+      modal.style.display = 'none';
+      var fr = modal.querySelector('#lb-modal-frame');
+      if (fr) fr.src = 'about:blank';
+    }
+    document.body.style.overflow = '';
+  };
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { var m = document.getElementById('lb-modal'); if (m && m.style.display !== 'none') window.closeLivebookLab(); }
+  });
 
   window.clearBoard = function (status) {
     lastQuestion = "";

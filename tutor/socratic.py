@@ -96,6 +96,7 @@ OUTPUT_CONTRACT = r"""
   · 电路/电表/滑动变阻器/伏安法/测电动势内阻/小灯泡 → circuit；
   · 化学实验/试剂/现象/滴定/制气/放热/沉淀 → chemistry_lab；
   · 元素周期表/周期律 → periodic_table；解题步骤/分类讨论 → flowchart。
+  · 物理/化学/数学实验、装置读数、控制变量、3D 过程（且有下方「活页课本」匹配课例）→ livebook（只照抄匹配块给出的 lesson 与 book，不编造 id）。
   · 图中只能画题面结构、装置、曲线或元素信息，绝不标出最终答案、最终数值、选项、关键中间结论；画图帮助不大就不附图，不为炫技硬加。除这一个 widget 外不要输出任何其他代码块，不要在正文描述 JSON。
 - 最后（整个输出最末尾，学生看不到）两行隐藏定位（先区域、后角度）：
   【区域】x1,y1,x2,y2
@@ -148,6 +149,7 @@ _OUTPUT_CONTRACT_EN = r"""
   · Circuit/meters/sliding rheostat/volt-ampere/EMF measurement/bulb → circuit;
   · Chemistry experiment/reagents/phenomena/titration/gas/heat/precipitate → chemistry_lab;
   · Periodic table / periodic law → periodic_table; steps / case split → flowchart.
+  · Physics/chemistry/maths experiment, apparatus reading, controlled variables, or 3D process (when a matching lesson is listed in the LiveBook block) → livebook (copy the given lesson and book ids only; never invent ids).
   · Draw only the problem structure, apparatus, curve or element info; never mark the final answer, final value, option, or key intermediate conclusion. If a figure does not help, skip it; do not force a widget. No other code block besides this one widget; do not describe JSON in prose.
 - Last (hidden from the student, at the very end of the output) two lines — region first, then angle:
   【区域】x1,y1,x2,y2

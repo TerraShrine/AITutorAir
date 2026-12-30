@@ -392,14 +392,15 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python tools/r11_ui_gate.py --run   # UI 门
 
 ## 许可与致谢
 
-- **AITutorAir** 代码以 **Apache-2.0** 许可发布（见 [LICENSE](LICENSE)）。
+- **AITutorAir** 原创代码以 **Apache-2.0** 许可发布（见 [LICENSE](LICENSE)）。
+- **内置 LiveBook 活页课本**（[`tutor/livebook/`](tutor/livebook/)：33 册教材目录、240 张 3D/2D 互动活页、基础器材组件与上游源码快照）采用 **CC BY-NC-SA 4.0** 许可：保留署名、**仅限非商业使用**、修改 LiveBook 部分需相同方式共享；详见 [`tutor/livebook/NOTICE.md`](tutor/livebook/NOTICE.md)。AITutorAir 其余代码仍为 Apache-2.0，但**包含该目录的整包不得商用**，且不得宣称整包仅受 Apache-2.0 约束。
 - 第三方组件及其许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。主要包括：KaTeX（MIT）、three.js（MIT）、MuJoCo（Apache-2.0）、Noto Sans（OFL 1.1）、NumPy/httpx/Starlette/uvicorn/websockets（BSD-3）、OpenCV（Apache-2.0）、PySide6（LGPL-3.0）。
 - 设备端语音模型（SenseVoiceSmall、Silero VAD）按各自模型许可在本地下载，**未**打包进本仓库。
-- **允许二次开发**：在遵守 Apache License 2.0 的前提下，可自由使用、修改、商用与再分发；请保留 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 中的声明与署名，标注你所做的修改，并保留专利授权条款。
+- **允许二次开发**：在遵守 Apache License 2.0 的前提下，AITutorAir 原创代码可自由使用、修改、商用与再分发；请保留 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 中的声明与署名，标注你所做的修改，并保留专利授权条款。该授权不覆盖内置 `tutor/livebook/`（CC BY-NC-SA 4.0，仅限非商业）；如需商用请移除该目录或联系 LiveBook 作者授权。
 
 ### 思路与参考项目
 
-AITutorAir 为原创实现；以下项目启发了其快速陪伴式交互、音频链路或组件交互模式，**未从其中拷贝代码**。
+AITutorAir 为原创实现；除内置的 `tutor/livebook/`（见上方许可说明）外，以下项目启发了其快速陪伴式交互、音频链路或组件交互模式，**未从其中拷贝代码**。
 
 **Skydive 家族陪伴项目（仅思路，或思路 + 参数）：**
 
@@ -418,7 +419,7 @@ AITutorAir 为原创实现；以下项目启发了其快速陪伴式交互、音
 - [jsxgraph](https://github.com/jsxgraph/jsxgraph) — MIT / LGPL-3.0 双许可
 - [Future-Style-Periodic-Table](https://github.com/SeanWong17/Future-Style-Periodic-Table) — MIT
 - [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) — MIT
-- livebook（活页课本）— CC BY-NC-SA 4.0；版式与互动课本思路，未复用代码或数据。
+- livebook（活页课本）— CC BY-NC-SA 4.0；已把运行时、240 张互动活页、基础组件库与源码快照内置到 `tutor/livebook/`，保留署名并遵守非商业 / 相同方式共享条款（详见 `tutor/livebook/NOTICE.md`）。
 
 ## 常见问题
 

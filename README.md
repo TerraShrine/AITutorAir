@@ -617,23 +617,27 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python tools/r11_ui_gate.py --run   # UI gat
 
 ## License & acknowledgements
 
-- **AITutorAir** code is released under the **Apache-2.0** licence (see [LICENSE](LICENSE)).
+- **AITutorAir** original code is released under the **Apache-2.0** licence (see [LICENSE](LICENSE)).
+- **Bundled LiveBook interactive textbooks** under [`tutor/livebook/`](tutor/livebook/) (33 textbooks, 240 interactive 3D/2D lab pages, kit components and upstream source snapshot) are licensed under **CC BY-NC-SA 4.0** — attribution required, **non-commercial use only**, share-alike for modifications. See [`tutor/livebook/NOTICE.md`](tutor/livebook/NOTICE.md). The rest of AITutorAir remains Apache-2.0, but any package containing `tutor/livebook/` is **not for commercial distribution** and must keep the CC BY-NC-SA 4.0 notice.
 - Third-party components and their licences are listed in
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Notable: KaTeX (MIT),
   three.js (MIT), MuJoCo (Apache-2.0), Noto Sans (OFL 1.1), NumPy/httpx/
   Starlette/uvicorn/websockets (BSD-3), OpenCV (Apache-2.0), PySide6 (LGPL-3.0).
 - On-device speech models (SenseVoiceSmall, Silero VAD) are downloaded locally
   under their own model licences and are **not** bundled here.
-- **You may reuse, modify and redistribute AITutorAir**, including commercially,
+- **You may reuse, modify and redistribute AITutorAir's original code**, including commercially,
   under the terms of the Apache License 2.0: retain the [LICENSE](LICENSE) and
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) notices, mark your changes
-  and preserve the patent grant.
+  and preserve the patent grant. This does **not** grant commercial rights to the
+  bundled LiveBook directory (`tutor/livebook/`, CC BY-NC-SA 4.0); remove that
+  directory or obtain permission from its author for commercial use.
 
 ### Inspiration and references
 
-AITutorAir is an original implementation; the projects below informed the design of
-its fast companion-style interaction, its audio pipeline, or the interaction patterns
-of its widgets. No code is copied from them.
+AITutorAir is an original implementation. Except for the bundled LiveBook runtime
+under `tutor/livebook/` (see the licence note above), the projects below informed the
+design of its fast companion-style interaction, its audio pipeline, or the interaction
+patterns of its widgets; no code is copied from them.
 
 **Skydive-family companions (ideas, or ideas and parameters only):**
 
@@ -659,8 +663,9 @@ of its widgets. No code is copied from them.
 - [jsxgraph](https://github.com/jsxgraph/jsxgraph) — MIT / LGPL-3.0 dual licence
 - [Future-Style-Periodic-Table](https://github.com/SeanWong17/Future-Style-Periodic-Table) — MIT
 - [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) — MIT
-- livebook (活页课本) — CC BY-NC-SA 4.0; layout and interactive-notebook idea only,
-  no code or data reused.
+- livebook (活页课本) — CC BY-NC-SA 4.0; the runtime, 240 interactive lab pages, kit
+  components and source snapshot are bundled under `tutor/livebook/` with attribution
+  and non-commercial / share-alike terms (see `tutor/livebook/NOTICE.md`).
 
 ## Frequently asked questions
 

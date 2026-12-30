@@ -7,8 +7,8 @@ attribution. Full license texts are shipped next to the original component or
 in this document where the component is a small dependency.
 
 - Project: **AITutorAir (ATA)** — open-source local AI study companion
-- Main project license: **Apache-2.0** (see [LICENSE](LICENSE))
-- Last reviewed: 2026-12-27
+- Main project license: **Apache-2.0** (see [LICENSE](LICENSE)), **except** the bundled LiveBook component under `tutor/livebook/`, which is licensed **CC BY-NC-SA 4.0** (non-commercial, share-alike) — see §7.
+- Last reviewed: 2026-12-30
 
 > If a component is listed as "not redistributed", it is referenced for
 > local-only builds or inspiration and its source/data is excluded from this
@@ -100,6 +100,12 @@ commercial license; see https://www.qt.io/licensing/.
 | Personal handouts and wrong-question lectures | Private study material; not redistributed. |
 | `skills/` methodology derived from DeepTutor / livebook / open-source teaching collections | Markdown notes compiled locally as inspiration; no upstream skill code is copied verbatim. |
 | User voice samples, session recordings, screenshots of personal work | Personal data; excluded from the public repo. |
+
+## 7. Bundled LiveBook interactive textbooks (`tutor/livebook/`)
+
+| Component | Purpose | Source | License | Redistribution / attribution |
+| :--- | :--- | :--- | :--- | :--- |
+| LiveBook (活页课本) runtime, 240 lessons, kit components and source snapshot (`tutor/livebook/`) | 33 textbooks / 240 interactive 3D & 2D lab pages, plus base apparatus/step/prediction/data/chart components embedded in AITutorAir via the `livebook` widget and “活页实验室” panel | https://github.com/derekfuture/livebook (snapshot commit `ecb0b0a3e5ff5706fd8497951527406bb9ea8e46`, 2026-12-26) | **CC BY-NC-SA 4.0** (Attribution–NonCommercial–ShareAlike 4.0 International) | **Permitted for non-commercial use only.** Keep attribution to `derekfuture`, upstream link and licence link; any adaptation of the LiveBook code/lessons must stay under CC BY-NC-SA 4.0 and state changes. Full notice: [`tutor/livebook/NOTICE.md`](tutor/livebook/NOTICE.md), licence text: [`tutor/livebook/LICENSE`](tutor/livebook/LICENSE). Textbook PDFs are not bundled. The rest of AITutorAir remains Apache-2.0, but any distribution that includes this directory must comply with the non-commercial ShareAlike terms and must not be presented as Apache-2.0-only. |
 
 ---
 

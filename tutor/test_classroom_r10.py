@@ -235,10 +235,10 @@ check(cl.final_push("explain") == "", "explain 无压轴段")
 for k in ("classroom_loop_enabled", "classroom_peer_enabled", "classroom_peer_name", "learner_memory_enabled", "learner_memory_max_chars"):
     check(k in src and k in ex, f"board.py / 配置样例 含 {k}")
 check('"quiz_card"' in src, "board.py WIDGET_TYPES 含 quiz_card")
-check('"quiz_card"]' in html and '<script src="widgets/quiz_card.js"></script>' in html, "board.html 注册 quiz_card 并加载脚本")
+check('"quiz_card"' in html and '<script src="widgets/quiz_card.js"></script>' in html, "board.html 注册 quiz_card 并加载脚本")
 m = re.search(r"var WIDGET_TYPES = \[(.*?)\];", html, re.S)
 html_types = re.findall(r'"([a-z_0-9]+)"', m.group(1)) if m else []
-check(len(html_types) == 33 and "quiz_card" in html_types, f"board.html WIDGET_TYPES 33 项含 quiz_card（{len(html_types)}）")
+check(len(html_types) == 34 and "quiz_card" in html_types, f"board.html WIDGET_TYPES 34 项含 quiz_card（{len(html_types)}）")
 wjs = (HERE / "widgets" / "quiz_card.js").read_text(encoding="utf-8")
 check('register("quiz_card"' in wjs, "quiz_card.js 自注册")
 check("http://" not in wjs and "https://" not in wjs, "quiz_card.js 无外链（离线）")

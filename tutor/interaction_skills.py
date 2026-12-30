@@ -304,6 +304,90 @@ def fallback_widget(question: str, subject: str | None = None) -> dict[str, Any]
     return dict(spec) if spec else None
 
 
+LIVEBOOK_CATALOG_PATH = Path(__file__).resolve().parent / "livebook" / "catalog.json"
+_LIVEBOOK_CACHE: list[dict[str, Any]] | None = None
+_LB_SUBJECT = {"math": "数学", "physics": "物理", "chemistry": "化学", "english": "英语", "geography": "地理"}
+
+
+def load_livebook_catalog() -> list[dict[str, Any]]:
+    """加载内置 LiveBook 240 张活页目录（纯本地 JSON，失败时降级为空）。"""
+    global _LIVEBOOK_CACHE
+    if _LIVEBOOK_CACHE is not None:
+        return _LIVEBOOK_CACHE
+    try:
+        data = json.loads(LIVEBOOK_CATALOG_PATH.read_text(encoding="utf-8"))
+        ents = data.get("entries") if isinstance(data, dict) else data
+        _LIVEBOOK_CACHE = [e for e in (ents or []) if isinstance(e, dict) and e.get("id")]
+    except Exception:
+        _LIVEBOOK_CACHE = []
+    return _LIVEBOOK_CACHE
+
+
+def _grams(text: str) -> set[str]:
+    g: set[str] = set()
+    for seg in re.findall(r"[\u4e00-\u9fff]+", str(text or "")):
+        for i in range(len(seg) - 1):
+            g.add(seg[i:i + 2])
+    for w in re.findall(r"[A-Za-z]{3,}", str(text or "")):
+        g.add(w.lower())
+    return g
+
+
+def livebook_matches(question: str, subject: str | None = None, limit: int = 3) -> list[tuple[int, dict[str, Any]]]:
+    """按题面关键词匹配最贴近的 LiveBook 活页；无把握时返回空列表。"""
+    ents = load_livebook_catalog()
+    if not ents:
+        return []
+    q = str(question or "")
+    qg = _grams(q)
+    ql = q.lower()
+    want_cn = _LB_SUBJECT.get(subject or "")
+    out: list[tuple[int, dict[str, Any]]] = []
+    for e in ents:
+        if want_cn and e.get("subject") != want_cn:
+            continue
+        title = str(e.get("title") or "")
+        sec = str(e.get("sec") or "")
+        head = f"{title} {sec}"
+        hg = _grams(head)
+        score = 5 * len(qg & hg)
+        if title and len(title) >= 2 and (title in q or (len(q) >= 4 and q in title)):
+            score += 12
+        kws = set(e.get("keywords") or [])
+        score += min(8, len(qg & kws))
+        # 同学科但题面未命中任何词时不给强推荐
+        if score < 5:
+            continue
+        out.append((score, e))
+    out.sort(key=lambda x: (-x[0], str(x[1].get("subject") or ""), str(x[1].get("id") or "")))
+    return out[:limit]
+
+
+def livebook_block(question: str, subject: str | None = None, max_chars: int = 680) -> str:
+    """把本题最贴近的 LiveBook 3D/2D 活页注入提示词，让模型输出 livebook widget。"""
+    subj = subject or subject_of(question)
+    if subj not in ("math", "physics", "chemistry", "english"):
+        return ""
+    matches = livebook_matches(question, subject=subj, limit=3)
+    lines: list[str] = [
+        "【活页课本 · 3D/2D 互动实验（已内置 LiveBook 240 张本地活页；物理/化学/数学实验、装置读数、现象探究优先用）】",
+        '- JSON：{"type":"livebook","title":"…","lesson":"课例id","book":"教材id","subject":"物理","note":"一句话说明怎么动手"}；放在答题最后的 ```widget 代码块，最多 1 个；点开就是可拖拽/可读数/先预测再动手的完整实验。',
+    ]
+    if matches:
+        lines.append("本题可能匹配（优先选最贴近的 1 个，不要硬套）：")
+        for sc, e in matches:
+            summary = str(e.get("summary") or "").strip().replace("\n", " ")[:80]
+            lines.append(
+                f"- {e.get('id')}《{e.get('title')}》（{e.get('book_title')}·{e.get('fig')}）：{summary}"
+            )
+    else:
+        lines.append("若题面有明显实验/装置/现象，谨慎选课例；没有贴切课例就用普通学科组件，不要编造 lesson id。")
+    block = "\n".join(lines)
+    if len(block) > max_chars:
+        block = block[:max_chars].rstrip() + "\n…"
+    return block
+
+
 def stats() -> dict[str, Any]:
     out: dict[str, Any] = {"subjects": {}, "ledger_entries": 0, "new_learned": 0}
     for subj in LEDGER_FILES:
